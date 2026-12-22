@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 1 complete.** Next up is Phase 2, item 07. Keep the developer database intact.
+**Phases 1 and 2 complete.** Next up is Phase 3, item 03. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -21,14 +21,18 @@ All 19 tests passed. Django checks, migration drift and dependency checks passed
 
 ## Phase 2 — Task lifecycle and data integrity
 
-- [ ] (07) Share status transition logic across create, edit, admin, list and Kanban. Record completion once and clear both completion fields on reopening.
-- [ ] (08) Exclude the current task from workload counts. Repeating the same assignment must preserve the assignee and workload.
-- [ ] (09) Show unassigned tasks explicitly, avoid counting other unassigned tasks as workload and provide authorized manual assignment and reassignment.
-- [ ] (10) Allow title edits on overdue tasks while preventing newly selected past dates. Verify in a browser.
-- [ ] (11) Use Kathmandu local dates consistently. Define when priorities refresh and test midnight, missing deadlines and workload changes.
-- [ ] (02) Limit writes to the intended fields and reject or recompute stale scores. Verify that concurrent edits survive recalculation.
+- [x] (07) Share status transition logic across create, edit, admin, list and Kanban. Record completion once and clear both completion fields on reopening.
+- [x] (08) Exclude the current task from workload counts. Repeating the same assignment must preserve the assignee and workload.
+- [x] (09) Show unassigned tasks explicitly, avoid counting other unassigned tasks as workload and provide authorized manual assignment and reassignment.
+- [x] (10) Allow title edits on overdue tasks while preventing newly selected past dates. Verify in a browser.
+- [x] (11) Use Kathmandu local dates consistently. Define when priorities refresh and test midnight, missing deadlines and workload changes.
+- [x] (02) Limit writes to the intended fields and reject or recompute stale scores. Verify that concurrent edits survive recalculation.
 
 **Exit check** — Run the same create, complete, repeat, reopen and reassign scenarios through each applicable entry point. Compare persisted values after refresh.
+
+**Verification**
+
+All 35 tests passed. A disposable Phase 1 database upgraded successfully. Headless Chrome persisted an overdue title edit without changing its date. A Celery worker assigned a task with an in-memory broker. Production broker delivery and the drag gesture itself remain unverified. The full refresh command is manual.
 
 ## Phase 3 — Decide how assignment runs
 

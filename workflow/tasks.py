@@ -13,8 +13,7 @@ def assign_and_score_task_async(task_id: int):
     """
     try:
         task = Task.objects.get(id=task_id)
-        assign_task_and_set_priority(task)
-        return True
+        return assign_task_and_set_priority(task)
     except Task.DoesNotExist:
         logger.error(f"Task with ID {task_id} not found during async assignment.")
         return False

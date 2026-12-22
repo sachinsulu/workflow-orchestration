@@ -64,9 +64,21 @@ You can complete steps 1 and 2 with Django alone. Steps 3 and 4 require a workin
 
 Only active accounts are eligible. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
 
+## Task completion and assignment
+
+Managers and superusers can choose an eligible assignee on creation or leave **Assign automatically** selected. In Edit, choose a different person to reassign or **Unassigned** to clear the assignment. A delayed automatic job cannot override that change. If no candidate is available, the task stays unassigned. Use Edit once a candidate is available.
+
+Moving a task to Done records one completion time. The entire due date counts as on time in Kathmandu. Tasks without a deadline count as on time. Reopening clears both completion fields. Completing the task again records a new result.
+
 ## How assignment works
 
-[Views](workflow/views.py) save the task and enqueue its ID. [Celery tasks](workflow/tasks.py) reload the row and call [workflow services](workflow/services.py). The worker predicts initial priority, scores candidates using time until due, workload and priority, then recalculates priority for the selected user. Open work includes `todo` and `in_progress`. Edits and status updates queue priority recalculation.
+[Views](workflow/views.py) save the task and enqueue its ID. [Celery tasks](workflow/tasks.py) reload the row and call [workflow services](workflow/services.py). The worker predicts initial priority, scores candidates using time until due, workload and priority, then recalculates priority for the selected user. Open work includes `todo` and `in_progress`. Edits and status changes queue recalculation for the changed task. Workload is a snapshot of the assignee's other open tasks. Unassigned tasks have zero workload.
+
+To refresh all open tasks as dates or other workloads change, run this command from the project root. It runs directly without a broker. No schedule is installed. For daily refreshes, run it after midnight in Kathmandu.
+
+```powershell
+.\venv\Scripts\python.exe manage.py refresh_priorities
+```
 
 | Symptom | What to check |
 | --- | --- |
@@ -82,4 +94,4 @@ The tracked models are ready for local use. **Skip training during setup.** `gen
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-The [service tests](workflow/tests/test_services.py) exercise assignment and workload recalculation directly. They run without a broker or worker. Use the manual workflow above to check queue delivery and browser behavior. See [AGENTS.md](AGENTS.md) for change and verification guidelines.
+The [service tests](workflow/tests/test_services.py) and [lifecycle tests](workflow/tests/test_lifecycle.py) cover assignment, scoring, forms, admin and status changes. They run without a broker or worker. Use the manual workflow above to check queue delivery and browser behavior. See [AGENTS.md](AGENTS.md) for change and verification guidelines.
