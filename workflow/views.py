@@ -1,7 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from .models import Task
-from datetime import datetime, date
 from django.utils import timezone
 import datetime as dt_module
 from .forms import TaskForm, CommentForm
@@ -9,20 +8,16 @@ from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Case, When, IntegerField, Q
 from django.core.paginator import Paginator
-import logging
 
-from .services import assign_task_and_set_priority, recalculate_task_priority
 from .tasks import assign_and_score_task_async, recalculate_task_priority_async
 
-logger = logging.getLogger(__name__)
-
 from accounts.models import CustomUser
+from accounts.permissions import can_manage_tasks
+from .permissions import visible_tasks
 
-def is_manager_or_admin(user):
-    return user.is_superuser or user.groups.filter(name__in=['Manager']).exists()
 
 @login_required
-@user_passes_test(is_manager_or_admin)
+@user_passes_test(can_manage_tasks)
 def manager_dashboard(request):
     tasks = Task.objects.select_related('assigned_to').all()
 
@@ -56,7 +51,7 @@ def manager_dashboard(request):
     return render(request, 'workflow/manager_dashboard.html', context)
 
 @login_required
-@user_passes_test(is_manager_or_admin)
+@user_passes_test(can_manage_tasks)
 def create_task(request):
     if request.method == 'POST':
         form = TaskForm(request.POST)
@@ -84,10 +79,7 @@ def task_list(request):
         output_field=IntegerField()
     )
 
-    if request.user.is_superuser or request.user.groups.filter(name='Manager').exists():
-        tasks = Task.objects.select_related('assigned_to').all()
-    else:
-        tasks = Task.objects.select_related('assigned_to').filter(assigned_to=request.user)
+    tasks = visible_tasks(request.user)
 
     # Apply search filter
     query = request.GET.get('q', '')
@@ -120,12 +112,7 @@ def task_list(request):
 
 @login_required
 def update_task_status(request, task_id):
-    task = get_object_or_404(Task, id=task_id)
-
-    is_manager = request.user.groups.filter(name='Manager').exists()
-    if not (request.user == task.assigned_to or request.user.is_superuser or is_manager):
-        messages.error(request, "You do not have permission to update this task.")
-        return redirect('task_list')
+    task = get_object_or_404(visible_tasks(request.user), pk=task_id)
 
     if request.method == 'POST':
         new_status = request.POST.get('status')
@@ -170,10 +157,7 @@ def update_task_status(request, task_id):
 
 @login_required
 def kanban_board(request):
-    if request.user.is_superuser or request.user.groups.filter(name='Manager').exists():
-        tasks = Task.objects.select_related('assigned_to').all()
-    else:
-        tasks = Task.objects.select_related('assigned_to').filter(assigned_to=request.user)
+    tasks = visible_tasks(request.user)
 
     # Note: SortableJS requires ordering by priority or due_date 
     # but grouping by status is the core Kanban concept
@@ -187,11 +171,7 @@ def kanban_board(request):
 @login_required
 @require_POST
 def update_task_status_htmx(request, pk):
-    task = get_object_or_404(Task, pk=pk)
-    
-    is_manager = request.user.groups.filter(name='Manager').exists()
-    if not (request.user == task.assigned_to or request.user.is_superuser or is_manager):
-        return render(request, 'workflow/kanban_task_card_partial.html', {'task': task}) # Return original silently
+    task = get_object_or_404(visible_tasks(request.user), pk=pk)
 
     new_status = request.POST.get('status')
     valid_statuses = [choice[0] for choice in Task.STATUS_CHOICES]
@@ -216,7 +196,7 @@ def update_task_status_htmx(request, pk):
 
 @login_required
 def task_detail(request, pk):
-    task = get_object_or_404(Task, pk=pk)
+    task = get_object_or_404(visible_tasks(request.user), pk=pk)
     comments = task.comments.select_related('author').all()
     
     if request.method == 'POST':
@@ -241,14 +221,7 @@ def task_detail(request, pk):
 
 @login_required
 def dashboard(request):
-    user = request.user
-
-    if user.is_superuser or user.groups.filter(name='Manager').exists():
-        # Admin and Managers see all tasks
-        tasks = Task.objects.select_related('assigned_to').all()
-    else:
-        # Regular user sees only their assigned tasks
-        tasks = Task.objects.select_related('assigned_to').filter(assigned_to=user)
+    tasks = visible_tasks(request.user)
 
     total_tasks = tasks.count()
     pending_tasks = tasks.filter(status__in=['todo', 'in_progress']).count()
@@ -269,23 +242,17 @@ def dashboard(request):
 
 
 @login_required
+@user_passes_test(can_manage_tasks)
 @require_POST
 def delete_task(request, pk):
     task = get_object_or_404(Task, pk=pk)
-
-    if request.user.is_superuser or request.user.groups.filter(name='Manager').exists():
-        task.delete()
-        messages.success(request, "Task deleted successfully.")
-    else:
-        messages.error(request, "You do not have permission to delete this task.")
-
-    return redirect('task_list')
-
-
+    task.delete()
+    messages.success(request, "Task deleted successfully.")
+    return redirect("task_list")
 
 
 @login_required
-@user_passes_test(is_manager_or_admin)
+@user_passes_test(can_manage_tasks)
 def edit_task(request, pk):
     task = get_object_or_404(Task, pk=pk)
     if request.method == 'POST':

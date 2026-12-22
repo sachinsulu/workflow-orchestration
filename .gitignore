@@ -14,7 +14,6 @@ __pycache__/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
-migrations/
 
 # ML / Data Science
 
@@ -36,3 +35,6 @@ claude_project_context.txt
 update_claude_context.py
 
 retrain_model.py
+
+# Local project review
+/PROJECT_REVIEW.md

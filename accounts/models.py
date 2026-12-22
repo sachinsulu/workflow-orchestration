@@ -2,6 +2,8 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 class CustomUser(AbstractUser):
+    REQUIRED_FIELDS = ['email', 'employee_id', 'name']
+
     employee_id = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=100)
     department = models.CharField(max_length=100, blank=True, null=True)  # new

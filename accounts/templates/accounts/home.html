@@ -27,12 +27,14 @@
     <p class="mb-4">
       Your role: 
       {% if request.user.is_superuser %}
-        <span class="badge bg-danger">Admin</span>
-      {% elif request.user.groups.first %}
-        <span class="badge bg-info">{{ request.user.groups.first.name }}</span>
+        <span class="badge bg-danger">Superuser</span>
       {% else %}
-        <span class="badge bg-secondary">Member</span>
-      {% endif %}
+            {% for group in request.user.groups.all %}
+              <span class="badge bg-info text-dark">{{ group.name }}</span>
+            {% empty %}
+              <span class="badge bg-secondary">Member</span>
+            {% endfor %}
+          {% endif %}
     </p>
 
     <div class="mb-4">

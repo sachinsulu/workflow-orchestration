@@ -15,21 +15,22 @@ Install the application, machine learning and test dependencies from [requiremen
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Set `SECRET_KEY` in `.env` to a unique value. Generate one locally with the following command.
+Set `SECRET_KEY` in `.env` to a unique value. Django refuses to start with an empty key or the old placeholder. Generate a value locally with this command.
 
 ```powershell
-.\venv\Scripts\python.exe -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+.\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-[Settings](myproject/settings.py) also read `DEBUG` and `DJANGO_ALLOWED_HOSTS`. Keep debug mode local. Django uses `db.sqlite3` in the project root and ignores `DATABASE_URL`.
+[Settings](myproject/settings.py) enable debug mode only with `DJANGO_ENV=development` and `DEBUG=True`. The default environment is production. In production, set `DJANGO_ENV=production`, provide a separate secret and configure `DJANGO_ALLOWED_HOSTS`. Keep the local `.env` out of deployments. `DATABASE_URL` overrides the default local SQLite file `db.sqlite3`. See [.env.example](.env.example) for the optional Celery broker and result backend override.
 
 ### 2. Initialize a fresh database
 
-Git ignores `migrations/`. Generate both apps' migrations **before the first migrate** so Django can resolve the custom user model. For an existing database, check its migration history before generating replacements.
+Both apps ship initial migrations. Run them directly. For a database created before these were tracked, back it up and compare its migration history and schema with the committed files before upgrading. Stop on a mismatch.
+
+The superuser prompt requires a unique employee ID and name. First login requires a new password. Subsequent password changes require the current password.
 
 ```powershell
 .\venv\Scripts\python.exe manage.py check
-.\venv\Scripts\python.exe manage.py makemigrations accounts workflow
 .\venv\Scripts\python.exe manage.py migrate
 .\venv\Scripts\python.exe manage.py createsuperuser
 ```
@@ -51,9 +52,17 @@ You can complete steps 1 and 2 with Django alone. Steps 3 and 4 require a workin
 3. [Create a task](http://127.0.0.1:8000/tasks/create/) as the superuser. Wait for the worker to finish and refresh the [task list](http://127.0.0.1:8000/tasks/). On a fresh database with one eligible member, that member should be assigned.
 4. Sign in as the member in a private window. Change the initial password, open [Kanban](http://127.0.0.1:8000/kanban/), move the card to In Progress and refresh to confirm the change persisted. Open the task to add a comment.
 
-Superusers approve signups. Superusers and members of the `Manager` group can manage tasks and see the [manager dashboard](http://127.0.0.1:8000/manager-dashboard/). The `Admin` group does **not** confer superuser privileges. Managers are eligible for assignment. Superusers, inactive users and `Admin` group members are excluded.
+## Access and assignment
 
-**Access limitation:** The list and board filter ordinary users' tasks by assignee. The detail and comment view checks login only. An authenticated user can access another user's task by ID. Address this before relying on task privacy.
+| Account | Can view, comment and update status | Can manage tasks and view users | Can approve signups | Eligible for automatic assignment |
+| --- | --- | --- | --- | --- |
+| Superuser | All tasks | Yes | Yes | No |
+| Manager | All tasks | Yes | No | Yes |
+| Member or no group | Assigned tasks | No | No | Yes |
+| Legacy Admin only | Assigned tasks | No | No | No |
+| Manager and Admin | All tasks | Yes | No | No |
+
+Only active accounts are eligible. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
 
 ## How assignment works
 

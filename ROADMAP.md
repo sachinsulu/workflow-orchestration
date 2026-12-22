@@ -1,0 +1,89 @@
+﻿# Workflow Orchestration roadmap
+
+**Phase 1 complete.** Next up is Phase 2, item 07. Keep the developer database intact.
+
+Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
+
+## Phase 1 — Database setup, permissions and accounts
+
+- [x] (04) Reconcile local migration histories, stop ignoring migrations and commit reviewed migrations for both apps. Verify that plain `migrate` creates the application tables in an empty database.
+- [x] (21) Document permissions and assignment eligibility for superusers, Admin, Manager, Member and users in multiple groups. Centralize these rules and resolve the misleading Admin option.
+- [x] (01) Apply task visibility rules to detail, comments and Kanban responses. Verify that unrelated members receive no task content and cannot post comments.
+- [x] (05) Enforce the initial password change, use Django password validators and require the current password for subsequent changes.
+- [x] (23) Validate approval forms and roles, make approval atomic and collect employee IDs in admin and superuser creation. Test duplicate approvals.
+- [x] (06) Align settings with `.env.example`. Require explicit production secrets and disable debug mode outside development.
+
+**Exit check** — A clean database starts successfully, an existing database upgrades without data loss, and role and password tests pass.
+
+**Verification**
+
+All 19 tests passed. Django checks, migration drift and dependency checks passed. A disposable SQLite database built from revision `3fb8142` retained its user, membership, pending signup, task and comment after migration. Role checks used the Django client with queue dispatch mocked.
+
+## Phase 2 — Task lifecycle and data integrity
+
+- [ ] (07) Share status transition logic across create, edit, admin, list and Kanban. Record completion once and clear both completion fields on reopening.
+- [ ] (08) Exclude the current task from workload counts. Repeating the same assignment must preserve the assignee and workload.
+- [ ] (09) Show unassigned tasks explicitly, avoid counting other unassigned tasks as workload and provide authorized manual assignment and reassignment.
+- [ ] (10) Allow title edits on overdue tasks while preventing newly selected past dates. Verify in a browser.
+- [ ] (11) Use Kathmandu local dates consistently. Define when priorities refresh and test midnight, missing deadlines and workload changes.
+- [ ] (02) Limit writes to the intended fields and reject or recompute stale scores. Verify that concurrent edits survive recalculation.
+
+**Exit check** — Run the same create, complete, repeat, reopen and reassign scenarios through each applicable entry point. Compare persisted values after refresh.
+
+## Phase 3 — Decide how assignment runs
+
+- [ ] (03) Measure synchronous assignment time on representative data. Prefer direct service calls if they meet the agreed response-time target without a broker.
+- [ ] Implement the chosen design. For synchronous execution, remove unused Celery wiring and dependencies. If a worker is needed, persist pending work with the task and support safe retries.
+- [ ] Simulate processing failure and retry. Show an accurate result to the user and prevent duplicate tasks. Update requirements, setup instructions and agent guidance.
+
+**Exit check** — A fresh local setup can create and update tasks with the documented services. Failed processing is visible and recoverable.
+
+## Phase 4 — Assignment quality and model reliability
+
+- [ ] (15) Consolidate training around the runtime feature set. Prevent training on import, version model and encoder files together and validate predictions before replacement.
+- [ ] (16) Compare the model against least-open-work assignment with rotating ties. Repeat the two-user, ten-task scenario and record the distribution.
+- [ ] (17) Collect reliable completion outcomes, define missing-date handling and evaluate the workload penalty on held-out data. Document any evidence gaps.
+- [ ] (18) Test model loading, prediction failures and fallback behavior separately. Expose degraded operation and avoid logging individual candidate scores.
+
+**Exit check** — Document the chosen assignment policy, measured trade-offs and fallback. Keep synthetic results separate from real-world performance claims.
+
+## Phase 5 — Performance
+
+- [ ] (19) Compute permissions once per request and optimize group lookups in the user directory. Compare 1 and 25 tasks. Target 10 or fewer queries for the 25-row manager list, down from 83.
+- [ ] (20) Aggregate candidate workloads, batch predictions, combine dashboard counts and limit completed-card history. Use query plans to justify any new indexes.
+
+**Exit check** — Record before-and-after query counts and response times on matching fixtures. Add regression tests for query growth.
+
+## Phase 6 — Browser behavior and usability
+
+- [ ] (12) Restore or reload Kanban cards and counts after failed moves. Handle expired sessions, rapid moves and delayed scoring.
+- [ ] (13) Use High, Medium, Low ordering across views and add deterministic tie-breakers for pagination.
+- [ ] (14) Preserve filters and searches containing `&`, `+` and `#` across pages.
+- [ ] (22) Show managers the appropriate status controls and hide unavailable actions from members.
+- [ ] (24) Correct signup labels, display field errors, standardize display names and implement or remove inactive login controls.
+- [ ] Check shared components, keyboard navigation and mobile layouts across signup, task list, details and Kanban.
+
+**Exit check** — Verify the main flows in a browser as a manager and member. Confirm saved state after reload.
+
+## Phase 7 — Automated checks and release readiness
+
+- [ ] (25) Add GitHub Actions checks for dependency consistency, Django configuration, migrations, regression tests and browser smoke tests. Include a real worker integration check if the worker stays.
+- [ ] Verify production configuration, error reporting and recovery procedures. Document how to identify and recover failed assignments.
+- [ ] Review the README, agent instructions and outstanding findings against the implemented behavior.
+
+**Exit check** — A clean CI run passes and the release notes identify any remaining limitations.
+
+## Verification for every phase
+
+Write regression tests alongside each fix. Run these checks in PowerShell from the repository root using the existing `venv` only.
+
+```powershell
+.\venv\Scripts\python.exe -m pip check
+.\venv\Scripts\python.exe manage.py check
+.\venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\venv\Scripts\python.exe -m pytest -q
+git diff --check
+git status --short
+```
+
+Use disposable databases for migration and failure tests. Record browser and worker checks separately from unit test results.

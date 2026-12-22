@@ -8,7 +8,7 @@
     <p class="text-muted">Welcome, {{ request.user.get_full_name|default:request.user.username }}</p>
     <p>Your role: 
       {% if request.user.is_superuser %}
-        <span class="badge bg-danger">Admin</span>
+        <span class="badge bg-danger">Superuser</span>
       {% else %}
         {% for group in request.user.groups.all %}
           <span class="badge bg-info">{{ group.name }}</span>
@@ -57,7 +57,7 @@
   </div>
 
   <div class="mb-4 d-flex flex-wrap gap-2">
-    {% if request.user.is_superuser %}
+    {% if can_manage_tasks %}
       <a href="{% url 'create_task' %}" class="btn btn-primary">➕ Create Task</a>
     {% endif %}
     <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">📋 View Tasks</a>
