@@ -52,10 +52,12 @@
                             <div class="p-3 border rounded shadow-sm">
                                 <h6 class="text-muted fs-7 mb-1">Assigned To</h6>
                                 <div class="d-flex align-items-center mt-2">
+                                    {% if task.assigned_to %}
                                     <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm" style="width: 32px; height: 32px; font-weight: bold;">
                                         {{ task.assigned_to.username|make_list|first|upper }}
                                     </div>
                                     <span class="fs-5 fw-semibold">{{ task.assigned_to.username }}</span>
+                                    {% else %}Unassigned{% endif %}
                                 </div>
                             </div>
                         </div>

@@ -21,8 +21,8 @@ These instructions apply to the entire repository. See [README.md](README.md) fo
 ## Behavior to check
 
 - Use the shared rules in accounts/permissions.py and workflow/permissions.py. Distinguish `is_superuser` from the `Admin` group. Test superusers, managers, assignees and unrelated users when changing permissions. Check the detail and comment endpoints independently of list filtering.
-- Assignment considers active non-superusers outside `Admin`, including managers. Count `todo` and `in_progress` as open. Recalculation excludes the current task. Test no candidates, missing due dates, overdue tasks and model fallbacks when modifying scoring.
-- Trace status changes through `update_task_status`, `update_task_status_htmx` and `edit_task`. They currently differ. Check `completed_at` and `was_on_time` on completion and reopening, including the local end-of-day boundary in `Asia/Kathmandu`.
+- Assignment considers active non-superusers outside `Admin`, including managers. Count `todo` and `in_progress` as open. Recalculation excludes the current task. Preserve manual assignment decisions when a delayed job arrives. Keep refresh_priorities consistent with worker scoring. Test no candidates, missing due dates, overdue tasks and model fallbacks when modifying scoring.
+- Trace status changes through `update_task_status`, `update_task_status_htmx` and `edit_task`. Keep the shared completion rules in Task.save consistent with Django admin. Check `completed_at` and `was_on_time` on completion and reopening, including the local end-of-day boundary in `Asia/Kathmandu`.
 - Keep the task list's `task_row_partial.html` and Kanban's `kanban_task_card_partial.html` responses compatible with their callers. Check normal form submissions, HTMX and Kanban drag-and-drop when changing these paths. Preserve CSRF protection.
 - Track reviewed migrations alongside model changes. Verify fresh installs and upgrades on disposable databases. Never regenerate committed migration history for local setup.
 

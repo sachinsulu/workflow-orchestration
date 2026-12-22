@@ -1,26 +1,48 @@
 from django import forms
 from .models import Task, Comment
-from datetime import date
+from django.utils import timezone
+from accounts.permissions import assignment_candidates
 
 
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
-        fields = ['title', 'description', 'due_date', 'status']  # assigned_to removed
+        fields = ['title', 'description', 'due_date', 'status', 'assigned_to']
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'due_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'assigned_to': forms.Select(attrs={'class': 'form-select'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['due_date'].widget.attrs['min'] = date.today().isoformat()
+        today = timezone.localdate()
+        original = self.instance.due_date
+        self.fields["due_date"].widget.attrs["min"] = min(today, original or today).isoformat()
+        field = self.fields["assigned_to"]
+        field.queryset = assignment_candidates().order_by("username")
+        field.empty_label = "Unassigned" if self.instance.pk else "Assign automatically"
+        if self.instance.assigned_to_id:
+            # Retain a previous assignee who has since become ineligible.
+            existing = field.queryset.model.objects.filter(pk=self.instance.assigned_to_id)
+            field.queryset = (field.queryset | existing).order_by("username")
+
+    def edit_fields(self):
+        fields = set(self.changed_data)
+        if self.add_prefix("assigned_to") not in self.data:
+            fields.discard("assigned_to")
+        return fields
+
+    def clean_assigned_to(self):
+        if self.instance.pk and self.add_prefix("assigned_to") not in self.data:
+            return self.instance.assigned_to
+        return self.cleaned_data["assigned_to"]
 
     def clean_due_date(self):
         due_date = self.cleaned_data.get('due_date')
-        if due_date and due_date < date.today():
+        if due_date and due_date < timezone.localdate():
             # Allow editing an existing task whose due_date is already past
             original = getattr(self.instance, 'due_date', None)
             if due_date != original:

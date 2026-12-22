@@ -12,9 +12,11 @@
         
         <div class="d-flex justify-content-between align-items-center mt-auto">
             <div class="d-flex align-items-center">
+                {% if task.assigned_to %}
                 <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm" style="width: 28px; height: 28px; font-size: 0.8rem; font-weight: bold; position: relative; z-index: 2;">
                     {{ task.assigned_to.username|make_list|first|upper }}
                 </div>
+                {% else %}<small>Unassigned</small>{% endif %}
             </div>
             
             <div class="text-end" style="position: relative; z-index: 2;">

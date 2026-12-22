@@ -1,7 +1,7 @@
 <!-- workflow/templates/workflow/task_row_partial.html -->
 <tr id="task-row-{{ task.id }}">
     <td><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none fw-bold text-primary">{{ task.title }}</a></td>
-    <td>@{{ task.assigned_to.username }}</td>
+    <td>{% if task.assigned_to %}@{{ task.assigned_to.username }}{% else %}Unassigned{% endif %}</td>
     <td>
       <!-- HTMX inline status update form -->
       <form hx-post="{% url 'update_task_status' task.id %}" hx-target="#task-row-{{ task.id }}" hx-swap="outerHTML" class="m-0 p-0">

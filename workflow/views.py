@@ -1,8 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from .models import Task
-from django.utils import timezone
-import datetime as dt_module
 from .forms import TaskForm, CommentForm
 from django.contrib import messages
 from django.views.decorators.http import require_POST
@@ -57,9 +55,12 @@ def create_task(request):
         form = TaskForm(request.POST)
         if form.is_valid():
             task = form.save()
-            assign_and_score_task_async.delay(task.id)
-
-            messages.success(request, "Task created! The ML assignment engine is evaluating candidates in the background.")
+            if task.assigned_to_id is None:
+                assign_and_score_task_async.delay(task.pk)
+                messages.success(request, "Task created. Automatic assignment requested.")
+            else:
+                recalculate_task_priority_async.delay(task.pk)
+                messages.success(request, "Task created and assigned.")
             return redirect('task_list')
     else:
         form = TaskForm()
@@ -110,6 +111,13 @@ def task_list(request):
     }
     return render(request, 'workflow/task_list.html', context)
 
+def _set_status(task, status):
+    if status != task.status:
+        task.status = status
+        task.save(update_fields=["status"])
+        recalculate_task_priority_async.delay(task.pk)
+
+
 @login_required
 def update_task_status(request, task_id):
     task = get_object_or_404(visible_tasks(request.user), pk=task_id)
@@ -122,32 +130,10 @@ def update_task_status(request, task_id):
             messages.error(request, "Invalid status value.")
             return render(request, 'workflow/update_task.html', {'task': task})
 
-        task.status = new_status
-
-        # Record ground truth when marked done
-        if new_status == 'done':
-
-            now = timezone.now()
-
-            task.completed_at = now
-
-            if task.due_date:
-                # Convert due_date to aware datetime for comparison
-                due_datetime = timezone.make_aware(
-                    dt_module.datetime.combine(task.due_date, dt_module.time.max)
-                )
-                task.was_on_time = now <= due_datetime
-            else:
-                task.was_on_time = True  # no due date = can't be late
-
-        task.save()
-
-        # Recalculate priority on status change asynchronously
-        recalculate_task_priority_async.delay(task.id)
+        _set_status(task, new_status)
 
         if request.headers.get('HX-Request'):
             # Return just the updated row for HTMX
-            # We must fetch it fresh to ensure priority is accurate if sync
             return render(request, 'workflow/task_row_partial.html', {'task': task})
 
         messages.success(request, "Task updated successfully.")
@@ -173,24 +159,10 @@ def kanban_board(request):
 def update_task_status_htmx(request, pk):
     task = get_object_or_404(visible_tasks(request.user), pk=pk)
 
-    new_status = request.POST.get('status')
-    valid_statuses = [choice[0] for choice in Task.STATUS_CHOICES]
-    
-    if new_status in valid_statuses and task.status != new_status:
-        task.status = new_status
-        if new_status == 'done':
-            now = timezone.now()
-            task.completed_at = now
-            if task.due_date:
-                due_datetime = timezone.make_aware(
-                    dt_module.datetime.combine(task.due_date, dt_module.time.max)
-                )
-                task.was_on_time = now <= due_datetime
-            else:
-                task.was_on_time = True
-        
-        task.save()
-        recalculate_task_priority_async.delay(task.id)
+    new_status = request.POST.get("status")
+    if new_status not in dict(Task.STATUS_CHOICES):
+        return render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=400)
+    _set_status(task, new_status)
 
     return render(request, 'workflow/kanban_task_card_partial.html', {'task': task})
 
@@ -258,8 +230,11 @@ def edit_task(request, pk):
     if request.method == 'POST':
         form = TaskForm(request.POST, instance=task)
         if form.is_valid():
-            task = form.save()
-            recalculate_task_priority_async.delay(task.id)
+            task = form.save(commit=False)
+            fields = form.edit_fields()
+            if fields:
+                task.save(update_fields=fields)
+                recalculate_task_priority_async.delay(task.pk)
 
             messages.success(request, "Task updated successfully.")
             return redirect('task_list')
