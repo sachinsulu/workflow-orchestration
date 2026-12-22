@@ -1,7 +1,6 @@
 import logging
 from datetime import date
-from django.contrib.auth.models import Group
-from accounts.models import CustomUser
+from accounts.permissions import assignment_candidates
 from workflow.models import Task
 from workflow.ml_utils import predict_task_priority, predict_best_assignee
 
@@ -26,14 +25,7 @@ def assign_task_and_set_priority(task: Task) -> None:
         pending_tasks=0,
     )
 
-    admin_group = Group.objects.filter(name='Admin').first()
-    candidates = CustomUser.objects.filter(
-        is_active=True,
-        is_superuser=False
-    )
-    if admin_group:
-        candidates = candidates.exclude(groups=admin_group)
-    candidates = list(candidates)
+    candidates = list(assignment_candidates())
 
     if candidates:
         best_user, scores = predict_best_assignee(

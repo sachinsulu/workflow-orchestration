@@ -2,6 +2,7 @@
 {% block title %}Create User{% endblock %}
 
 {% block content %}
+{% load form_filters %}
 <style>
   /* Container centering and box style */
   .form-container {
@@ -88,28 +89,17 @@
 <div class="form-container">
   <h2>Create User for {{ signup_req.name }} ({{ signup_req.employee_id }})</h2>
 
-  {% if messages %}
-    {% for message in messages %}
-      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-    {% endfor %}
-  {% endif %}
-
   <form method="post">
     {% csrf_token %}
-    
-    <label for="id_username" class="form-label">Username</label>
-    <input type="text" id="id_username" name="username" class="form-control" required autofocus>
-    
-    <label for="id_password" class="form-label">Password</label>
-    <input type="password" id="id_password" name="password" class="form-control" required>
-    
-    <label for="id_role" class="form-label">Role</label>
-    <select id="id_role" name="role" class="form-select" required>
-      <option value="Member" selected>Member</option>
-      <option value="Manager">Manager</option>
-      <option value="Admin">Admin</option>
-    </select>
-    
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="mb-3">
+        {{ field.label_tag }}
+        {{ field|add_class:"form-control" }}
+        {{ field.errors }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      </div>
+    {% endfor %}
     <div class="btn-group">
       <button type="submit" class="btn btn-success">Create User</button>
       <a href="{% url 'pending_requests' %}" class="btn btn-secondary">Cancel</a>

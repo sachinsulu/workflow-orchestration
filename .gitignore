@@ -35,3 +35,6 @@ claude_project_context.txt
 update_claude_context.py
 
 retrain_model.py
+
+# Local project review
+/PROJECT_REVIEW.md

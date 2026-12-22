@@ -1,4 +1,7 @@
 from django import forms
+from django.contrib.auth.forms import SetPasswordForm, UsernameField
+from django.contrib.auth.password_validation import validate_password
+from .permissions import APPROVAL_ROLES
 from .models import SignupRequest, CustomUser
 
 class SignupRequestForm(forms.ModelForm):
@@ -33,3 +36,30 @@ class UserProfileForm(forms.ModelForm):
             'department': forms.TextInput(attrs={'class': 'form-control'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control'}),
         }
+
+
+class ApprovalForm(forms.ModelForm):
+    password = forms.CharField(strip=False, widget=forms.PasswordInput)
+    role = forms.ChoiceField(choices=APPROVAL_ROLES, initial="Member")
+
+    class Meta:
+        model = CustomUser
+        fields = ["username"]
+        field_classes = {"username": UsernameField}
+
+    def _post_clean(self):
+        super()._post_clean()
+        password = self.cleaned_data.get("password")
+        if password:
+            try:
+                validate_password(password, self.instance)
+            except forms.ValidationError as error:
+                self.add_error("password", error)
+
+
+class InitialPasswordForm(SetPasswordForm):
+    def clean_new_password1(self):
+        password = self.cleaned_data["new_password1"]
+        if self.user.check_password(password):
+            raise forms.ValidationError("Choose a password different from the temporary password.")
+        return password

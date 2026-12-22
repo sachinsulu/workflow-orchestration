@@ -155,7 +155,7 @@
       <ul class="navbar-nav me-auto">
         {% if user.is_authenticated %}
         <li class="nav-item">
-          {% if user.is_superuser %}
+          {% if can_manage_tasks %}
           <a class="nav-link {% if request.resolver_match.url_name == 'task_list' %}active{% endif %}"
             href="{% url 'task_list' %}">Task List</a>
           {% else %}
@@ -168,9 +168,7 @@
             href="{% url 'kanban_board' %}">Kanban Board</a>
         </li>
 
-        {% with user.groups.first as first_group %}
-        {% if user.is_superuser or first_group %}
-        {% if user.is_superuser or first_group.name == 'Manager' %}
+        {% if can_manage_tasks %}
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'create_task' %}active{% endif %}"
             href="{% url 'create_task' %}">Create Task</a>
@@ -180,8 +178,6 @@
             href="{% url 'manager_dashboard' %}">📊 Analytics</a>
         </li>
         {% endif %}
-        {% endif %}
-        {% endwith %}
 
         {% if user.is_superuser %}
         <li class="nav-item position-relative">
@@ -197,26 +193,23 @@
         </li>
         {% endif %}
 
-        {% with user.groups.first as first_group %}
-        {% if user.is_superuser or first_group.name == 'Manager' %}
+        {% if can_manage_tasks %}
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}"
             href="{% url 'user_list' %}">User List</a>
         </li>
         {% endif %}
-        {% endwith %}
         {% endif %}
       </ul>
 
       {% if user.is_authenticated %}
-      {% with user.groups.first as first_group %}
       <div class="dropdown">
         <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="profileDropdown" role="button"
           data-bs-toggle="dropdown" aria-expanded="false">
           <div class="initial-circle
                             {% if user.is_superuser %}
                                 admin-circle
-                            {% elif first_group and first_group.name == 'Manager' %}
+                            {% elif can_manage_tasks %}
                                 manager-circle
                             {% else %}
                                 member-circle
@@ -239,7 +232,6 @@
           </li>
         </ul>
       </div>
-      {% endwith %}
       {% endif %}
     </div>
   </nav>

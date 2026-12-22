@@ -31,12 +31,14 @@
             <td>{{ user.email|default:"—" }}</td>
             <td>
               {% if user.is_superuser %}
-                <span class="badge bg-danger">Admin</span>
-              {% elif user.groups.first %}
-                <span class="badge bg-info text-dark">{{ user.groups.first.name }}</span>
+                <span class="badge bg-danger">Superuser</span>
               {% else %}
-                <span class="badge bg-secondary">Member</span>
-              {% endif %}
+            {% for group in user.groups.all %}
+              <span class="badge bg-info text-dark">{{ group.name }}</span>
+            {% empty %}
+              <span class="badge bg-secondary">Member</span>
+            {% endfor %}
+          {% endif %}
             </td>
           </tr>
         {% empty %}

@@ -2,26 +2,19 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import Group
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.forms import PasswordChangeForm
+from django.db import IntegrityError, transaction
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.views.decorators.http import require_POST
-from .forms import SignupRequestForm, UserProfileForm
+from .forms import ApprovalForm, InitialPasswordForm, SignupRequestForm, UserProfileForm
 from .models import SignupRequest, CustomUser
-from workflow.models import Task
+from .permissions import can_manage_tasks
+from workflow.permissions import visible_tasks
 
 
 @login_required
 def home(request):
-    user = request.user
-    group = user.groups.first()  # Assumes one group per user
-
-    if user.is_superuser or (group and group.name == 'Manager'):
-        # Admins and Managers see all 'todo' or 'in_progress' tasks
-        pending_tasks = Task.objects.filter(status__in=['todo', 'in_progress'])
-    else:
-        # Members see only their own 'todo' or 'in_progress' tasks
-        pending_tasks = Task.objects.filter(status__in=['todo', 'in_progress'], assigned_to=user)
-
+    pending_tasks = visible_tasks(request.user).filter(status__in=['todo', 'in_progress'])
     return render(request, 'accounts/home.html', {
         'pending_tasks_count': pending_tasks.count()
     })
@@ -56,35 +49,27 @@ def pending_requests_view(request):
 @user_passes_test(is_admin)
 def create_user_from_request(request, request_id):
     signup_req = get_object_or_404(SignupRequest, id=request_id)
-
-    if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
-        role = request.POST.get('role', 'Member')  # default Member if not selected
-
-        if CustomUser.objects.filter(username=username).exists():
-            messages.error(request, "Username already exists.")
-            return render(request, 'accounts/create_user.html', {'signup_req': signup_req})
-        elif not password or len(password) < 8:
-            messages.error(request, "Password must be at least 8 characters.")
-            return render(request, 'accounts/create_user.html', {'signup_req': signup_req})
+    account = CustomUser(name=signup_req.name, employee_id=signup_req.employee_id)
+    form = ApprovalForm(request.POST if request.method == "POST" else None, instance=account)
+    if request.method == "POST" and form.is_valid():
+        role = form.cleaned_data["role"]
+        try:
+            with transaction.atomic():
+                pending = get_object_or_404(SignupRequest.objects.select_for_update(), pk=request_id)
+                account.name = pending.name
+                account.employee_id = pending.employee_id
+                account.set_password(form.cleaned_data["password"])
+                account.save()
+                group, _ = Group.objects.get_or_create(name=role)
+                account.groups.add(group)
+                pending.delete()
+        except IntegrityError:
+            form.add_error(None, "This username or employee ID is already registered.")
         else:
-            user = CustomUser.objects.create(
-                username=username,
-                password=make_password(password),
-                name=signup_req.name,
-                employee_id=signup_req.employee_id,
-                is_first_login=True
-            )
-            group, _ = Group.objects.get_or_create(name=role)
-            user.groups.add(group)
-            user.save()
+            messages.success(request, f"User {account.username} created with role {role}.")
+            return redirect("pending_requests")
 
-            signup_req.delete()
-            messages.success(request, f"User {username} created with role {role}.")
-            return redirect('pending_requests')
-
-    return render(request, 'accounts/create_user.html', {'signup_req': signup_req})
+    return render(request, "accounts/create_user.html", {"signup_req": signup_req, "form": form})
 
 
 def login_view(request):
@@ -116,24 +101,17 @@ def logout_view(request):
 
 @login_required
 def change_password_view(request):
-    if request.method == 'POST':
-        new_password = request.POST.get('new_password')
-        confirm_password = request.POST.get('confirm_password')
-
-        if not new_password or len(new_password) < 8:
-            messages.error(request, "Password must be at least 8 characters.")
-        elif new_password != confirm_password:
-            messages.error(request, "Passwords do not match.")
-        else:
-            user = request.user
-            user.set_password(new_password)
-            user.is_first_login = False
-            user.save()
-            update_session_auth_hash(request, user)  # keeps session valid
-            messages.success(request, "Password changed successfully.")
-            return redirect('profile')
-
-    return render(request, 'accounts/change_password.html')
+    user = request.user
+    form_type = InitialPasswordForm if user.is_first_login else PasswordChangeForm
+    form = form_type(user, request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save(commit=False)
+        user.is_first_login = False
+        user.save(update_fields=["password", "is_first_login"])
+        update_session_auth_hash(request, user)
+        messages.success(request, "Password changed successfully.")
+        return redirect("profile")
+    return render(request, "accounts/change_password.html", {"form": form})
 
 
 @login_required
@@ -156,13 +134,10 @@ def profile_edit_view(request):
     return render(request, 'accounts/profile_edit.html', {'form': form})
 
 
-def is_admin_or_manager(user):
-    return user.is_superuser or user.groups.filter(name='Manager').exists()
-
 @login_required
-@user_passes_test(is_admin_or_manager)
+@user_passes_test(can_manage_tasks)
 def user_list(request):
-    users = CustomUser.objects.filter(is_superuser=False)
+    users = CustomUser.objects.filter(is_superuser=False).prefetch_related("groups")
     return render(request, 'accounts/user_list.html', {'users': users})
 
 
