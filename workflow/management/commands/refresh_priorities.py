@@ -5,7 +5,7 @@ from workflow.services import OPEN_STATUSES, recalculate_task_priority
 
 
 class Command(BaseCommand):
-    help = "Refresh open task priorities and workload snapshots without a queue."
+    help = "Refresh open task priorities and workload snapshots."
 
     def handle(self, **options):
         count = 0

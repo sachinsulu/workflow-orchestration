@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phases 1 and 2 complete.** Next up is Phase 3, item 03. Keep the developer database intact.
+**Phases 1 through 3 complete.** Next up is Phase 4, item 15. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -36,11 +36,15 @@ All 35 tests passed. A disposable Phase 1 database upgraded successfully. Headle
 
 ## Phase 3 — Decide how assignment runs
 
-- [ ] (03) Measure synchronous assignment time on representative data. Prefer direct service calls if they meet the agreed response-time target without a broker.
-- [ ] Implement the chosen design. For synchronous execution, remove unused Celery wiring and dependencies. If a worker is needed, persist pending work with the task and support safe retries.
-- [ ] Simulate processing failure and retry. Show an accurate result to the user and prevent duplicate tasks. Update requirements, setup instructions and agent guidance.
+- [x] (03) Measure synchronous assignment time on representative data. Prefer direct service calls if they meet the agreed response-time target without a broker.
+- [x] Implement the chosen design. For synchronous execution, remove unused Celery wiring and dependencies. If a worker is needed, persist pending work with the task and support safe retries.
+- [x] Simulate processing failure and retry. Show an accurate result to the user and prevent duplicate tasks. Update requirements, setup instructions and agent guidance.
 
 **Exit check** — A fresh local setup can create and update tasks with the documented services. Failed processing is visible and recoverable.
+
+**Verification**
+
+All 43 tests passed. Headless Chrome verified failure, retry and completion against a fresh SQLite database. At 500 eligible users, the median create request took 38.87 ms in the local Django test client. See the [QA report](qa/phase-3/test_report.md) for the sequential benchmark and limits.
 
 ## Phase 4 — Assignment quality and model reliability
 
@@ -76,6 +80,10 @@ All 35 tests passed. A disposable Phase 1 database upgraded successfully. Headle
 - [ ] Review the README, agent instructions and outstanding findings against the implemented behavior.
 
 **Exit check** — A clean CI run passes and the release notes identify any remaining limitations.
+
+## Architecture review after Phase 7
+
+- [ ] Repeat the [Phase 3 benchmark](qa/phase-3/benchmark.py) with the final models and representative workloads. Measure request latency, error rates and database contention with 50 and 100 concurrent users and up to 500 candidates. Revisit background processing only if measurements justify it.
 
 ## Verification for every phase
 

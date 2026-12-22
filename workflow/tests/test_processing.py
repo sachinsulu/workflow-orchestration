@@ -1,0 +1,84 @@
+from unittest.mock import patch
+
+import pytest
+from django.urls import reverse
+
+from accounts.models import CustomUser
+from workflow import ml_utils
+from workflow.models import Task
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def candidate(client):
+    admin = CustomUser.objects.create(
+        username="manager", employee_id="M", is_first_login=False, is_superuser=True, is_staff=True,
+    )
+    client.force_login(admin)
+    return CustomUser.objects.create(username="member", employee_id="B", is_first_login=False)
+
+
+@pytest.mark.parametrize("admin", [False, True])
+def test_create_failure_and_retry(client, candidate, admin):
+    path = reverse("admin:workflow_task_add") if admin else "/tasks/create/"
+    data = {"title": "Retry", "status": "todo"}
+    with patch("workflow.services.predict_best_assignee", side_effect=ValueError("test error")):
+        response = client.post(path, data, follow=True)
+    assert b"Task changes were not saved" in response.content
+    assert b"test error" not in response.content
+    assert not Task.objects.exists()
+    with patch("workflow.services.predict_task_priority", return_value="High"):
+        assert client.post(path, data).status_code == 302
+    task = Task.objects.get()
+    assert task.assigned_to == candidate and task.priority == "High"
+    assert not task.auto_assign_pending
+
+
+@pytest.mark.parametrize("route", ["edit", "update", "row", "kanban", "admin"])
+def test_failed_change_preserves_original(client, candidate, route):
+    task = Task.objects.create(title="Original", assigned_to=candidate)
+    path = f"/tasks/{task.pk}/"
+    if route == "admin":
+        path = reverse("admin:workflow_task_change", args=[task.pk])
+    else:
+        path += {"edit": "edit/", "kanban": "status/htmx/"}.get(route, "update/")
+    data = {"title": "New", "assigned_to": "", "status": "done"}
+    headers = {"HTTP_HX_REQUEST": "true"} if route in {"row", "kanban"} else {}
+    with patch("workflow.services.predict_task_priority", side_effect=RuntimeError("offline")):
+        response = client.post(path, data, **headers)
+    assert response.status_code == {"admin": 302, "row": 200}.get(route, 503)
+    if route == "row":
+        assert b"Task changes were not saved" in response.content
+        assert b'value="todo" selected' in response.content
+    task.refresh_from_db()
+    assert task.title == "Original" and task.assigned_to == candidate
+    assert task.status == "todo" and task.completed_at is None and task.was_on_time is None
+    with patch("workflow.services.predict_task_priority", return_value="High"):
+        response = client.post(path, data, **headers)
+    task.refresh_from_db()
+    assert task.status == "done" and task.completed_at and task.priority == "High"
+    if route in {"row", "kanban"}:
+        assert b"High" in response.content
+
+
+def test_batched_ranking_preserves_scores(candidate, django_assert_num_queries):
+    users = [candidate] + [
+        CustomUser.objects.create(username=f"candidate{i}", employee_id=str(i)) for i in range(1, 12)
+    ]
+    Task.objects.bulk_create([
+        Task(title="Load", assigned_to=user, status="in_progress") for i, user in enumerate(users)
+        for _ in range(i)
+    ])
+    Task.objects.create(title="Closed", assigned_to=candidate, status="done")
+    expected = {
+        user.username: ml_utils.predict_best_assignee([user], 2, "High")[1][user.username]
+        for user in users
+    }
+    model = ml_utils.assignment_model
+    with django_assert_num_queries(1), patch.object(model, "predict_proba", wraps=model.predict_proba) as predict:
+        best, scores = ml_utils.predict_best_assignee(users, 2, "High")
+    predict.assert_called_once()
+    assert scores == expected
+    assert [result["current_workload"] for result in scores.values()] == list(range(12))
+    assert best == max(expected.values(), key=lambda row: row["final_score"])["user"]

@@ -134,15 +134,11 @@ def test_task_roles(client, groups, superuser, owner, allowed, eligible):
     assert (b"Update Status" in detail.content) == allowed
     assert client.post(url, {"text": "hello"}).status_code == (302 if allowed else 404)
     assert task.comments.count() == int(allowed)
-    with patch("workflow.views.recalculate_task_priority_async.delay") as enqueue:
-        response = client.post(reverse("update_task_status_htmx", args=[task.pk]), {"status": "done"})
-        assert response.status_code == (200 if allowed else 404)
-        assert (b"Restricted task" in response.content) == allowed
-        if allowed:
-            enqueue.assert_called_once_with(task.pk)
-        else:
-            enqueue.assert_not_called()
-            assert client.post(reverse("update_task_status", args=[task.pk]), {"status": "done"}).status_code == 404
+    response = client.post(reverse("update_task_status_htmx", args=[task.pk]), {"status": "done"})
+    assert response.status_code == (200 if allowed else 404)
+    assert (b"Restricted task" in response.content) == allowed
+    if not allowed:
+        assert client.post(reverse("update_task_status", args=[task.pk]), {"status": "done"}).status_code == 404
     task.refresh_from_db()
     assert (task.status == "done") == allowed
     assert assignment_candidates().filter(pk=account.pk).exists() == eligible

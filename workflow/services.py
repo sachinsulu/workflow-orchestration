@@ -1,3 +1,6 @@
+import logging
+
+from django.db import transaction
 from django.db.models import Count, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -7,11 +10,33 @@ from workflow.ml_utils import predict_best_assignee, predict_task_priority
 from workflow.models import Task
 
 
+logger = logging.getLogger(__name__)
 OPEN_STATUSES = ("todo", "in_progress")
 
 
+class TaskProcessingError(Exception):
+    """The task write was rolled back because scoring failed."""
+
+
+@transaction.atomic
+def save_and_score(task: Task, *, fields=None):
+    """Persist a new task or a limited edit, including its final score."""
+    creating = task._state.adding
+    if not creating and not fields:
+        return
+    task.save(update_fields=fields)
+    try:
+        if creating and task.auto_assign_pending:
+            assign_task_and_set_priority(task)
+        else:
+            recalculate_task_priority(task)
+    except Exception as exc:
+        logger.exception("Scoring failed for task %s", task.pk)
+        raise TaskProcessingError("Task changes were not saved. Please retry.") from exc
+
+
 def assign_task_and_set_priority(task: Task) -> bool:
-    """A delayed or repeated job must never replace an existing assignment."""
+    """Repeated scoring must preserve manual assignment decisions."""
     return _score(task, auto_assign=True)
 
 
@@ -20,8 +45,7 @@ def recalculate_task_priority(task: Task) -> None:
 
 
 def _score(task, *, auto_assign):
-    # Keep slow model inference outside write transactions. Compare the inputs
-    # again in the UPDATE, including other open work, before storing the result.
+    # Standalone refreshes can race edits. Recheck the inputs in the UPDATE.
     for _ in range(3):
         task.refresh_from_db()
         if auto_assign and (not task.auto_assign_pending or task.assigned_to_id is not None):

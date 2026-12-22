@@ -20,12 +20,11 @@ def test_reject_missing_or_placeholder_secret(secret):
 def test_production_defaults_and_overrides():
     settings = load_settings(
         SECRET_KEY="test-only", DEBUG="True", DATABASE_URL="sqlite:///:memory:",
-        REDIS_URL="redis://broker:6379/2", DJANGO_ALLOWED_HOSTS="example.org,example.net",
+        DJANGO_ALLOWED_HOSTS="example.org,example.net",
     )
     assert settings["DEBUG"] is False
     assert settings["ALLOWED_HOSTS"] == ["example.org", "example.net"]
     assert settings["DATABASES"]["default"]["NAME"] == ":memory:"
-    assert settings["CELERY_BROKER_URL"] == settings["CELERY_RESULT_BACKEND"] == "redis://broker:6379/2"
 
 
 def test_debug_requires_explicit_development():
