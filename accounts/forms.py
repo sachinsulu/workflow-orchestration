@@ -8,6 +8,8 @@ class SignupRequestForm(forms.ModelForm):
     class Meta:
         model = SignupRequest
         fields = ['name', 'employee_id']
+        labels = {"name": "Employee name", "employee_id": "Employee ID"}
+        widgets = {"name": forms.TextInput(attrs={"autocomplete": "name"})}
 
     def clean_name(self):
         name = self.cleaned_data.get('name', '').strip()

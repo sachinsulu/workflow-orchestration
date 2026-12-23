@@ -15,6 +15,16 @@ from accounts.decorators import manager_required
 from .permissions import visible_tasks
 
 
+ASSIGNEE_FIELDS = ("assigned_to__username", "assigned_to__name", "assigned_to__first_name", "assigned_to__last_name")
+PRIORITY_ORDER = Case(
+    When(priority='High', then=0),
+    When(priority='Medium', then=1),
+    When(priority='Low', then=2),
+    default=3,
+    output_field=IntegerField()
+)
+
+
 @login_required
 @manager_required
 def manager_dashboard(request):
@@ -63,20 +73,14 @@ def create_task(request):
 
     return render(request, 'workflow/create_task.html', {'form': form})
 
+
 @login_required
 def task_list(request):
     sort_by = request.GET.get('sort', 'priority')  # default sort by priority
 
-    # Define priority order to sort by priority nicely
-    priority_ordering = Case(
-        When(priority='High', then=0),
-        When(priority='Medium', then=1),
-        When(priority='Low', then=2),
-        default=3,
-        output_field=IntegerField()
+    tasks = visible_tasks(request).only(
+        "title", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
-
-    tasks = visible_tasks(request).only("title", "status", "priority", "due_date", "assigned_to__username")
 
     # Apply search filter
     query = request.GET.get('q', '')
@@ -87,13 +91,13 @@ def task_list(request):
 
     # Apply sorting
     if sort_by == 'priority':
-        tasks = tasks.order_by(priority_ordering, 'due_date')
+        tasks = tasks.order_by(PRIORITY_ORDER, 'due_date', 'pk')
     elif sort_by == 'due_date':
-        tasks = tasks.order_by('due_date')
+        tasks = tasks.order_by('due_date', 'pk')
     elif sort_by == 'status':
-        tasks = tasks.order_by('status')
+        tasks = tasks.order_by('status', PRIORITY_ORDER, 'pk')
     else:
-        tasks = tasks.order_by('due_date')  # fallback
+        tasks = tasks.order_by('due_date', 'pk')  # fallback
 
     # Apply pagination (25 tasks per page)
     paginator = Paginator(tasks, 25)
@@ -146,10 +150,10 @@ def update_task_status(request, task_id):
 @login_required
 def kanban_board(request):
     tasks = visible_tasks(request).only(
-        "title", "description", "status", "priority", "due_date", "assigned_to__username",
+        "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
     active = {"todo": [], "in_progress": []}
-    for task in tasks.filter(status__in=active.keys()).order_by("priority", "due_date", "pk"):
+    for task in tasks.filter(status__in=active.keys()).order_by(PRIORITY_ORDER, "due_date", "pk"):
         active[task.status].append(task)
     completed = tasks.filter(status="done").order_by("-completed_at", "-pk")
     context = {

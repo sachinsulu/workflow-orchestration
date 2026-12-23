@@ -139,7 +139,7 @@ def profile_edit_view(request):
 def user_list(request):
     users = (
         CustomUser.objects.filter(is_superuser=False)
-        .only("name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
+        .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
         .prefetch_related("groups")
     )
     return render(request, 'accounts/user_list.html', {'users': users})

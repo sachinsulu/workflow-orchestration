@@ -66,7 +66,9 @@ Only active accounts are eligible. Manager permissions apply across multiple gro
 
 ## Kanban history
 
-The board shows all visible open tasks and 25 completed cards per page, newest completions first. The Done badge counts the full visible history. Use **Older** and **Newer** to navigate without losing the open columns. A move across a full history page reloads the board to keep counts and pagination aligned.
+The board shows all visible open tasks and 25 completed cards per page, newest completions first. The Done badge counts the full visible history. Use **Older** and **Newer** to navigate without losing the open columns. Open cards use High, Medium, Low priority order.
+
+Drag a card or open its title and choose **Update Status**. During a drag save, the board keeps the last confirmed position and disables further drags. A successful save reloads the board to reflect scoring and counts. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/phase-6/test_report.md).
 
 See the [Phase 5 report](qa/phase-5/test_report.md) for the query budgets, performance measurements and browser checks.
 

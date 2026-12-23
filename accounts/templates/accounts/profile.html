@@ -7,19 +7,11 @@
     
     <div class="d-flex align-items-center mb-4">
       <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px; font-size: 24px;">
-        {% if user.is_superuser %}
-          {{ user.username|slice:":1"|upper }}
-        {% else %}
-          {{ user.name|slice:":1"|upper }}
-        {% endif %}
+        {{ user.display_name|first|upper }}
       </div>
       <div>
         <h3 class="mb-0">
-          {% if user.is_superuser %}
-            {{ user.username|title }}
-          {% else %}
-            {{ user.name|title }}
-          {% endif %}
+          {{ user.display_name }}
         </h3>
         {% if not user.is_superuser %}
           Employee Id : <small class="text-muted">{{ user.employee_id }}</small>

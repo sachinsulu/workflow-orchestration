@@ -6,7 +6,7 @@
   <div class="card shadow-sm p-4 rounded-4 border-0">
     <div class="d-flex align-items-center mb-3">
       <div class="initial-circle member-circle fs-3 me-3" style="width: 60px; height: 60px;">
-        {{ request.user.username|first|upper }}
+        {{ request.user.display_name|first|upper }}
       </div>
       <div>
         <h3 class="mb-1 fw-semibold text-dark">
@@ -18,7 +18,7 @@
           {% else %}
             Good Evening,
           {% endif %}
-          {{ request.user.get_full_name|default:request.user.username }}!
+          {{ request.user.display_name }}!
         </h3>
         <p class="text-muted mb-0">Welcome back to Workflow Orchestrator.</p>
       </div>

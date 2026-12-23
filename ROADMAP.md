@@ -73,14 +73,16 @@ The manager task list used five queries for both one and 25 rows. Manager analyt
 
 ## Phase 6 — Browser behavior and usability
 
-- [ ] (12) Restore or reload Kanban cards and counts after failed moves. Handle expired sessions, rapid moves and delayed scoring.
-- [ ] (13) Use High, Medium, Low ordering across views and add deterministic tie-breakers for pagination.
-- [ ] (14) Preserve filters and searches containing `&`, `+` and `#` across pages.
-- [ ] (22) Show managers the appropriate status controls and hide unavailable actions from members.
-- [ ] (24) Correct signup labels, display field errors, standardize display names and implement or remove inactive login controls.
-- [ ] Check shared components, keyboard navigation and mobile layouts across signup, task list, details and Kanban.
+- [x] (12) Restore or reload Kanban cards and counts after failed moves. Handle expired sessions, rapid moves and delayed scoring.
+- [x] (13) Use High, Medium, Low ordering across views and add deterministic tie-breakers for pagination.
+- [x] (14) Preserve filters and searches containing `&`, `+` and `#` across pages.
+- [x] (22) Show managers the appropriate status controls and hide unavailable actions from members.
+- [x] (24) Correct signup labels, display field errors, standardize display names and implement or remove inactive login controls.
+- [x] Check shared components, keyboard navigation and mobile layouts across signup, task list, details and Kanban.
 
 **Exit check** — Verify the main flows in a browser as a manager and member. Confirm saved state after reload.
+
+[Phase 6 verification and limitations](qa/phase-6/test_report.md)
 
 ## Phase 7 — Automated checks and release readiness
 

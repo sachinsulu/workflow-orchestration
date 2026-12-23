@@ -23,7 +23,7 @@
         {% for user in users %}
           <tr>
             <td>{{ forloop.counter }}</td>
-            <td>{{ user.name }}</td>
+            <td>{{ user.display_name }}</td>
             <td>@{{ user.username }}</td>
             <td>{{ user.employee_id }}</td>
             <td>{{ user.department|default:"—" }}</td>
