@@ -2,6 +2,7 @@
 {% block title %}Update Task{% endblock %}
 
 {% block content %}
+{% include "workflow/save_feedback.html" %}
 <div class="container my-5">
   <div class="row justify-content-center">
     <div class="col-md-6 col-lg-5">
@@ -10,14 +11,14 @@
           <h2 class="card-title mb-4 text-center fw-bold">Update Task Status</h2>
           <p class="text-center text-muted">Task: <strong>{{ task.title }}</strong></p>
 
-          <form method="post">
+          <form data-task-save method="post">
             {% csrf_token %}
             <div class="mb-3">
               <label for="status" class="form-label fw-semibold">Select Status</label>
               <select name="status" id="status" class="form-select">
-                <option value="todo" {% if task.status == "todo" %}selected{% endif %}>📝 To Do</option>
-                <option value="in_progress" {% if task.status == "in_progress" %}selected{% endif %}>🚧 In Progress</option>
-                <option value="done" {% if task.status == "done" %}selected{% endif %}>✅ Done</option>
+                <option value="todo" {% if selected|default:task.status == "todo" %}selected{% endif %}>📝 To Do</option>
+                <option value="in_progress" {% if selected|default:task.status == "in_progress" %}selected{% endif %}>🚧 In Progress</option>
+                <option value="done" {% if selected|default:task.status == "done" %}selected{% endif %}>✅ Done</option>
               </select>
             </div>
 

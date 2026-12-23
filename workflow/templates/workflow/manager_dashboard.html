@@ -2,7 +2,7 @@
 {% block title %}Manager Dashboard{% endblock %}
 
 {% block content %}
-<div class="container my-5">
+<div class="container px-0 px-sm-3 my-3 my-sm-5">
 
     <div class="mb-4">
         <h2 class="fw-bold">📊 Manager Dashboard</h2>
@@ -21,6 +21,8 @@
         </div>
     {% endif %}
 
+    <a href="{% url 'task_list' %}" class="btn btn-outline-primary mb-3">View tasks</a>
+
     <!-- Summary Cards -->
     <div class="row g-3 mb-5">
         <div class="col-sm-6 col-md-3">
@@ -28,7 +30,7 @@
                 <div class="card-body">
                     <div class="fs-1 mb-2">📋</div>
                     <h6 class="text-muted mb-1">Total Tasks</h6>
-                    <h3 class="fw-bold text-primary">{{ total_tasks }}</h3>
+                    <h3 class="fw-bold text-break text-primary">{{ total_tasks }}</h3>
                 </div>
             </div>
         </div>
@@ -37,7 +39,7 @@
                 <div class="card-body">
                     <div class="fs-1 mb-2">⏳</div>
                     <h6 class="text-muted mb-1">Pending Tasks</h6>
-                    <h3 class="fw-bold text-warning">{{ pending_tasks }}</h3>
+                    <h3 class="fw-bold text-break text-warning">{{ pending_tasks }}</h3>
                 </div>
             </div>
         </div>
@@ -46,7 +48,7 @@
                 <div class="card-body">
                     <div class="fs-1 mb-2">✅</div>
                     <h6 class="text-muted mb-1">Completed Tasks</h6>
-                    <h3 class="fw-bold text-success">{{ completed_tasks }}</h3>
+                    <h3 class="fw-bold text-break text-success">{{ completed_tasks }}</h3>
                 </div>
             </div>
         </div>
@@ -55,7 +57,7 @@
                 <div class="card-body">
                     <div class="fs-1 mb-2">👥</div>
                     <h6 class="text-muted mb-1">Total Users</h6>
-                    <h3 class="fw-bold text-info">{{ total_users }}</h3>
+                    <h3 class="fw-bold text-break text-info">{{ total_users }}</h3>
                 </div>
             </div>
         </div>

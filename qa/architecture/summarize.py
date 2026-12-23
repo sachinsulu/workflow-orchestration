@@ -1,11 +1,13 @@
 """Print nearest-rank latency percentiles for successful requests by operation."""
 import csv
+import sys
 from collections import Counter
 from math import ceil
 from pathlib import Path
 from statistics import median
 
-for file in sorted(Path(__file__).parent.glob("*-*.csv")):
+folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent
+for file in sorted(folder.glob("*-*.csv")):
     with file.open(newline="") as data:
         rows = list(csv.DictReader(data))
     print(file.stem, len(rows), Counter(row["error"] for row in rows if row["error"]))

@@ -135,6 +135,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 window.location.reload();
                 return;
             }
+            const failure = response.headers.get('X-Task-Error');
+            if (response.status === 503 && failure) {
+                board.removeAttribute('aria-busy');
+                message.textContent = failure;
+                lists.forEach(list => list.option('disabled', false));
+                return;
+            }
             throw new Error('Status update failed');
         } catch {
             board.removeAttribute('aria-busy');

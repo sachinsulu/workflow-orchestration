@@ -8,6 +8,7 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+from uuid import uuid4
 from datetime import timedelta
 from pathlib import Path
 from threading import Barrier, Lock, local
@@ -26,6 +27,8 @@ errors = local()
 
 class RequestErrors(logging.Handler):
     def emit(self, record):
+        if record.getMessage().startswith("SQLite lock during task"):
+            errors.kind = "locked"
         if record.exc_info:
             exc = record.exc_info[1]
             errors.kind = "locked" if "database is locked" in str(exc) else type(exc).__name__
@@ -61,6 +64,7 @@ def run(users, candidates, serial, trace):
     assert not ml_utils.model_warnings()
     for name in ("django.request", "workflow.services"):
         logger = logging.getLogger(name)
+        logger.setLevel(logging.WARNING)
         logger.handlers = [RequestErrors()]
         logger.propagate = False
 
@@ -108,7 +112,7 @@ def run(users, candidates, serial, trace):
                 op = roles[i % 10]
                 payload = {"csrfmiddlewaretoken": factory.cookies["csrftoken"].value}
                 if op == "create":
-                    payload.update(title=f"New {wave}-{i}", due_date=due.isoformat(), status="todo")
+                    payload.update(submission_key=str(uuid4()), title=f"New {wave}-{i}", due_date=due.isoformat(), status="todo")
                     req = factory.post("/tasks/create/", payload)
                 elif op == "update":
                     payload.update(status=status)
@@ -163,6 +167,7 @@ def main():
     parser.add_argument("users", type=int, choices=(10, 50, 100, 200))
     parser.add_argument("--serial", action="store_true", help="Queue writes outside Django as a control")
     parser.add_argument("--trace", action="store_true", help="Time the first task SQL write per request")
+    parser.add_argument("--output", type=Path, default=Path(__file__).parent)
     args = parser.parse_args()
     candidates = {10: 50, 50: 100, 100: 500, 200: 500}[args.users]
     with tempfile.TemporaryDirectory() as tmp:
@@ -179,7 +184,9 @@ def main():
     label = "serial" if args.serial else "default"
     if args.trace:
         label += "-trace"
-    with Path(__file__).with_name(f"{label}-{args.users}.csv").open("w", newline="") as out:
+    output = args.output
+    output.mkdir(exist_ok=True)
+    with (output / f"{label}-{args.users}.csv").open("w", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)
