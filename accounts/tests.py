@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 import pytest
+from django.test import Client
 from django.contrib.auth.models import Group
 from django.urls import reverse
 
@@ -70,6 +71,25 @@ def test_normal_password_change(client, user):
     assert client.post("/change-password/", {**data, "old_password": PASSWORD}).url == "/profile/"
     user.refresh_from_db()
     assert user.check_password(new)
+
+
+def test_change_password_form_includes_csrf_token(user):
+    user.is_first_login = True
+    user.save(update_fields=["is_first_login"])
+    csrf_client = Client(enforce_csrf_checks=True)
+    csrf_client.force_login(user)
+
+    response = csrf_client.get("/change-password/")
+    assert response.status_code == 200
+    assert b'name="csrfmiddlewaretoken"' in response.content
+
+    new = "Changed-940!password"
+    response = csrf_client.post("/change-password/", {
+        "csrfmiddlewaretoken": response.cookies["csrftoken"].value,
+        "new_password1": new,
+        "new_password2": new,
+    })
+    assert response.url == "/profile/"
 
 
 def test_approval_validation_and_duplicate(client, admin):
