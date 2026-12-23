@@ -64,9 +64,21 @@ Only the Django server and its configured database are needed for this workflow.
 | Legacy Admin only | Assigned tasks | No | No | No |
 | Manager and Admin | All tasks | Yes | No | No |
 
-The table applies within the signed-in account's workspace. Normal and demo accounts see separate task lists, dashboards and directories. A normal superuser sees normal work in the task interface. Use the demo manager to inspect synthetic history. Signed-in users without the required role receive an access denied page.
+The table applies within the signed-in account's workspace. Normal and demo accounts see separate task lists, dashboards and directories. A real superuser can switch workspaces without signing in as a demo employee. Signed-in users without the required role receive an access denied page.
 
 Only active accounts are eligible. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
+
+## Superuser workspace switcher
+
+Use the selector above the page title on Home, People, task pages or dashboards. Real is the default for non-demo superusers.
+
+| Selection | What you can do |
+| --- | --- |
+| [Real](http://127.0.0.1:8000/users/) | Manage real tasks and review signup requests. People excludes superusers, so a new installation can show zero employees. |
+| [Demo](http://127.0.0.1:8000/demo/users/) | View synthetic employees and manage demo work. Task changes persist in the demo dataset. Comments by a real superuser display as **Workspace administrator**. |
+| [All](http://127.0.0.1:8000/workspaces/) | Compare read-only people and task totals. The combined count includes synthetic data. |
+
+The URL selects the workspace for each tab. Switching from People, the board, the list or a dashboard opens the corresponding page. From a task detail or edit page the other workspace opens its task list. Save edits before leaving a form. Profile and password links always open your own account. Signup approvals and Django admin are outside the switcher.
 
 ## Workspace and board
 
@@ -120,7 +132,7 @@ Use an empty development SQLite database after migrating. The following command 
 .\venv\Scripts\python.exe manage.py assignment_report --demo
 ```
 
-The seed creates no usable passwords. Set one with `.\venv\Scripts\python.exe manage.py changepassword demo.manager` to inspect [the manager dashboard](http://127.0.0.1:8000/manager-dashboard/). First login requires choosing a different password. The dashboard includes demo tasks and labels their completion counts. Detail pages show creation and completion timestamps in Kathmandu time.
+The seed creates no usable passwords. Real superusers can open [Demo analytics](http://127.0.0.1:8000/demo/manager-dashboard/) directly. To test the demo manager account itself, set a password with `.\venv\Scripts\python.exe manage.py changepassword demo.manager` to inspect [the manager dashboard](http://127.0.0.1:8000/manager-dashboard/). First login requires choosing a different password. The dashboard includes demo tasks and labels their completion counts. Detail pages show creation and completion timestamps in Kathmandu time.
 
 The default assignment report excludes demo tasks and demo assignees. Demo accounts create and receive synthetic work only. The upgrade identifies the original eight seeded accounts by their username and employee ID pairs. Review renamed seed accounts before relying on reports. Keep demonstrations in a separate development database. The generated workload, deadlines, delays and completion times are synthetic. Never present them as evidence of team performance.
 

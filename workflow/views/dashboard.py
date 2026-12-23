@@ -4,6 +4,7 @@ from django.shortcuts import render
 
 from accounts.decorators import manager_required
 from accounts.models import CustomUser
+from accounts.workspaces import workspace_is_demo
 from workflow.ml.inference import model_warnings
 from workflow.permissions import visible_tasks
 
@@ -27,7 +28,7 @@ def manager_dashboard(request):
     )
     context["pending_tasks"] = context["todo_count"] + context["in_progress_count"]
     context["completed_tasks"] = context["done_count"]
-    context["total_users"] = CustomUser.objects.filter(is_superuser=False, is_demo=request.user.is_demo).count()
+    context["total_users"] = CustomUser.objects.filter(is_superuser=False, is_demo=workspace_is_demo(request)).count()
     context["model_warnings"] = model_warnings()
     context["demo_counts"] = {
         key: context.pop(f"demo_{key}") for key in ("total", "on_time", "late", "undated")

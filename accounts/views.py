@@ -15,6 +15,7 @@ from config.writes import WriteBusy, recoverable_write
 from .forms import ApprovalForm, InitialPasswordForm, SignupRequestForm, UserProfileForm
 from .models import SignupRequest, CustomUser
 from .decorators import manager_required
+from .workspaces import workspace_is_demo
 from workflow.permissions import visible_tasks
 
 
@@ -165,7 +166,7 @@ def profile_edit_view(request):
 @manager_required
 def user_list(request):
     users = (
-        CustomUser.objects.filter(is_superuser=False, is_demo=request.user.is_demo)
+        CustomUser.objects.filter(is_superuser=False, is_demo=workspace_is_demo(request))
         .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
         .prefetch_related("groups")
     )

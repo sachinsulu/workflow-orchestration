@@ -1,10 +1,11 @@
+{% load workspaces %}
 <!-- workflow/templates/workflow/partials/task_row_partial.html -->
 <tr id="task-row-{{ task.id }}">
-    <td><a href="{% url 'task_detail' task.pk %}{% querystring %}" class="text-decoration-none fw-bold text-primary">{{ task.title }}</a></td>
+    <td><a href="{% workspace_link 'task_detail' task.pk %}{% querystring %}" class="text-decoration-none fw-bold text-primary">{{ task.title }}</a></td>
     <td data-label="Assigned to">{% if task.assigned_to %}{{ task.assigned_to.display_name }}{% else %}Unassigned{% endif %}</td>
     <td data-label="Status">
       {% if error %}<div class="text-danger" role="alert">{{ error }}</div>{% endif %}
-      <form method="post" action="{% url 'update_task_status' task.id %}" hx-disabled-elt="find select" hx-post="{% url 'update_task_status' task.id %}" hx-target="#task-row-{{ task.id }}" hx-swap="outerHTML" class="m-0 p-0">
+      <form method="post" action="{% workspace_link 'update_task_status' task.id %}" hx-disabled-elt="find select" hx-post="{% workspace_link 'update_task_status' task.id %}" hx-target="#task-row-{{ task.id }}" hx-swap="outerHTML" class="m-0 p-0">
           {% csrf_token %}
           <input type="hidden" name="expected_revision" value="{{ task.revision }}">
           <select name="status" aria-label="Status for {{ task.title }}" class="form-select form-select-sm w-auto"
@@ -25,9 +26,9 @@
     <td data-label="Due date">{{ task.due_date|date:"M d, Y"|default:"None" }}</td>
     {% if can_manage_tasks %}
     <td><div class="d-flex gap-2">
-      <a href="{% url 'edit_task' task.id %}{% querystring %}" class="btn btn-outline-primary btn-sm">Edit</a>
+      <a href="{% workspace_link 'edit_task' task.id %}{% querystring %}" class="btn btn-outline-primary btn-sm">Edit</a>
 
-      <form method="post" action="{% url 'delete_task' task.id %}"
+      <form method="post" action="{% workspace_link 'delete_task' task.id %}"
         data-confirm="Are you sure you want to delete this task?">
         {% csrf_token %}
         <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>

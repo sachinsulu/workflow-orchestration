@@ -75,6 +75,8 @@ class DeletedSubmission(models.Model):
 class Comment(models.Model):
     @property
     def author_label(self):
+        if self.author and self.task.is_demo and not self.author.is_demo:
+            return "Workspace administrator"
         return self.author.display_name if self.author else "Former employee"
 
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='comments')

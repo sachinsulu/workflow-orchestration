@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10 implemented and verified locally. Phase 11 remains proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.1 implemented and verified locally. Phase 11 remains proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -171,6 +171,15 @@ Keep the current design, routes, database schema and scoring behavior. Reserve v
 **Local verification** — 105 pytest tests and six Chrome scripts passed. Checked members, managers and superusers at 1440, 320 and 390 px with external requests blocked. At 1,000 open tasks, the board sent 23,231 bytes of HTML and reached the measured frame in a median 103 ms, down from 1,205,110 bytes and 1,113 ms. Each column now shows 25 cards per page with full counts. See the [Phase 10 report](qa/reports/phase-10/test_report.md) for the 100-task comparison, methodology and limitations.
 
 **Before merging** — Review the layouts and confirm GitHub Actions passes on the published commit.
+
+## Phase 10.1 — Superuser workspace management
+
+- [x] Show Real, Demo and All to real superusers. Explain empty employee lists and keep approvals in Real.
+- [x] Keep workspace selection in each tab's URL. Scope task writes, comments, assignment, dashboards, the board and People to that workspace.
+- [x] Compare real and synthetic people and task counts in a read-only administrative overview. Preserve separate evaluation data.
+- [x] Verify direct access, independent tabs, keyboard navigation and desktop and phone layouts with a disposable 420-task history.
+
+[Phase 10.1 verification](qa/reports/phase-10.1/test_report.md). Check GitHub Actions on the published commit before merging.
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 

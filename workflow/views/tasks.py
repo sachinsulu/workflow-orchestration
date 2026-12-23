@@ -3,10 +3,10 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import manager_required
+from accounts.workspaces import workspace_is_demo, workspace_url
 from config.writes import WriteBusy, recoverable_write
 from workflow.forms import CommentForm, TaskForm
 from workflow.models import Task
@@ -18,7 +18,7 @@ from .listing import ASSIGNEE_FIELDS, PRIORITY_ORDER
 @login_required
 @manager_required
 def create_task(request):
-    new_task = Task(is_demo=request.user.is_demo)
+    new_task = Task(is_demo=workspace_is_demo(request))
     if request.method == 'POST':
         form = TaskForm(request.POST, instance=new_task)
         if form.is_valid():
@@ -27,7 +27,7 @@ def create_task(request):
                 save_and_score(task)
             except AlreadySubmitted as error:
                 messages.info(request, str(error))
-                return redirect("task_list")
+                return redirect(workspace_url(request, "task_list"))
             except TaskProcessingError as error:
                 form.add_error(None, str(error))
                 return render(request, "workflow/tasks/create_task.html", {"form": form}, status=503)
@@ -35,7 +35,7 @@ def create_task(request):
                 messages.success(request, f"Task created and assigned to {task.assigned_to.username}.")
             else:
                 messages.warning(request, "Task created unassigned. No eligible user was available.")
-            return redirect("task_list")
+            return redirect(workspace_url(request, "task_list"))
     else:
         form = TaskForm(instance=new_task)
 
@@ -116,7 +116,7 @@ def update_task_status(request, task_id):
             return response
 
         messages.success(request, "Task updated successfully.")
-        return redirect(reverse("task_list", query=_list_params(request)))
+        return redirect(workspace_url(request, "task_list", query=_list_params(request)))
 
     return render(request, 'workflow/tasks/update_task.html', {'task': task})
 
@@ -142,7 +142,7 @@ def task_detail(request, pk):
                     "task": task, "comments": comments, "form": form,
                 }, status=503)
             messages.success(request, "Comment added.")
-            return redirect(reverse("task_detail", args=[task.pk], query=_list_params(request)))
+            return redirect(workspace_url(request, "task_detail", task.pk, query=_list_params(request)))
     else:
         form = CommentForm()
 
@@ -166,7 +166,7 @@ def delete_task(request, pk):
         messages.error(request, str(error))
         return render(request, "workflow/tasks/delete_retry.html", {"task": task}, status=503)
     messages.success(request, "Task deleted successfully.")
-    return redirect("task_list")
+    return redirect(workspace_url(request, "task_list"))
 
 
 @login_required
@@ -184,7 +184,7 @@ def edit_task(request, pk):
                 return render(request, "workflow/tasks/edit_task.html", {"form": form, "task": task},
                               status=409 if isinstance(error, TaskConflict) else 503)
             messages.success(request, "Task updated successfully.")
-            return redirect(reverse("task_list", query=_list_params(request)))
+            return redirect(workspace_url(request, "task_list", query=_list_params(request)))
     else:
         form = TaskForm(instance=task)
     conflict = form.is_bound and form.has_error("__all__", "conflict")

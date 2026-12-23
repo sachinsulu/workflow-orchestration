@@ -1,3 +1,4 @@
+{% load workspaces %}
 {% include 'components/save_feedback.html' %}
 <section class="panel editor">
   <h1>{{ heading }}</h1>
@@ -5,7 +6,7 @@
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% if task.pk and form.non_field_errors %}
-      <a href="{% url 'edit_task' task.pk %}" target="_blank" rel="noopener">Review current task in a new tab</a>
+      <a href="{% workspace_link 'edit_task' task.pk %}" target="_blank" rel="noopener">Review current task in a new tab</a>
     {% endif %}
     {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
     {% for field in form.visible_fields %}
@@ -17,7 +18,7 @@
       </div>
     {% endfor %}
     <div class="d-flex gap-2 justify-content-end flex-wrap mt-4">
-      <a class="btn btn-outline-secondary" href="{% url 'task_list' %}{% querystring %}">Cancel</a>
+      <a class="btn btn-outline-secondary" href="{% workspace_link 'task_list' %}{% querystring %}">Cancel</a>
       <button type="submit" class="btn btn-primary">{{ action }}</button>
     </div>
   </form>

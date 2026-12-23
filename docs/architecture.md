@@ -25,6 +25,10 @@ Update any external Django settings references to `config.settings`. Point WSGI 
 
 Views check permissions and validate input. The task service saves the change and calls the scoring service within the same transaction. Scoring uses the inference module and persists the result before the caller reports success. The task model owns completion timestamps. The list and Kanban views share ordering rules and return different [fragments](../workflow/templates/workflow/partials/) for inline updates.
 
+## Workspace selection
+
+[Workspace helpers](../accounts/workspaces.py) resolve the Django route namespace and enforce the real-superuser restriction. The default routes use the signed-in account's own dataset. The [demo routes](../config/urls.py) reuse workflow views under the demo namespace. Task querysets, creation, directories and analytics resolve scope on the server. The selected scope is never stored on the account or in a shared session variable. The [combined summary](../workflow/views/workspaces.py) aggregates counts only and accepts GET and HEAD. Account settings and signup approval retain their original routes.
+
 ## Local frontend assets
 
 The [vendor directory](../static/vendor/) contains versioned npm assets with their licenses. Bootstrap 5.3.8 provides CSS, HTMX 1.9.12 handles inline updates, SortableJS 1.15.6 supports dragging, Inter 5.2.5 supplies the Latin variable font and Lucide Static 0.468.0 supplies the SVG sprite. Charts use SVG and native progress elements. No browser request to a CDN is needed.
@@ -39,5 +43,9 @@ Keep regression tests beside the relevant app in [accounts/tests](../accounts/te
         .\venv\Scripts\python.exe "qa/browser/phase_$phase.py"
         if ($LASTEXITCODE) { throw "Phase $phase failed" }
     }
+
+Check the superuser switcher separately using a fresh synthetic history. Add --screenshots to save previews under qa/results/.
+
+    .\venv\Scripts\python.exe qa/browser/phase_10.py --workspaces
 
 [Benchmarks](../qa/benchmarks/) use disposable fixtures. The load test writes to ignored `qa/results/` by default. Keep reviewed evidence in [qa/reports](../qa/reports/).

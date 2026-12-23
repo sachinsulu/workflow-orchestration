@@ -1,6 +1,7 @@
-<article class="task-card kanban-card" data-task-id="{{ task.id }}" data-revision="{{ task.revision }}" data-update-url="{% url 'update_task_status_htmx' task.pk %}">
+{% load workspaces %}
+<article class="task-card kanban-card" data-task-id="{{ task.id }}" data-revision="{{ task.revision }}" data-update-url="{% workspace_link 'update_task_status_htmx' task.pk %}">
   <span class="priority {{ task.priority }}">{{ task.priority }}</span>
-  <a href="{% url 'task_detail' task.pk %}">{{ task.title }}</a>
+  <a href="{% workspace_link 'task_detail' task.pk %}">{{ task.title }}</a>
   {% if task.description %}<p>{{ task.description|truncatechars:110 }}</p>{% endif %}
   <footer>
     {% if task.assigned_to %}<span class="avatar">{{ task.assigned_to.display_name|first|upper }}</span><span>{{ task.assigned_to.display_name }}</span>{% else %}<span>Unassigned</span>{% endif %}

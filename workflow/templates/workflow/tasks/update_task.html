@@ -1,4 +1,5 @@
 {% extends 'layouts/base.html' %}
+{% load workspaces %}
 {% block title %}Update Task{% endblock %}
 
 {% block content %}
@@ -29,7 +30,7 @@
           </form>
 
           <div class="text-center mt-3">
-            <a href="{% url 'task_list' %}{% querystring %}" class="text-decoration-none text-muted small">
+            <a href="{% workspace_link 'task_list' %}{% querystring %}" class="text-decoration-none text-muted small">
               ← Back to Task List
             </a>
           </div>

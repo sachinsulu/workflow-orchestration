@@ -1,0 +1,19 @@
+<div class="workspace-bar">
+  <nav aria-label="Workspace" class="workspace-picker">
+    {% if workspace.scope == "real" %}<span aria-current="true">Real</span>
+    {% else %}<a href="{{ workspace.real_url }}">Real</a>{% endif %}
+    {% if workspace.scope == "demo" %}<span aria-current="true">Demo</span>
+    {% else %}<a href="{{ workspace.demo_url }}">Demo</a>{% endif %}
+    {% if workspace.scope == "all" %}<span aria-current="true">All</span>
+    {% else %}<a href="{% url 'workspace_summary' %}">All</a>{% endif %}
+  </nav>
+  <span class="workspace-note">
+    {% if workspace.scope == "demo" %}
+      {% include "components/icon.html" with name="layers" %} Demo workspace · Synthetic data
+    {% elif workspace.scope == "all" %}
+      {% include "components/icon.html" with name="layers" %} Read only
+    {% else %}
+      {% include "components/icon.html" with name="layers" %} Real workspace
+    {% endif %}
+  </span>
+</div>

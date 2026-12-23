@@ -27,6 +27,7 @@ These instructions apply to the entire repository. See [README.md](README.md) fo
 - Keep the task list's `task_row_partial.html` and Kanban's `kanban_task_card_partial.html` responses compatible with their callers. Check normal form submissions, HTMX and Kanban drag-and-drop when changing these paths. Preserve CSRF protection.
 - Send the original expected_revision for task edits and status updates. Protect changes through the service revision check. Reopen a completed task to change its deadline. Keep demo accounts, assignees and reports separate. Use model saves for deactivation so task cleanup runs.
 - Include a fresh submission_key UUID on task creation and reuse it only for retries. Retain retired UUIDs after task deletion. Exercise the lock and lost-response checks in qa/browser/phase_8.py. Preserve the distinction between a confirmed rollback and an unknown save result.
+- Use accounts/workspaces.py for the workspace scope. Use the workspace_link template tag and workspace_url for task navigation and redirects. Restrict /demo/ and the read-only /workspaces/ summary to real superusers. Keep assignments, comments and evaluation scoped to the task. Run the Phase 10 browser script with --workspaces as well as its standard mode when changing the switcher.
 - Track reviewed migrations alongside model changes. Verify fresh installs and upgrades on disposable databases. Never regenerate committed migration history for local setup.
 
 ## Verification
