@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import manager_required
@@ -39,6 +40,10 @@ def create_task(request):
         form = TaskForm(instance=new_task)
 
     return render(request, 'workflow/tasks/create_task.html', {'form': form})
+
+
+def _list_params(request):
+    return {key: request.GET[key] for key in ("q", "sort", "page") if key in request.GET}
 
 
 @login_required
@@ -111,7 +116,7 @@ def update_task_status(request, task_id):
             return response
 
         messages.success(request, "Task updated successfully.")
-        return redirect('task_list')
+        return redirect(reverse("task_list", query=_list_params(request)))
 
     return render(request, 'workflow/tasks/update_task.html', {'task': task})
 
@@ -119,7 +124,8 @@ def update_task_status(request, task_id):
 @login_required
 def task_detail(request, pk):
     task = get_object_or_404(visible_tasks(request), pk=pk)
-    comments = task.comments.select_related('author').all()
+    thread = task.comments.select_related("author").order_by("-created_at", "-pk")
+    comments = Paginator(thread, 25).get_page(request.GET.get("comments"))
 
     if request.method == 'POST':
         form = CommentForm(request.POST)
@@ -136,7 +142,7 @@ def task_detail(request, pk):
                     "task": task, "comments": comments, "form": form,
                 }, status=503)
             messages.success(request, "Comment added.")
-            return redirect('task_detail', pk=task.pk)
+            return redirect(reverse("task_detail", args=[task.pk], query=_list_params(request)))
     else:
         form = CommentForm()
 
@@ -178,7 +184,7 @@ def edit_task(request, pk):
                 return render(request, "workflow/tasks/edit_task.html", {"form": form, "task": task},
                               status=409 if isinstance(error, TaskConflict) else 503)
             messages.success(request, "Task updated successfully.")
-            return redirect('task_list')
+            return redirect(reverse("task_list", query=_list_params(request)))
     else:
         form = TaskForm(instance=task)
     conflict = form.is_bound and form.has_error("__all__", "conflict")

@@ -1,92 +1,24 @@
-{% extends 'layouts/base.html' %}
-{% load static %}
-{% load l10n %}
-{% block title %}Manager Dashboard{% endblock %}
-
-{% block content %}
-<div class="container px-0 px-sm-3 my-3 my-sm-5">
-
-    <div class="mb-4">
-        <h2 class="fw-bold">📊 Manager Dashboard</h2>
-        <p class="text-muted">Overview of all tasks and team activity.</p>
+{% extends 'workflow/dashboard/dashboard.html' %}
+{% block title %}Team analytics{% endblock %}
+{% block heading %}
+{% include "components/page_title.html" with heading="Team analytics" subtitle="All team tasks, including completed work." %}
+{% endblock %}
+{% block notices %}
+  {% for warning in model_warnings %}<div class="alert alert-warning" role="alert">{{ warning }}</div>{% endfor %}
+  {% if demo_counts.total %}
+    <div class="alert alert-info">
+      <strong>Includes {{ demo_counts.total }} synthetic demo tasks.</strong>
+      Demo completions · {{ demo_counts.on_time }} on time · {{ demo_counts.late }} late · {{ demo_counts.undated }} without a deadline.
     </div>
-
-    {% for warning in model_warnings %}
-        <div class="alert alert-warning" role="alert">{{ warning }}</div>
-    {% endfor %}
-
-    {% if demo_counts.total %}
-        <div class="alert alert-info">
-            <strong>Includes {{ demo_counts.total }} synthetic demo tasks.</strong>
-            Demo completions &middot; {{ demo_counts.on_time }} on time &middot;
-            {{ demo_counts.late }} late &middot; {{ demo_counts.undated }} without a deadline.
-        </div>
-    {% endif %}
-
-    <a href="{% url 'task_list' %}" class="btn btn-outline-primary mb-3">View tasks</a>
-
-    <!-- Summary Cards -->
-    <div class="row g-3 mb-5">
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 text-center p-3">
-                <div class="card-body">
-                    <div class="fs-1 mb-2">📋</div>
-                    <h6 class="text-muted mb-1">Total Tasks</h6>
-                    <h3 class="fw-bold text-break text-primary">{{ total_tasks }}</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 text-center p-3">
-                <div class="card-body">
-                    <div class="fs-1 mb-2">⏳</div>
-                    <h6 class="text-muted mb-1">Pending Tasks</h6>
-                    <h3 class="fw-bold text-break text-warning">{{ pending_tasks }}</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 text-center p-3">
-                <div class="card-body">
-                    <div class="fs-1 mb-2">✅</div>
-                    <h6 class="text-muted mb-1">Completed Tasks</h6>
-                    <h3 class="fw-bold text-break text-success">{{ completed_tasks }}</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 text-center p-3">
-                <div class="card-body">
-                    <div class="fs-1 mb-2">👥</div>
-                    <h6 class="text-muted mb-1">Total Users</h6>
-                    <h3 class="fw-bold text-break text-info">{{ total_users }}</h3>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Charts -->
-    <div class="row g-4">
-
-        <!-- Doughnut: Tasks by Status -->
-        <div class="col-md-6">
-            <div class="card border-0 shadow-sm rounded-4 p-4">
-                <h5 class="fw-semibold mb-4">Tasks by Status</h5>
-                <canvas id="statusChart" data-values="{{ todo_count|default:'0'|unlocalize }},{{ in_progress_count|default:'0'|unlocalize }},{{ done_count|default:'0'|unlocalize }}" height="260" aria-label="Tasks by status" role="img"></canvas>
-            </div>
-        </div>
-
-        <!-- Bar: Tasks by Priority -->
-        <div class="col-md-6">
-            <div class="card border-0 shadow-sm rounded-4 p-4">
-                <h5 class="fw-semibold mb-4">Tasks by Priority</h5>
-                <canvas id="priorityChart" data-values="{{ high_count|default:'0'|unlocalize }},{{ medium_count|default:'0'|unlocalize }},{{ low_count|default:'0'|unlocalize }}" height="260" aria-label="Tasks by priority" role="img"></canvas>
-            </div>
-        </div>
-
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{% static 'js/pages/manager-dashboard.js' %}"></script>
+  {% endif %}
+{% endblock %}
+{% block priorities %}
+  <section class="panel">
+    <div class="panel-title"><h2>Priority breakdown</h2><a href="{% url 'task_list' %}">View tasks →</a></div>
+    {% if total_tasks %}
+      {% include "components/priority_bar.html" with label="High" count=high_count %}
+      {% include "components/priority_bar.html" with label="Medium" count=medium_count %}
+      {% include "components/priority_bar.html" with label="Low" count=low_count %}
+    {% else %}<p class="empty">No priorities to show yet.</p>{% endif %}
+  </section>
 {% endblock %}

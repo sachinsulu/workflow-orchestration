@@ -6,8 +6,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from accounts.models import CustomUser
-from workflow.models import Task
+from accounts.models import CustomUser, SignupRequest
+from workflow.models import Comment, Task
 
 pytestmark = pytest.mark.django_db
 
@@ -80,7 +80,7 @@ def test_dashboard_totals_and_query_budget(client, manager):
     assert sum("workflow_task" in q for q in sql) == 1
 
 
-def test_board_pages_only_completed_history(client, manager):
+def test_board_pages_completed_history(client, manager):
     Task.objects.create(title="Open task", assigned_to=manager)
     Task.objects.create(title="In progress", status="in_progress", assigned_to=manager)
     timestamp = timezone.now()
@@ -103,3 +103,37 @@ def test_board_pages_only_completed_history(client, manager):
         assert b"Private history" not in response.content
         assert response.context["done_page"].paginator.count == 26
     assert client.get("/kanban/?done_page=bad").status_code == 200
+
+
+def test_board_pages_are_independent_and_permission_scoped(client, manager):
+    manager.groups.clear()
+    Task.objects.bulk_create([
+        Task(title=f"{status} {n}", status=status, assigned_to=manager)
+        for status in ("todo", "in_progress") for n in range(52)
+    ])
+    Task.objects.create(title="Hidden")
+    page, sql = measure(client, "/kanban/?todo_page=2&in_progress_page=3")
+    assert len(sql) <= 7
+    assert page.context["todo"].paginator.count == 52
+    assert len(page.context["todo"]) == 25
+    assert len(page.context["in_progress"]) == 2
+    assert b"Hidden" not in page.content
+    assert b"todo_page=3&amp;in_progress_page=3" in page.content
+    assert b"todo_page=2&amp;in_progress_page=2" in page.content
+    assert page.content.count(b'data-task-id="') == 27
+
+
+def test_paged_comments_people_and_approvals(client, manager):
+    manager.is_superuser = True
+    manager.save()
+    task = Task.objects.create(title="Long thread")
+    Comment.objects.bulk_create([Comment(task=task, text=str(n)) for n in range(26)])
+    CustomUser.objects.bulk_create([CustomUser(username=str(n), employee_id=str(n)) for n in range(26)])
+    SignupRequest.objects.bulk_create([SignupRequest(name=str(n), employee_id=f"R{n}") for n in range(26)])
+    for path, name in [(f"/tasks/{task.pk}/", "comments"), ("/users/", "users"),
+                       ("/pending-requests/", "requests")]:
+        first = client.get(path).context[name]
+        second = client.get(path, {"comments" if name == "comments" else "page": 2}).context[name]
+        assert first.paginator.count == 26
+        assert len(first) == 25 and len(second) == 1
+        assert second[0] not in first

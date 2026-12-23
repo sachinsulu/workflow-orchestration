@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 9.5 implemented and verified locally. Phases 10–11 are proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10 implemented and verified locally. Phase 11 remains proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -161,14 +161,16 @@ Keep the current design, routes, database schema and scoring behavior. Reserve v
 
 ## Phase 10 — UI/UX redesign
 
-- [ ] Review the proposed layouts and navigation for members, managers and superusers. Clarify which dashboard counts cover personal work and which cover the team.
-- [ ] Establish shared typography, colors, spacing, form controls and feedback for loading, empty results, success, conflicts, failed saves and uncertain outcomes.
-- [ ] Redesign the landing and authentication pages, dashboards, employee management, profiles and settings.
-- [ ] Redesign task creation, editing, details, comments, list and Kanban. Keep primary actions accessible on phones and preserve filtered navigation and keyboard alternatives to dragging.
-- [ ] **Audit 9.** Measure and reduce the cost of large open boards. Review long comment threads, user lists and pending requests. Keep counts accurate when loading subsets.
-- [ ] **Audit 11.** Pin frontend dependencies, resolve the missing favicon and verify essential navigation and forms when CDN assets are unavailable.
+- [x] Review the proposed layouts and navigation for members, managers and superusers. Clarify which dashboard counts cover personal work and which cover the team.
+- [x] Establish shared typography, colors, spacing, form controls and feedback for loading, empty results, success, conflicts, failed saves and uncertain outcomes.
+- [x] Redesign the landing and authentication pages, dashboards, employee management, profiles and settings.
+- [x] Redesign task creation, editing, details, comments, list and Kanban. Keep primary actions accessible on phones and preserve filtered navigation and keyboard alternatives to dragging.
+- [x] **Audit 9.** Measure and reduce the cost of large open boards. Review long comment threads, user lists and pending requests. Keep counts accurate when loading subsets.
+- [x] **Audit 11.** Pin frontend dependencies, resolve the missing favicon and verify essential navigation and forms when CDN assets are unavailable.
 
-**Exit check** — Verify the main flows by role on desktop and at 320 and 390 px widths. Check keyboard access, long names, empty states and failed saves. Compare response size and browser rendering at 100 and 1,000 open tasks with the pre-redesign layout.
+**Local verification** — 105 pytest tests and six Chrome scripts passed. Checked members, managers and superusers at 1440, 320 and 390 px with external requests blocked. At 1,000 open tasks, the board sent 23,231 bytes of HTML and reached the measured frame in a median 103 ms, down from 1,205,110 bytes and 1,113 ms. Each column now shows 25 cards per page with full counts. See the [Phase 10 report](qa/reports/phase-10/test_report.md) for the 100-task comparison, methodology and limitations.
+
+**Before merging** — Review the layouts and confirm GitHub Actions passes on the published commit.
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 

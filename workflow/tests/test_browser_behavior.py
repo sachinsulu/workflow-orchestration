@@ -69,3 +69,15 @@ def test_display_name_fallback(member):
     assert member.display_name == "Samuel"
     member.first_name = ""
     assert member.display_name == "sam"
+
+
+def test_detail_preserves_filtered_list_across_comment_and_status(client, member):
+    task = Task.objects.create(title="R&D", assigned_to=member)
+    query = "q=R%26D&sort=status&page=2"
+    path = f"/tasks/{task.pk}/"
+    detail = client.get(path + "?" + query + "&comments=2")
+    assert f'href="/tasks/?{query}"' in unescape(detail.content.decode())
+    result = client.post(path + "?" + query, {"text": "Checked"})
+    assert result.url == path + "?" + query
+    result = client.post(path + "update/?" + query, {"status": "done", "expected_revision": task.revision})
+    assert result.url == "/tasks/?" + query

@@ -25,11 +25,17 @@ Update any external Django settings references to `config.settings`. Point WSGI 
 
 Views check permissions and validate input. The task service saves the change and calls the scoring service within the same transaction. Scoring uses the inference module and persists the result before the caller reports success. The task model owns completion timestamps. The list and Kanban views share ordering rules and return different [fragments](../workflow/templates/workflow/partials/) for inline updates.
 
+## Local frontend assets
+
+The [vendor directory](../static/vendor/) contains versioned npm assets with their licenses. Bootstrap 5.3.8 provides CSS, HTMX 1.9.12 handles inline updates, SortableJS 1.15.6 supports dragging, Inter 5.2.5 supplies the Latin variable font and Lucide Static 0.468.0 supplies the SVG sprite. Charts use SVG and native progress elements. No browser request to a CDN is needed.
+
+When upgrading, verify the npm archive against its published integrity value, update versioned asset paths and retain the licenses. Run the browser checks before deploying the collected static files.
+
 ## Verification
 
-Keep regression tests beside the relevant app in [accounts/tests](../accounts/tests/) or [workflow/tests](../workflow/tests/). Follow [AGENTS.md](../AGENTS.md) for the standard checks. Run the [Chrome scripts](../qa/browser/) from PowerShell with Chrome installed and CDN access.
+Keep regression tests beside the relevant app in [accounts/tests](../accounts/tests/) or [workflow/tests](../workflow/tests/). Follow [AGENTS.md](../AGENTS.md) for the standard checks. Run the [Chrome scripts](../qa/browser/) from PowerShell with Chrome installed.
 
-    foreach ($phase in 3,5,6,8,9) {
+    foreach ($phase in 3,5,6,8,9,10) {
         .\venv\Scripts\python.exe "qa/browser/phase_$phase.py"
         if ($LASTEXITCODE) { throw "Phase $phase failed" }
     }

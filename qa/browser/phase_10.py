@@ -1,0 +1,175 @@
+"""Check role layouts offline, or time the board with --benchmark."""
+import os
+import secrets
+import statistics
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Thread
+from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
+
+import django
+from django.conf import settings
+from playwright.sync_api import expect, sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
+
+
+class BrowserServer(WSGIServer):
+    # Chrome opens parallel connections for each uncached local asset.
+    request_queue_size = 128
+
+
+class QuietHandler(WSGIRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def benchmark(browser, base, cookie):
+    from django.db import connections
+    from workflow.models import Task
+
+    def seed(start, stop):
+        try:
+            Task.objects.bulk_create([
+                Task(title=f"Review project proposal {i}",
+                     description="Share feedback with the product team.",
+                     status=["todo", "in_progress"][i % 2],
+                     priority=["Low", "Medium", "High"][i % 3], assigned_to_id=1)
+                for i in range(start, stop)
+            ])
+        finally:
+            connections.close_all()
+
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.context.add_cookies([dict(name="sessionid", value=cookie, url=base)])
+    with ThreadPoolExecutor(1) as executor:
+        for start, stop in [(0, 100), (100, 1000)]:
+            executor.submit(seed, start, stop).result()
+            times = []
+            for _ in range(6):
+                t = time.perf_counter()
+                response = page.goto(base + "/kanban/")
+                assert response.status == 200
+                page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+                times.append(round(1000 * (time.perf_counter() - t)))
+            print(stop, len(response.body()), page.locator("[data-task-id]").count(),
+                  times, statistics.median(times[1:]))
+
+
+def exercise(browser, base, password):
+    for role in ("member", "manager", "admin"):
+        page = browser.new_page()
+        errors = []
+
+        def local_only(route):
+            if route.request.url.startswith(base + "/"):
+                route.continue_()
+            else:
+                errors.append(route.request.url)
+                route.abort()
+
+        page.route("**/*", local_only)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+        page.set_default_timeout(15000)
+        page.goto(base + "/login/")
+        page.fill("#username", role)
+        page.fill("#password", password)
+        page.keyboard.press("Enter")
+        page.wait_for_url(base + "/")
+        paths = ["", "dashboard/", "kanban/", "tasks/", "tasks/1/", "tasks/1/update/",
+                 "profile/", "change-password/"]
+        if role != "member":
+            paths += ["tasks/create/", "tasks/1/edit/", "manager-dashboard/", "users/"]
+        if role == "admin":
+            paths += ["pending-requests/", "create-user/1/"]
+        else:
+            paths.append("profile/edit/")
+        for width in (1440, 320, 390):
+            page.set_viewport_size({"width": width, "height": 850})
+            for path in paths:
+                response = page.goto(base + "/" + path)
+                assert response.status == 200 and page.url == base + "/" + path, page.url
+                page.evaluate("document.fonts.ready")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (role, width, path)
+                assert page.evaluate("""Array.from(document.querySelectorAll('.table-responsive'))
+                    .every(el => el.scrollWidth <= el.clientWidth + 1 || innerWidth > 760)"""), (role, width, path)
+            page.goto(base + "/tasks/?q=unmatched")
+            expect(page.get_by_text("No matching tasks.", exact=False)).to_be_visible()
+            if width < 1050:
+                page.locator(".menu-toggle").press("Enter")
+                expect(page.locator("#navbarContent")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(page.locator(".menu-toggle")).to_be_focused()
+                page.locator(".menu-toggle").click()
+            page.locator('#navbarContent a[href="/kanban/"]').click()
+            expect(page.locator("#todo-count")).to_have_text("1")
+        if role == "member":
+            page.goto(base + "/tasks/1/")
+            page.fill("#id_text", "Offline review")
+            page.locator("form:has(textarea) button").click()
+            expect(page.get_by_text("Offline review")).to_be_visible()
+        assert not errors, errors
+        page.close()
+        print("PASS", role, "desktop, 320 and 390 px with external requests blocked")
+
+
+def run():
+    from django.contrib.auth.models import Group
+    from django.contrib.staticfiles.handlers import StaticFilesHandler
+    from django.core.management import call_command
+    from django.core.wsgi import get_wsgi_application
+    from django.test import Client
+    from accounts.models import CustomUser, SignupRequest
+    from workflow.models import Task
+
+    call_command("migrate", verbosity=0)
+    password = secrets.token_urlsafe(24)
+    admin = CustomUser.objects.create_user(username="admin", password=password, name="Test Manager",
+                                           is_first_login=False, is_superuser=True, employee_id="R")
+    timing = "--benchmark" in sys.argv
+    if timing:
+        client = Client()
+        client.force_login(admin)
+    else:
+        manager = CustomUser.objects.create_user(username="manager", password=password,
+                                                  employee_id="M", is_first_login=False)
+        manager.groups.add(Group.objects.create(name="Manager"))
+        member = CustomUser.objects.create_user(username="member", password=password, name="L" * 95,
+                                                 employee_id="X", is_first_login=False)
+        Task.objects.create(title="T" * 100, description="D" * 400, assigned_to=member)
+        SignupRequest.objects.create(name="N" * 95, employee_id="NEW")
+    with make_server("127.0.0.1", 0, StaticFilesHandler(get_wsgi_application()), server_class=BrowserServer,
+                     handler_class=QuietHandler) as server:
+        base = f"http://127.0.0.1:{server.server_port}"
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with sync_playwright() as play:
+                browser = play.chromium.launch(channel="chrome", headless=True)
+                if timing:
+                    benchmark(browser, base, client.cookies["sessionid"].value)
+                else:
+                    exercise(browser, base, password)
+                browser.close()
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        settings.DATABASES["default"] = {"ENGINE": "django.db.backends.sqlite3", "NAME": Path(tmp) / "test.sqlite3"}
+        settings.ALLOWED_HOSTS = ["127.0.0.1"]
+        settings.DEBUG = False
+        settings.LOGGING = {}
+        django.setup()
+        from django.db import connections
+        try:
+            run()
+        finally:
+            connections.close_all()

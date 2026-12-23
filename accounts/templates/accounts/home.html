@@ -1,64 +1,24 @@
 {% extends 'layouts/base.html' %}
-{% load static %}
 {% block title %}Home{% endblock %}
-
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/accounts.css' %}">{% endblock %}
-
 {% block content %}
-<div class="container mt-5 home-container">
-  <div class="card shadow-sm p-4 rounded-4 border-0">
-    <div class="d-flex align-items-center mb-3">
-      <div class="initial-circle member-circle fs-3 me-3 home-avatar">
-        {{ request.user.display_name|first|upper }}
-      </div>
-      <div>
-        <h3 class="mb-1 fw-semibold text-dark">
-          {% now "H" as hour %}
-          {% if hour < "12" %}
-            Good Morning,
-          {% elif hour < "18" %}
-            Good Afternoon,
-          {% else %}
-            Good Evening,
-          {% endif %}
-          {{ request.user.display_name }}!
-        </h3>
-        <p class="text-muted mb-0">Welcome back to Workflow Orchestrator.</p>
-      </div>
-    </div>
-
-    <p class="mb-4">
-      Your role:
-      {% if request.user.is_superuser %}
-        <span class="badge bg-danger">Superuser</span>
-      {% else %}
-            {% for role in role_names %}
-              <span class="badge bg-info text-dark">{{ role }}</span>
-            {% empty %}
-              <span class="badge bg-secondary">Member</span>
-            {% endfor %}
-          {% endif %}
-    </p>
-
-    <div class="mb-4">
-      <a href="{% url 'dashboard' %}" class="btn btn-primary me-2 px-4 py-2 fw-semibold rounded-pill shadow-sm">Go to Dashboard</a>
-      <a href="{% url 'profile' %}" class="btn btn-outline-secondary me-2 px-4 py-2 fw-semibold rounded-pill">Update Profile</a>
-    </div>
-
-    <!-- Optional: Add some summary info -->
-    <div>
-      <h5 class="fw-semibold mb-3">Summary</h5>
-      <ul class="list-group rounded-3 shadow-sm">
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-          Pending Tasks
-          <span class="badge bg-primary rounded-pill">{{ pending_tasks_count|default:"0" }}</span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-          Last Login
-          <span>{{ request.user.last_login|date:"M d, Y H:i" }}</span>
-        </li>
-      </ul>
-    </div>
-  </div>
-</div>
+<header class="page-title">
+  <div><p class="eyebrow">{% now "l, F j" %}</p><h1>Welcome, {{ user.display_name }}</h1></div>
+  {% if can_manage_tasks %}<a class="btn btn-primary" href="{% url 'create_task' %}">{% include 'components/icon.html' with name="plus" %} New Task</a>{% endif %}
+</header>
+<section class="hero">
+  <div class="eyebrow">{% if can_manage_tasks %}Team workload{% else %}Assigned to you{% endif %}</div>
+  <h2>{{ pending_tasks_count }} open task{{ pending_tasks_count|pluralize }}</h2>
+  <a href="{% url 'kanban_board' %}">Open board {% include 'components/icon.html' with name="arrow-right" %}</a>
+  <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
+</section>
+<section class="panel">
+  <div class="panel-title"><h2>Up next</h2><a href="{% url 'task_list' %}">View all tasks →</a></div>
+  {% for task in upcoming %}
+    <a class="upcoming" href="{% url 'task_detail' task.pk %}">
+      {% include "components/icon.html" with name="circle-dashed" %}
+      <strong>{{ task.title }}</strong><span class="priority {{ task.priority }}">{{ task.priority }}</span>
+      <span>{{ task.due_date|date:"M j"|default:"No due date" }}</span>
+    </a>
+  {% empty %}<p class="empty">No open tasks. Completed work is available on the board.</p>{% endfor %}
+</section>
 {% endblock %}

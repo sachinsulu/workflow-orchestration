@@ -2,11 +2,11 @@
 {% block title %}Pending Requests{% endblock %}
 
 {% block content %}
-<h2 class="mb-4">Pending Signup Requests</h2>
-
+<h1 class="mb-4">Pending requests ({{ requests.paginator.count }})</h1>
+<section class="panel">
 <div class="table-responsive">
-  <table class="table table-striped align-middle">
-    <thead class="table-dark">
+  <table class="table data-table table-striped align-middle">
+    <thead class="table-light">
       <tr>
         <th>Name</th>
         <th>Employee ID</th>
@@ -16,8 +16,8 @@
     <tbody>
       {% for req in requests %}
       <tr>
-        <td>{{ req.name }}</td>
-        <td>{{ req.employee_id }}</td>
+        <td data-label="Name">{{ req.name }}</td>
+        <td data-label="Employee ID">{{ req.employee_id }}</td>
         <td class="text-center">
           <a href="{% url 'create_user_from_request' req.id %}" class="btn btn-sm btn-primary me-2">
             Create User
@@ -38,4 +38,6 @@
     </tbody>
   </table>
 </div>
+{% include "components/pagination.html" with page_obj=requests %}
+</section>
 {% endblock %}

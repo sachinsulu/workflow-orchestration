@@ -1,76 +1,36 @@
 {% extends 'layouts/base.html' %}
-{% load static %}
-{% load l10n %}
-{% block title %}Dashboard{% endblock %}
-
+{% block title %}Overview{% endblock %}
 {% block content %}
-<div class="container px-0 px-sm-3 my-3 my-sm-5">
-  <div class="mb-4">
-    <h2 class="fw-bold">📊 Dashboard</h2>
-    <p class="text-muted">Welcome, {{ request.user.display_name }}</p>
-    <p>Your role:
-      {% if request.user.is_superuser %}
-        <span class="badge bg-danger">Superuser</span>
-      {% else %}
-        {% for role in role_names %}
-          <span class="badge bg-info">{{ role }}</span>
-        {% empty %}
-          <span class="badge bg-secondary">Member</span>
-        {% endfor %}
-      {% endif %}
-    </p>
-  </div>
-
-  {% if notifications %}
-    <div class="alert alert-info shadow-sm">
-      <ul class="mb-0">
-        {% for note in notifications %}
-          <li>{{ note }}</li>
-        {% endfor %}
-      </ul>
-    </div>
-  {% endif %}
-
-  <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <div class="card border-0 shadow-sm text-center">
-        <div class="card-body">
-          <h6 class="text-muted mb-2">Total Tasks</h6>
-          <h3 class="fw-bold text-break text-primary">{{ total_tasks }}</h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card border-0 shadow-sm text-center">
-        <div class="card-body">
-          <h6 class="text-muted mb-2">Pending Tasks</h6>
-          <h3 class="fw-bold text-break text-warning">{{ pending_tasks }}</h3>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card border-0 shadow-sm text-center">
-        <div class="card-body">
-          <h6 class="text-muted mb-2">Completed Tasks</h6>
-          <h3 class="fw-bold text-break text-success">{{ completed_tasks }}</h3>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="mb-4 d-flex flex-wrap gap-2">
-    {% if can_manage_tasks %}
-      <a href="{% url 'create_task' %}" class="btn btn-primary">➕ Create Task</a>
-    {% endif %}
-    <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">📋 View Tasks</a>
-  </div>
-
-  <div class="card border-0 shadow-sm p-4">
-    <h5 class="fw-semibold mb-3">Task Overview</h5>
-    <canvas id="taskChart" data-values="{{ pending_tasks|default:'0'|unlocalize }},{{ completed_tasks|default:'0'|unlocalize }}" height="300" aria-label="Task status chart" role="img"></canvas>
-  </div>
+ {% block heading %}
+{% include "components/page_title.html" with heading="Overview" subtitle=can_manage_tasks|yesno:"All tasks across your team.,Only tasks assigned to you." %}
+{% endblock %}
+{% block notices %}{% endblock %}
+<div class="metrics">
+  {% include "components/metric.html" with label="Total tasks" value=total_tasks icon="clipboard-list" tone="purple" %}
+  {% include "components/metric.html" with label="Open" value=pending_tasks icon="clock-3" tone="amber" %}
+  {% include "components/metric.html" with label="Completed" value=completed_tasks icon="circle-check" tone="green" %}
+  {% if can_manage_tasks and total_users != None %}{% include "components/metric.html" with label="Employees" value=total_users icon="users" tone="blue" %}{% endif %}
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{% static 'js/pages/dashboard.js' %}"></script>
+<div class="reports">
+  <section class="panel">
+    <div class="panel-title"><h2>Task progress</h2><a href="{% url 'kanban_board' %}">View board →</a></div>
+    {% if total_tasks %}
+      <div class="progress-summary">
+        <div class="ring">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="43" pathLength="100"/>
+            <circle cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="{% widthratio completed_tasks total_tasks 100 %} 100"/>
+          </svg>
+          <strong>{% widthratio completed_tasks total_tasks 100 %}%</strong><small>Completed</small>
+        </div>
+        <dl>
+          <div><dt>To do</dt><dd>{{ todo_count }}</dd></div>
+          <div><dt>In progress</dt><dd>{{ in_progress_count }}</dd></div>
+          <div><dt>Done</dt><dd>{{ completed_tasks }}</dd></div>
+        </dl>
+      </div>
+    {% else %}<p class="empty">No tasks to report yet.</p>{% endif %}
+  </section>
+  {% block priorities %}{% endblock %}
+</div>
 {% endblock %}

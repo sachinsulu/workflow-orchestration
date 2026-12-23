@@ -1,0 +1,4 @@
+<a href="{% url route %}" {% if request.resolver_match.url_name == route %}aria-current="page"{% endif %}>
+  {% include 'components/icon.html' with name=icon %} {{ label }}
+  {% if count %}<span class="nav-count">{{ count }}</span>{% endif %}
+</a>

@@ -1,14 +1,16 @@
-* { box-sizing: border-box; }
-body { margin: 0; padding: 1rem; min-height: 100vh; display: grid; place-items: center;
-       font: 1rem/1.5 system-ui, sans-serif; color: #222; background: #dfdfdf; }
-main { width: min(100%, 24rem); min-width: 0; overflow-wrap: anywhere; }
-h1, footer { text-align: center; }
-label { display: block; margin: 1rem 0 .25rem; font-weight: 600; }
-input, button { width: 100%; border-radius: 2rem; padding: .9rem 1.25rem;
-                font: inherit; border: 1px solid #757575; }
-button { background: #222; color: white; cursor: pointer; font-weight: 600; margin: 1.5rem 0 1rem; }
-:focus-visible { outline: 3px solid #084298; outline-offset: 3px; }
-.errorlist, .error { color: #841528; }
-.errorlist { padding-left: 1.3rem; margin-top: .4rem; }
-.success { color: #135538; }
-a { color: #084298; }
+body { margin:0; display:grid; grid-template-columns:1fr 1fr; min-height:100vh; background:#fff }
+.welcome { isolation:isolate; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:9%; background:#231c58; color:white }
+.welcome strong { font-size:clamp(36px,4.6vw,76px); line-height:1.1; letter-spacing:-.055em; z-index:1 }
+.welcome strong span { color:#b4f4d5 }
+.welcome .hero-art { top:68%; right:10%; width:80%; height:80% }
+main { align-self:center; width:min(400px,85%); margin:50px auto }
+.brand { margin-bottom:45px }
+h1 { margin-bottom:26px }
+label { display:block; margin:16px 0 6px }
+input,button { border-radius:10px; padding:13px; width:100%; border:1px solid #ced4e1; background:#fff }
+button { margin:25px 0 18px; color:white; background:var(--accent); font-weight:600 }
+footer { text-align:center }
+footer a { font-weight:600 }
+.error { color:#ac2335 }
+.success { color:#087349 }
+@media(max-width:780px) { body { display:block } .welcome { display:none } }
