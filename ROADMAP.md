@@ -96,7 +96,9 @@ The manager task list used five queries for both one and 25 rows. Manager analyt
 
 ## Architecture review after Phase 7
 
-- [ ] Repeat the [Phase 3 benchmark](qa/phase-3/benchmark.py) with the final models and representative workloads. Measure request latency, error rates and database contention with 50 and 100 concurrent users and up to 500 candidates. Revisit background processing only if measurements justify it.
+- [x] Repeat the [Phase 3 benchmark](qa/phase-3/benchmark.py) with the final models and representative workloads. Measure request latency, error rates and database contention with 50 and 100 concurrent users and up to 500 candidates. Revisit background processing only if measurements justify it.
+
+[Concurrency results](qa/architecture/test_report.md) show slow writes and a SQLite lock failure under burst load. Keep synchronous scoring for now. Compare a server database and bounded request concurrency before choosing a queue or cache.
 
 ## Verification for every phase
 
