@@ -1,6 +1,20 @@
 document.addEventListener('DOMContentLoaded', function() {
     if (!window.Sortable) return;
-    const message = document.getElementById('move-message');
+    function message(level, text, reloadLabel) {
+        return notifications.show(level, text, {
+            id: 'move-message', reloadLabel,
+            onDismiss: reloadLabel ? offerReload : undefined,
+        });
+    }
+
+    function offerReload() {
+        // After an unknown result the board stays locked until a fresh GET.
+        const link = document.createElement('a');
+        link.href = location.href;
+        link.textContent = 'Reload the board to check the status and resume dragging.';
+        board.before(link);
+        link.focus();
+    }
     const board = document.querySelector('.kanban-container');
     const lists = Array.from(document.querySelectorAll('.bucket'), bucket =>
         new Sortable(bucket, {
@@ -17,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function() {
         from.insertBefore(item, from.children[oldIndex] || null);
         lists.forEach(list => list.option('disabled', true));
         board.setAttribute('aria-busy', 'true');
-        message.textContent = 'Saving status...';
+        message('saving', 'Saving status...');
         try {
             const response = await fetch(item.dataset.updateUrl, {
                 method: 'POST',
@@ -26,35 +40,34 @@ document.addEventListener('DOMContentLoaded', function() {
                 signal: AbortSignal.timeout(30000),
             });
             // Login redirects, rescored priority and paginated history all need a fresh GET.
-            if (response.ok || response.status === 403) {
+            if (response.redirected || response.status === 403) {
                 window.location.reload();
+                return;
+            }
+            const status = response.headers.get('X-Task-Status');
+            const unchanged = response.headers.get('X-Task-Unchanged');
+            const confirmedId = unchanged || response.headers.get('X-Task-Saved');
+            if (response.ok && confirmedId === item.dataset.taskId && status) {
+                notifications.confirmStatus(status, unchanged);
                 return;
             }
             const failure = response.headers.get('X-Task-Error');
             if (response.status === 503 && failure) {
                 board.removeAttribute('aria-busy');
-                message.textContent = failure;
+                message('error', failure);
                 lists.forEach(list => list.option('disabled', false));
                 return;
             }
             if (response.status === 409) {
-                message.textContent = failure;
-                const link = document.createElement('a');
-                link.href = location.href;
-                link.textContent = ' Reload board';
-                message.append(link);
+                message('error', failure || 'Task changed.', 'Reload board');
                 board.removeAttribute('aria-busy');
                 return;
             }
             throw new Error('Status update failed');
         } catch {
             board.removeAttribute('aria-busy');
-            message.textContent = 'Could not confirm the move. ';
-            const refresh = document.createElement('a');
-            refresh.href = window.location.href;
-            refresh.textContent = 'Refresh the board before trying again.';
-            message.append(refresh);
-            refresh.focus();
+            message('error', 'Could not confirm the move.', 'Refresh the board before trying again.')
+                .querySelector('a').focus();
         }
     }
 });

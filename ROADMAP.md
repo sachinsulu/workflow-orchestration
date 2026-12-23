@@ -178,6 +178,7 @@ Keep the current design, routes, database schema and scoring behavior. Reserve v
 - [x] Keep workspace selection in each tab's URL. Scope task writes, comments, assignment, dashboards, the board and People to that workspace.
 - [x] Compare real and synthetic people and task counts in a read-only administrative overview. Preserve separate evaluation data.
 - [x] Verify direct access, independent tabs, keyboard navigation and desktop and phone layouts with a disposable 420-task history.
+- [x] Show shared notifications for saved changes, warnings and failures. Check confirmed status after Kanban and list reloads, persistent errors, dismissal and expired sessions.
 
 [Phase 10.1 verification](qa/reports/phase-10.1/test_report.md). Check GitHub Actions on the published commit before merging.
 

@@ -88,6 +88,8 @@ The board loads 25 cards per column. Each count covers the entire visible column
 
 Drag a card or open its title and choose **Update Status**. During a drag save, the board keeps the last confirmed position and disables further drags. A successful save reloads the board to reflect scoring and counts. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/reports/phase-6/test_report.md).
 
+Successful board moves and inline changes show the saved status once after reload. Success notifications close after four seconds unless you hover over them, focus them or leave the tab. Use the close button to dismiss other messages. An unconfirmed save means the server may have already applied the change. Reload and check the current status before trying again.
+
 See the [Phase 5 report](qa/reports/phase-5/test_report.md) for the query budgets, performance measurements and browser checks.
 
 ## Task completion and assignment
@@ -157,7 +159,7 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10 test report](qa/reports/phase-10/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.1 test report](qa/reports/phase-10.1/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 

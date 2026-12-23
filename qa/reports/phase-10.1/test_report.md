@@ -6,11 +6,22 @@ A real superuser can switch between Real and Demo. All is a separate read-only s
 
 ## Local verification
 
-- All 114 pytest tests passed. Dependency and Django checks passed with no migration drift. Fresh migrations and 21 collected project files were verified on disposable paths. Both model bundles loaded. The two existing HSTS advisories remain.
+- All 116 pytest tests passed. Dependency and Django checks passed with no migration drift. Fresh migrations and 23 collected project files were verified on disposable paths. Both model bundles loaded. The two existing HSTS advisories remain.
 - All six existing Chrome scripts passed. The initial concurrent run encountered an OpenBLAS memory allocation error and a Chrome crash. The full rerun ran sequentially with numerical library threads limited to one.
 - The [workspace check](../../browser/phase_10.py) used a disposable database with one real superuser, eight demo employees and 420 synthetic tasks. Chrome showed zero real employees and zero real tasks. Demo showed eight people. All showed the same totals as the combined datasets.
 - At 1440, 390 and 320 CSS pixels, Chrome switched with Enter, checked each current selection and verified at least 44 × 44 CSS pixels per segment. The summary fit without horizontal page overflow at 200% root font size. The switcher uses opaque surfaces and no motion.
 - A second tab opened the real task list while a demo creation form was open. The new task and subsequent inline status change remained in Demo. Real remained empty.
+
+## Save notifications
+
+- Chrome checked that moving a card from To Do to In Progress shows saving feedback, confirms the new status after reload and clears the success message after four seconds. A second reload kept the status without repeating the notification.
+- Inline updates preserved keyboard focus and showed the confirmed status. A phone-width form submission also supported manual dismissal.
+- The rollback tests check that a failed scoring transaction has no success headers. Retries confirm the task ID and persisted status. Repeating the existing status uses a separate unchanged header.
+- A simulated unconfirmed move offered a refresh link. A real SQLite write lock kept the previous selection, and the error remained until keyboard dismissal. An expired session returned to sign-in without a success notice.
+
+To capture desktop and mobile previews in the ignored qa/results directory, run the following in PowerShell.
+
+    .\venv\Scripts\python.exe qa/browser/phase_6.py --screenshots
 
 ## Design checks
 

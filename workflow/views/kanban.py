@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 from workflow.models import Task
 from workflow.permissions import visible_tasks
 from workflow.services import TaskConflict, TaskProcessingError, set_status
+from .feedback import status_fragment
 from .listing import ASSIGNEE_FIELDS, PRIORITY_ORDER
 
 
@@ -45,6 +46,7 @@ def update_task_status_htmx(request, pk):
     new_status = request.POST.get("status")
     if new_status not in dict(Task.STATUS_CHOICES):
         return render(request, "workflow/partials/kanban_task_card_partial.html", {"task": task}, status=400)
+    previous_status = task.status
     try:
         set_status(task, new_status, request.POST.get("expected_revision"))
     except TaskProcessingError as error:
@@ -55,4 +57,4 @@ def update_task_status_htmx(request, pk):
         response["X-Task-Error"] = str(error)
         return response
 
-    return render(request, 'workflow/partials/kanban_task_card_partial.html', {'task': task})
+    return status_fragment(request, "workflow/partials/kanban_task_card_partial.html", task, previous_status)

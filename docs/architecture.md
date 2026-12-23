@@ -29,6 +29,10 @@ Views check permissions and validate input. The task service saves the change an
 
 [Workspace helpers](../accounts/workspaces.py) resolve the Django route namespace and enforce the real-superuser restriction. The default routes use the signed-in account's own dataset. The [demo routes](../config/urls.py) reuse workflow views under the demo namespace. Task querysets, creation, directories and analytics resolve scope on the server. The selected scope is never stored on the account or in a shared session variable. The [combined summary](../workflow/views/workspaces.py) aggregates counts only and accepts GET and HEAD. Account settings and signup approval retain their original routes.
 
+## Notifications
+
+The authenticated and sign-in layouts share [notification markup](../templates/components/alerts.html) and a [browser controller](../static/js/components/notifications.js). Standard redirects use Django messages. For HTMX and board requests, the [status response](../workflow/views/feedback.py) identifies the saved task and its display status after the service returns. An unchanged status has a separate response header. The client carries feedback across a single reload using the current tab's history entry and consumes it immediately. Keep rollback, conflict and unconfirmed outcomes distinct.
+
 ## Local frontend assets
 
 The [vendor directory](../static/vendor/) contains versioned npm assets with their licenses. Bootstrap 5.3.8 provides CSS, HTMX 1.9.12 handles inline updates, SortableJS 1.15.6 supports dragging, Inter 5.2.5 supplies the Latin variable font and Lucide Static 0.468.0 supplies the SVG sprite. Charts use SVG and native progress elements. No browser request to a CDN is needed.

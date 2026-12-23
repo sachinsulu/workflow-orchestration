@@ -39,6 +39,13 @@ def check_width(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), page.url
 
 
+def preview(page, name):
+    if "--screenshots" in sys.argv:
+        folder = Path(__file__).resolve().parents[1] / "results"
+        folder.mkdir(exist_ok=True, parents=True)
+        page.screenshot(path=folder / f"notice-{name}.png", animations="disabled")
+
+
 def exercise(base, password):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True)
@@ -60,17 +67,30 @@ def exercise(base, password):
         page.route(pattern, lambda route: pending.append(route))
         drag(page)
         expect(page.locator("#move-message")).to_contain_text("Saving")
+        expect(page.locator('.notice[data-level="success"]')).to_have_count(0)
         drag(page)
         expect(page.locator("#todo .task-card")).to_have_count(1)
         expect(page.locator("#inprogress-count")).to_have_text("0")
         assert len(pending) == 1
         pending[0].fulfill(status=503, body="Failed")
+        expect(page.locator('.notice[data-level="error"]')).to_contain_text("Could not confirm")
+        expect(page.locator('.notice[data-level="success"]')).to_have_count(0)
+        preview(page, "unconfirmed")
         page.get_by_text("Refresh the board", exact=False).click()
         expect(page.locator("#todo-count")).to_have_text("1")
         page.unroute(pattern)
         drag(page)
         expect(page.locator("#in_progress .task-card")).to_have_count(1)
+        success = page.locator('.notice[data-level="success"]')
+        expect(success).to_contain_text("Task moved to In Progress.")
+        expect(success).to_be_visible()
+        button = page.get_by_text("New Task").bounding_box()
+        toast = success.bounding_box()
+        assert toast["y"] + toast["height"] <= button["y"]
+        preview(page, "kanban")
+        expect(success).to_have_count(0, timeout=6000)
         page.reload()
+        expect(success).to_have_count(0)
         expect(page.locator("#in_progress .task-card")).to_have_count(1)
         print("PASS manager delay, repeated drag, 503 recovery, retry and reload")
 
@@ -96,6 +116,11 @@ def exercise(base, password):
         mobile.locator("#status").select_option("todo")
         mobile.get_by_role("button", name="Update Status").press("Enter")
         mobile.wait_for_url(base + "/tasks/")
+        expect(mobile.locator('.notice[data-level="success"]')).to_contain_text("Task moved to To Do.")
+        check_width(mobile)
+        preview(mobile, "mobile")
+        mobile.get_by_role("button", name="Dismiss notification").click()
+        expect(mobile.locator(".notice")).to_have_count(0)
         mobile.reload()
         check_width(mobile)
         expect(mobile.locator("select[name=status]")).to_have_value("todo")
@@ -112,6 +137,7 @@ def exercise(base, password):
         drag(page)
         page.wait_for_url("**/login/**")
         expect(page.get_by_label("Password")).to_be_visible()
+        expect(page.locator('.notice[data-level="success"]')).to_have_count(0)
         print("PASS expired session on drag")
         browser.close()
 
