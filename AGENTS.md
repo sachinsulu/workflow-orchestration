@@ -28,10 +28,14 @@ These instructions apply to the entire repository. See [README.md](README.md) fo
 
 ## Verification
 
-Run from the root in PowerShell after setup.
+Run from the root in PowerShell after setup. Keep local HTTP tests in development mode. For browser or scoring changes, run the applicable Chrome checks in qa/phase-3, qa/phase-5 and qa/phase-6 with the existing root interpreter. These use temporary databases. The hosted CI checkout is disposable and has its own single root venv.
+
+For release changes, verify manage.py check_release with isolated production settings and a generated test key. Confirm static collection and fresh migrations on disposable paths. Keep production secrets and developer data out of CI. Report the hosted run separately from local checks.
 
 ```powershell
+.\venv\Scripts\python.exe -m pip check
 .\venv\Scripts\python.exe manage.py check
+.\venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\venv\Scripts\python.exe -m pytest -q
 git diff --check
 git status --short

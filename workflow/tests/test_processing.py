@@ -20,13 +20,15 @@ def candidate(client):
 
 
 @pytest.mark.parametrize("admin", [False, True])
-def test_create_failure_and_retry(client, candidate, admin):
+def test_create_failure_and_retry(client, candidate, admin, caplog):
     path = reverse("admin:workflow_task_add") if admin else "/tasks/create/"
     data = {"title": "Retry", "status": "todo"}
     with patch("workflow.services.predict_best_assignee", side_effect=ValueError("test error")):
         response = client.post(path, data, follow=True)
     assert b"Task changes were not saved" in response.content
     assert b"test error" not in response.content
+    assert any(record.name == "workflow.services" and record.exc_info
+               and "Scoring failed for task" in record.getMessage() for record in caplog.records)
     assert not Task.objects.exists()
     with patch("workflow.services.predict_task_priority", return_value="High"):
         assert client.post(path, data).status_code == 302

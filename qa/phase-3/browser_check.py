@@ -50,7 +50,7 @@ def exercise(base, password):
         page.wait_for_url(base + "/tasks/")
         task, = db.submit(read_tasks).result()
         assert task.assigned_to.username == "member"
-        page.locator("tbody").get_by_text("@member").wait_for()
+        page.locator("tbody").get_by_text("member", exact=True).wait_for()
         print("PASS: retry created one assigned task")
         page.goto(f"{base}/tasks/{task.pk}/update/")
         page.select_option("#status", "done")

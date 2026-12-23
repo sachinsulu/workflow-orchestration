@@ -131,6 +131,29 @@ To experiment with a new assignment model, use an unused CSV filename and versio
 
 The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`. It ignores user identifiers. It validates the staged bundle before publishing its directory and refuses to replace an existing version. Review results on independent data before changing `ASSIGNMENT_VERSION`, commit the reviewed model and encoder together, and restart Django. To roll back, restore the previous version constant and restart.
 
+## Release checks and recovery
+
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and three Chrome flows. Local browser checks require installed Google Chrome and CDN access. Run the scripts listed in the [release notes](qa/phase-7/test_report.md) with the development settings. Scoring runs synchronously in Django.
+
+Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
+
+From a trusted release checkout with production variables set, run the following after backing up the database and verifying the restore procedure.
+
+    .\venv\Scripts\python.exe manage.py check_release
+    .\venv\Scripts\python.exe manage.py migrate --plan
+    .\venv\Scripts\python.exe manage.py migrate --noinput
+    .\venv\Scripts\python.exe manage.py migrate --check
+    .\venv\Scripts\python.exe manage.py collectstatic --noinput
+
+Review the plan before applying it. Serve staticfiles/ at /static/. Restart the application and verify login, task creation and completion over HTTPS. The release check requires both trusted model bundles and treats deployment warnings as failures except the two printed advisories about HSTS for subdomains and preload. Those are separate domain-owner decisions.
+
+### Recovering a failed assignment
+
+1. Capture the time, operation and task ID if known. Check production stderr or the local django_app.log for "Scoring failed for task". Configure the host to retain logs, restrict access and alert on repeated failures or HTTP 5xx responses. Inline forms may show an error even with HTTP 200.
+2. Reload the list before retrying. A scoring exception rolls back the transaction. A logged ID for a new task may have no database row. A lost browser response can also mean the save succeeded. Check the current assignment and status first.
+3. Check the manager dashboard for model warnings. Restore a trusted working bundle if necessary, run check_release in the release environment and restart affected processes. Resolve database errors before retrying. Retry a missing creation once or resubmit the failed edit. Confirm the saved owner, priority and status after reload.
+4. For a saved unassigned task, confirm eligibility and use Edit to choose a person. Manual clearing and an empty candidate pool can both leave work unassigned. The refresh_priorities command refreshes open scores only. It cannot assign people or recreate rolled-back tasks.
+
 ## Tests
 
 ```powershell
