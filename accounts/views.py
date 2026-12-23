@@ -1,11 +1,15 @@
+from functools import wraps
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.contrib.auth.models import Group
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db import IntegrityError, transaction
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.views.decorators.http import require_POST
+from myproject.writes import WriteBusy, recoverable_write
 from .forms import ApprovalForm, InitialPasswordForm, SignupRequestForm, UserProfileForm
 from .models import SignupRequest, CustomUser
 from .decorators import manager_required
@@ -23,7 +27,17 @@ def signup_request_view(request):
     if request.method == 'POST':
         form = SignupRequestForm(request.POST)
         if form.is_valid():
-            form.save()
+            try:
+                with recoverable_write("signup"):
+                    form.save()
+            except WriteBusy as error:
+                form.add_error(None, str(error))
+                return render(request, "accounts/signup_request.html", {"form": form}, status=503)
+            except IntegrityError:
+                if not SignupRequest.objects.filter(employee_id=form.cleaned_data["employee_id"]).exists():
+                    raise
+                form.add_error("employee_id", "This employee ID has already been requested.")
+                return render(request, "accounts/signup_request.html", {"form": form}, status=409)
             messages.success(request, "Signup request sent! Please wait for admin approval.")
             return redirect('signup_request')
         else:
@@ -33,20 +47,24 @@ def signup_request_view(request):
     return render(request, 'accounts/signup_request.html', {'form': form})
 
 
-# Check if user is admin
-def is_admin(user):
-    return user.is_superuser
+def superuser_required(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied("Superuser access is required.")
+        return view(request, *args, **kwargs)
+    return wrapped
 
 
 @login_required
-@user_passes_test(is_admin)
+@superuser_required
 def pending_requests_view(request):
     signup_requests = SignupRequest.objects.all().order_by('created_at')
     return render(request, 'accounts/pending_requests.html', {'requests': signup_requests})
 
 
 @login_required
-@user_passes_test(is_admin)
+@superuser_required
 def create_user_from_request(request, request_id):
     signup_req = get_object_or_404(SignupRequest, id=request_id)
     account = CustomUser(name=signup_req.name, employee_id=signup_req.employee_id)
@@ -126,7 +144,12 @@ def profile_edit_view(request):
     if request.method == 'POST':
         form = UserProfileForm(request.POST, instance=user)
         if form.is_valid():
-            form.save()
+            try:
+                with recoverable_write("profile edit"):
+                    form.save()
+            except WriteBusy as error:
+                form.add_error(None, str(error))
+                return render(request, "accounts/profile_edit.html", {"form": form}, status=503)
             messages.success(request, "Profile updated successfully.")
             return redirect('profile')
     else:
@@ -138,7 +161,7 @@ def profile_edit_view(request):
 @manager_required
 def user_list(request):
     users = (
-        CustomUser.objects.filter(is_superuser=False)
+        CustomUser.objects.filter(is_superuser=False, is_demo=request.user.is_demo)
         .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
         .prefetch_related("groups")
     )
@@ -146,7 +169,7 @@ def user_list(request):
 
 
 @login_required
-@user_passes_test(is_admin)
+@superuser_required
 @require_POST
 def delete_signup_request(request, request_id):
     signup_request = get_object_or_404(SignupRequest, id=request_id)

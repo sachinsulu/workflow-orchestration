@@ -105,6 +105,7 @@ def run(users, candidates, serial, trace):
     with ThreadPoolExecutor(max_workers=users) as pool:
         for wave, status in enumerate(("in_progress", "done", "todo"), 1):
             barrier = Barrier(users, timeout=60)
+            revisions = dict(Task.objects.values_list('pk', 'revision'))
             previous = dict(Task.objects.values_list("pk", "status"))
 
             def request(i):
@@ -115,7 +116,7 @@ def run(users, candidates, serial, trace):
                     payload.update(submission_key=str(uuid4()), title=f"New {wave}-{i}", due_date=due.isoformat(), status="todo")
                     req = factory.post("/tasks/create/", payload)
                 elif op == "update":
-                    payload.update(status=status)
+                    payload.update(status=status, expected_revision=revisions[tasks[i].pk])
                     req = factory.post(f"/tasks/{tasks[i].pk}/update/", payload)
                 else:
                     req = factory.get("/manager-dashboard/" if op == "analytics" else "/dashboard/")

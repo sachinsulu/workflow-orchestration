@@ -6,6 +6,7 @@
       {% if error %}<div class="text-danger" role="alert">{{ error }}</div>{% endif %}
       <form method="post" action="{% url 'update_task_status' task.id %}" hx-disabled-elt="find select" hx-post="{% url 'update_task_status' task.id %}" hx-target="#task-row-{{ task.id }}" hx-swap="outerHTML" class="m-0 p-0">
           {% csrf_token %}
+          <input type="hidden" name="expected_revision" value="{{ task.revision }}">
           <select name="status" aria-label="Status for {{ task.title }}" class="form-select form-select-sm w-auto"
             {% if request.user != task.assigned_to and not can_manage_tasks %}disabled{% endif %}
             onchange="this.form.requestSubmit();">

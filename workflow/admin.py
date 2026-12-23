@@ -4,7 +4,7 @@ from django.shortcuts import redirect
 
 from .forms import TaskForm
 from .models import Comment, Task
-from .services import AlreadySubmitted, TaskProcessingError, raise_if_locked, save_and_score
+from .services import AlreadySubmitted, TaskConflict, TaskProcessingError, raise_if_locked, save_and_score
 
 
 @admin.register(Task)
@@ -13,11 +13,20 @@ class TaskAdmin(admin.ModelAdmin):
     change_form_template = "workflow/admin_task_form.html"
     readonly_fields = ("priority", "workload", "completed_at", "was_on_time")
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(is_demo=request.user.is_demo)
+
     def save_model(self, request, obj, form, change):
         save_and_score(obj, fields=form.edit_fields() if change else None)
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
+        if obj is None and request.user.is_demo:
+            class DemoForm(form):
+                def __init__(self, *args, **options):
+                    options["instance"] = Task(is_demo=True)
+                    super().__init__(*args, **options)
+            form = DemoForm
         failure = getattr(request, "task_save_error", None)
         if not failure:
             return form
@@ -47,8 +56,16 @@ class TaskAdmin(admin.ModelAdmin):
         except TaskProcessingError as error:
             request.task_save_error = str(error)
             response = changeform(request, object_id, form_url, extra_context)
-            response.status_code = 503
+            response.status_code = 409 if isinstance(error, TaskConflict) else 503
             return response
 
 
-admin.site.register(Comment)
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(task__is_demo=request.user.is_demo)
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name in ("task", "author"):
+            kwargs["queryset"] = db_field.related_model.objects.filter(is_demo=request.user.is_demo)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)

@@ -23,5 +23,5 @@ def can_manage_tasks(request):
     return task_access(request)["can_manage_tasks"]
 
 
-def assignment_candidates():
-    return CustomUser.objects.filter(is_active=True, is_superuser=False).exclude(groups__name="Admin")
+def assignment_candidates(*, demo=False):
+    return CustomUser.objects.filter(is_active=True, is_superuser=False, is_demo=demo).exclude(groups__name="Admin")

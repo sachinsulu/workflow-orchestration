@@ -47,7 +47,7 @@ def test_failed_change_preserves_original(client, candidate, route):
         path = reverse("admin:workflow_task_change", args=[task.pk])
     else:
         path += {"edit": "edit/", "kanban": "status/htmx/"}.get(route, "update/")
-    data = {"title": "New", "assigned_to": "", "status": "done"}
+    data = {"expected_revision": task.revision, "title": "New", "assigned_to": "", "status": "done"}
     headers = {"HTTP_HX_REQUEST": "true"} if route in {"row", "kanban"} else {}
     with patch("workflow.services.predict_task_priority", side_effect=RuntimeError("offline")):
         response = client.post(path, data, **headers)
@@ -106,7 +106,7 @@ def test_locked_write_can_retry(client, candidate, route, caplog):
     base = f"/tasks/{task.pk}/"
     path = {"create": "/tasks/create/", "admin": reverse("admin:workflow_task_add"),
             "edit": base + "edit/", "kanban": base + "status/htmx/"}.get(route, base + "update/")
-    data = {"submission_key": uuid4(), "title": "Retained", "status": "done"}
+    data = {"expected_revision": task.revision, "submission_key": uuid4(), "title": "Retained", "status": "done"}
     headers = {"HTTP_HX_REQUEST": "true"} if route in {"row", "kanban"} else {}
     with patch.object(Task, "save", side_effect=OperationalError("database is locked")):
         response = client.post(path, data, **headers)

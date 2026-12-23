@@ -60,7 +60,7 @@ def predict_best_assignee(users, days_to_due, priority):
         return None, {}
     stats = {
         row["assigned_to_id"]: (row["open_count"], row["latest"])
-        for row in Task.objects.filter(assigned_to_id__in=[u.pk for u in users])
+        for row in Task.objects.filter(assigned_to_id__in=[u.pk for u in users], is_demo=users[0].is_demo)
         .order_by().values("assigned_to_id").annotate(
             open_count=Count("pk", filter=Q(status__in=("todo", "in_progress"))),
             latest=Max("pk"),

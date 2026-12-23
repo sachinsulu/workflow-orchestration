@@ -56,7 +56,7 @@ def test_permission_refreshes_between_requests(client, manager):
     assert b"Not assigned" in client.get("/tasks/").content
     manager.groups.clear()
     assert b"Not assigned" not in client.get("/tasks/").content
-    assert client.get("/manager-dashboard/").status_code == 302
+    assert client.get("/manager-dashboard/").status_code == 403
 
 
 def test_dashboard_totals_and_query_budget(client, manager):
@@ -66,11 +66,11 @@ def test_dashboard_totals_and_query_budget(client, manager):
         due = None if offset is None else timezone.localdate() + timedelta(days=offset)
         Task.objects.create(title="Done", status="done", priority="Low", due_date=due, is_demo=True)
     response, sql = measure(client, "/manager-dashboard/")
-    expected = dict(total_tasks=5, pending_tasks=2, completed_tasks=3, total_users=1,
-                    todo_count=1, in_progress_count=1, done_count=3,
-                    high_count=1, medium_count=1, low_count=3)
+    expected = dict(total_tasks=2, pending_tasks=2, completed_tasks=0, total_users=1,
+                    todo_count=1, in_progress_count=1, done_count=0,
+                    high_count=1, medium_count=1, low_count=0)
     assert all(response.context[k] == v for k, v in expected.items())
-    assert response.context["demo_counts"] == dict(total=3, on_time=1, late=1, undated=1)
+    assert response.context["demo_counts"] == dict(total=0, on_time=0, late=0, undated=0)
     assert len(sql) <= 6
     assert sum("workflow_task" in q for q in sql) == 1
     manager.groups.clear()

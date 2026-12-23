@@ -61,9 +61,10 @@ def exercise(base, password):
         print("PASS: drag to Done and reopen with paginated history")
         page.goto(base + "/tasks/")
         row = page.locator("tr", has_text="Pending review")
-        with page.expect_response(lambda res: res.url.endswith("/update/")) as update:
+        with page.expect_navigation(), page.expect_response(lambda res: res.url.endswith("/update/")) as update:
             row.locator("select").select_option("todo")
         assert update.value.status == 200
+        expect(row.locator("select")).to_be_focused()
         page.reload()
         expect(row.locator("select")).to_have_value("todo")
         print("PASS: inline status edit persisted")

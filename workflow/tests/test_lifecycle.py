@@ -50,7 +50,7 @@ def test_completion_lifecycle(client, manager, route):
 
     for status in ["done", "done", "in_progress", "done"]:
         previous = task.completed_at
-        response = client.post(path, {**data, "status": status}, **headers)
+        response = client.post(path, {**data, "status": status, "expected_revision": task.revision}, **headers)
         assert response.status_code == (200 if route in ("row", "kanban") else 302)
         task.refresh_from_db()
         assert task.status == status
@@ -82,15 +82,16 @@ def test_manual_assignment_and_reassignment(client, manager, member):
     task = Task.objects.get()
     assert task.completed_at and task.assigned_to == member
     url = f"/tasks/{task.pk}/edit/"
-    client.post(url, {**data, "assigned_to": manager.pk})
+    client.post(url, {**data, "assigned_to": manager.pk, "expected_revision": task.revision})
     task.refresh_from_db()
     assert task.assigned_to == manager
     member.is_active = False
     member.save()
+    data["expected_revision"] = task.revision
     assert client.post(url, data).status_code == 200
     task.refresh_from_db()
     assert task.assigned_to == manager
-    client.post(url, {**data, "assigned_to": ""})
+    client.post(url, {**data, "assigned_to": "", "expected_revision": task.revision})
     task.refresh_from_db()
     assert task.assigned_to is None and task.workload == 0
     assert assign_task_and_set_priority(task) is False
@@ -112,7 +113,7 @@ def test_no_candidates_and_manual_recovery(client):
         assert b"Unassigned" in client.get(path).content
     candidate = CustomUser.objects.create(username="new", employee_id="N")
     client.post(f"/tasks/{task.pk}/edit/", {
-        "title": task.title, "status": "todo", "assigned_to": candidate.pk,
+        "title": task.title, "status": "todo", "assigned_to": candidate.pk, "expected_revision": task.revision,
     })
     task.refresh_from_db()
     assert task.assigned_to == candidate
@@ -160,7 +161,7 @@ def test_stale_score_cannot_overwrite_edits(member):
 def test_overdue_edit():
     yesterday = timezone.localdate() - timedelta(days=1)
     task = Task.objects.create(title="Old", due_date=yesterday)
-    data = {"title": "New", "status": "todo", "due_date": yesterday}
+    data = {"title": "New", "status": "todo", "due_date": yesterday, "expected_revision": task.revision}
     form = TaskForm(data, instance=task)
     assert form.is_valid()
     assert form.fields["due_date"].widget.attrs.get("min", "") <= yesterday.isoformat()
@@ -213,10 +214,10 @@ def test_admin_create_and_reassign(client, manager, member):
     assert task.assigned_to == member and task.completed_at
     completed = task.completed_at
     url = reverse("admin:workflow_task_change", args=[task.pk])
-    invalid = client.post(url, {**data, "assigned_to": manager.pk})
+    invalid = client.post(url, {**data, "assigned_to": manager.pk, "expected_revision": task.revision})
     assert "assigned_to" in invalid.context["adminform"].form.errors
     other = CustomUser.objects.create(username="other", employee_id="O")
-    response = client.post(url, {**data, "assigned_to": other.pk})
+    response = client.post(url, {**data, "assigned_to": other.pk, "expected_revision": task.revision})
     assert response.status_code == 302
     task.refresh_from_db()
     assert task.assigned_to == other and task.completed_at == completed

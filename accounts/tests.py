@@ -139,8 +139,8 @@ def test_task_roles(client, groups, superuser, owner, allowed, eligible):
     client.force_login(account)
     manager = superuser or "Manager" in groups
     for path in ["/users/", "/tasks/create/", "/manager-dashboard/", f"/tasks/{task.pk}/edit/"]:
-        assert client.get(path).status_code == (200 if manager else 302)
-    assert client.get("/pending-requests/").status_code == (200 if superuser else 302)
+        assert client.get(path).status_code == (200 if manager else 403)
+    assert client.get("/pending-requests/").status_code == (200 if superuser else 403)
     if not manager:
         client.post(reverse("delete_task", args=[task.pk]))
         assert Task.objects.filter(pk=task.pk).exists()
@@ -154,11 +154,11 @@ def test_task_roles(client, groups, superuser, owner, allowed, eligible):
     assert (b"Update Status" in detail.content) == allowed
     assert client.post(url, {"text": "hello"}).status_code == (302 if allowed else 404)
     assert task.comments.count() == int(allowed)
-    response = client.post(reverse("update_task_status_htmx", args=[task.pk]), {"status": "done"})
+    response = client.post(reverse("update_task_status_htmx", args=[task.pk]), {"status": "done", "expected_revision": task.revision})
     assert response.status_code == (200 if allowed else 404)
     assert (b"Restricted task" in response.content) == allowed
     if not allowed:
-        assert client.post(reverse("update_task_status", args=[task.pk]), {"status": "done"}).status_code == 404
+        assert client.post(reverse("update_task_status", args=[task.pk]), {"status": "done", "expected_revision": task.revision}).status_code == 404
     task.refresh_from_db()
     assert (task.status == "done") == allowed
     assert assignment_candidates().filter(pk=account.pk).exists() == eligible

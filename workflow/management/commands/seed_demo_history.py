@@ -120,7 +120,7 @@ class Command(BaseCommand):
         for i, (name, department) in enumerate(TEAM):
             username = "demo.manager" if i == 0 else "demo." + name.split()[0].lower()
             user = CustomUser.objects.create_user(
-                username=username, name=name, department=department, employee_id=f"DEMO-{i+1:03}",
+                username=username, is_demo=True, name=name, department=department, employee_id=f"DEMO-{i+1:03}",
                 email=f"{username}@example.invalid", password=None,
                 date_joined=now - timedelta(days=rng.randint(200, 650)),
             )

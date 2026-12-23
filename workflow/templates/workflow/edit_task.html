@@ -14,6 +14,9 @@
                 <form data-task-save method="post">
                     {% csrf_token %}
                     {{ form.non_field_errors }}
+                    {% if form.non_field_errors %}
+                    <a href="{% url 'edit_task' task.pk %}" target="_blank" rel="noopener">Review current task in a new tab</a>
+                    {% endif %}
 
                     {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
                     {% for field in form.visible_fields %}

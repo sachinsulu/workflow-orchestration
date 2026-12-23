@@ -4,9 +4,11 @@ from django import forms
 from .models import Task, Comment
 from django.utils import timezone
 from accounts.permissions import assignment_candidates
+from .services import CONFLICT
 
 
 class TaskForm(forms.ModelForm):
+    expected_revision = forms.IntegerField(required=False, widget=forms.HiddenInput)
     submission_key = forms.UUIDField(
         initial=uuid4, widget=forms.HiddenInput,
         error_messages={"required": "Reopen Create Task in a new tab to get a fresh form."},
@@ -32,19 +34,30 @@ class TaskForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['submission_key'].required = self.instance._state.adding
+        if not self.instance._state.adding:
+            self.initial["expected_revision"] = self.instance.revision
         today = timezone.localdate()
         original = self.instance.due_date
         self.fields["due_date"].widget.attrs["min"] = min(today, original or today).isoformat()
         field = self.fields["assigned_to"]
-        field.queryset = assignment_candidates().order_by("username")
+        field.queryset = assignment_candidates(demo=self.instance.is_demo).order_by("username")
         field.empty_label = "Unassigned" if self.instance.pk else "Assign automatically"
         if self.instance.assigned_to_id:
             # Retain a previous assignee who has since become ineligible.
-            existing = field.queryset.model.objects.filter(pk=self.instance.assigned_to_id)
+            existing = field.queryset.model.objects.filter(pk=self.instance.assigned_to_id, is_demo=self.instance.is_demo)
             field.queryset = (field.queryset | existing).order_by("username")
 
+    def clean(self):
+        data = super().clean()
+        if self.instance.pk:
+            if data.get("expected_revision") != self.instance.revision:
+                raise forms.ValidationError(CONFLICT, code="conflict")
+            if self.instance.status == data.get("status") == "done" and "due_date" in self.changed_data:
+                self.add_error("due_date", "Reopen the task before changing its deadline.")
+        return data
+
     def edit_fields(self):
-        fields = set(self.changed_data) - {"submission_key"}
+        fields = set(self.changed_data) - {"submission_key", "expected_revision"}
         if self.add_prefix("assigned_to") not in self.data:
             fields.discard("assigned_to")
         return fields

@@ -15,6 +15,7 @@ class Task(models.Model):
         ('High', 'High'),
     ]
 
+    revision = models.PositiveBigIntegerField(default=0, editable=False)
     submission_id = models.UUIDField(null=True, unique=True, editable=False)
     is_demo = models.BooleanField(default=False, editable=False)
     title = models.CharField(max_length=255)
@@ -66,7 +67,16 @@ class Task(models.Model):
             models.Index(fields=["status", "-completed_at", "-id"], name="task_status_completed_idx"),
         ]
 
+class DeletedSubmission(models.Model):
+    """Only the opaque key survives deletion, for replay detection."""
+    key = models.UUIDField(primary_key=True, editable=False)
+
+
 class Comment(models.Model):
+    @property
+    def author_label(self):
+        return self.author.display_name if self.author else "Former employee"
+
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='comments')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     text = models.TextField()

@@ -8,7 +8,8 @@ from django.views.decorators.http import require_POST
 from django.db.models import Case, When, IntegerField, Q, Count
 from django.core.paginator import Paginator
 
-from .services import AlreadySubmitted, TaskProcessingError, save_and_score
+from .services import AlreadySubmitted, CONFLICT, TaskConflict, TaskProcessingError, save_and_score
+from myproject.writes import WriteBusy, recoverable_write
 
 from accounts.models import CustomUser
 from accounts.decorators import manager_required
@@ -29,7 +30,7 @@ PRIORITY_ORDER = Case(
 @manager_required
 def manager_dashboard(request):
     demo_done = Q(is_demo=True, status="done")
-    context = Task.objects.aggregate(
+    context = visible_tasks(request).aggregate(
         total_tasks=Count("pk"),
         todo_count=Count("pk", filter=Q(status="todo")),
         in_progress_count=Count("pk", filter=Q(status="in_progress")),
@@ -44,7 +45,7 @@ def manager_dashboard(request):
     )
     context["pending_tasks"] = context["todo_count"] + context["in_progress_count"]
     context["completed_tasks"] = context["done_count"]
-    context["total_users"] = CustomUser.objects.filter(is_superuser=False).count()
+    context["total_users"] = CustomUser.objects.filter(is_superuser=False, is_demo=request.user.is_demo).count()
     context["model_warnings"] = model_warnings()
     context["demo_counts"] = {
         key: context.pop(f"demo_{key}") for key in ("total", "on_time", "late", "undated")
@@ -54,8 +55,9 @@ def manager_dashboard(request):
 @login_required
 @manager_required
 def create_task(request):
+    new_task = Task(is_demo=request.user.is_demo)
     if request.method == 'POST':
-        form = TaskForm(request.POST)
+        form = TaskForm(request.POST, instance=new_task)
         if form.is_valid():
             task = form.save(commit=False)
             try:
@@ -72,7 +74,7 @@ def create_task(request):
                 messages.warning(request, "Task created unassigned. No eligible user was available.")
             return redirect("task_list")
     else:
-        form = TaskForm()
+        form = TaskForm(instance=new_task)
 
     return render(request, 'workflow/create_task.html', {'form': form})
 
@@ -82,7 +84,7 @@ def task_list(request):
     sort_by = request.GET.get('sort', 'priority')  # default sort by priority
 
     tasks = visible_tasks(request).only(
-        "title", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
+        "revision", "title", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
 
     # Apply search filter
@@ -114,8 +116,10 @@ def task_list(request):
     }
     return render(request, 'workflow/task_list.html', context)
 
-def _set_status(task, status):
+def _set_status(task, status, revision):
     if status != task.status:
+        if revision != str(task.revision):
+            raise TaskConflict(CONFLICT)
         task.status = status
         save_and_score(task, fields={"status"})
 
@@ -129,21 +133,27 @@ def update_task_status(request, task_id):
 
         valid_statuses = [choice[0] for choice in Task.STATUS_CHOICES]
         if new_status not in valid_statuses:
+            if request.headers.get("HX-Request"):
+                return render(request, "workflow/task_row_partial.html", {"task": task, "error": "Invalid status."})
             messages.error(request, "Invalid status value.")
             return render(request, 'workflow/update_task.html', {'task': task})
 
         try:
-            _set_status(task, new_status)
+            _set_status(task, new_status, request.POST.get("expected_revision"))
         except TaskProcessingError as error:
-            task.refresh_from_db()
+            task = get_object_or_404(visible_tasks(request), pk=task.pk)
             if request.headers.get("HX-Request"):
                 return render(request, "workflow/task_row_partial.html", {"task": task, "error": str(error)})
             messages.error(request, str(error))
+            if isinstance(error, TaskConflict):
+                return render(request, "workflow/update_task.html", {"task": task}, status=409)
             return render(request, "workflow/update_task.html", {"task": task, "selected": new_status}, status=503)
 
         if request.headers.get('HX-Request'):
             # Return just the updated row for HTMX
-            return render(request, 'workflow/task_row_partial.html', {'task': task})
+            response = render(request, 'workflow/task_row_partial.html', {'task': task})
+            response["X-Task-Saved"] = str(task.pk)
+            return response
 
         messages.success(request, "Task updated successfully.")
         return redirect('task_list')
@@ -153,7 +163,7 @@ def update_task_status(request, task_id):
 @login_required
 def kanban_board(request):
     tasks = visible_tasks(request).only(
-        "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
+        "revision", "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
     active = {"todo": [], "in_progress": []}
     for task in tasks.filter(status__in=active.keys()).order_by(PRIORITY_ORDER, "due_date", "pk"):
@@ -175,10 +185,12 @@ def update_task_status_htmx(request, pk):
     if new_status not in dict(Task.STATUS_CHOICES):
         return render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=400)
     try:
-        _set_status(task, new_status)
+        _set_status(task, new_status, request.POST.get("expected_revision"))
     except TaskProcessingError as error:
-        task.refresh_from_db()
+        task = get_object_or_404(visible_tasks(request), pk=task.pk)
         response = render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=503)
+        if isinstance(error, TaskConflict):
+            response.status_code = 409
         response["X-Task-Error"] = str(error)
         return response
 
@@ -195,7 +207,14 @@ def task_detail(request, pk):
             comment = form.save(commit=False)
             comment.task = task
             comment.author = request.user
-            comment.save()
+            try:
+                with recoverable_write("comment"):
+                    comment.save()
+            except WriteBusy as error:
+                form.add_error(None, str(error))
+                return render(request, "workflow/task_detail.html", {
+                    "task": task, "comments": comments, "form": form,
+                }, status=503)
             messages.success(request, "Comment added.")
             return redirect('task_detail', pk=task.pk)
     else:
@@ -229,8 +248,13 @@ def dashboard(request):
 @manager_required
 @require_POST
 def delete_task(request, pk):
-    task = get_object_or_404(Task, pk=pk)
-    task.delete()
+    task = get_object_or_404(visible_tasks(request), pk=pk)
+    try:
+        with recoverable_write("task deletion"):
+            task.delete()
+    except WriteBusy as error:
+        messages.error(request, str(error))
+        return render(request, "workflow/delete_retry.html", {"task": task}, status=503)
     messages.success(request, "Task deleted successfully.")
     return redirect("task_list")
 
@@ -238,7 +262,7 @@ def delete_task(request, pk):
 @login_required
 @manager_required
 def edit_task(request, pk):
-    task = get_object_or_404(Task, pk=pk)
+    task = get_object_or_404(visible_tasks(request), pk=pk)
     if request.method == 'POST':
         form = TaskForm(request.POST, instance=task)
         if form.is_valid():
@@ -247,9 +271,12 @@ def edit_task(request, pk):
                 save_and_score(task, fields=form.edit_fields())
             except TaskProcessingError as error:
                 form.add_error(None, str(error))
-                return render(request, "workflow/edit_task.html", {"form": form, "task": task}, status=503)
+                return render(request, "workflow/edit_task.html", {"form": form, "task": task},
+                              status=409 if isinstance(error, TaskConflict) else 503)
             messages.success(request, "Task updated successfully.")
             return redirect('task_list')
     else:
         form = TaskForm(instance=task)
-    return render(request, 'workflow/edit_task.html', {'form': form, 'task': task})
+    conflict = form.is_bound and form.has_error("__all__", "conflict")
+    return render(request, 'workflow/edit_task.html', {'form': form, 'task': task},
+                  status=409 if conflict else 200)

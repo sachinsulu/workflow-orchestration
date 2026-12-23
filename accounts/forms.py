@@ -29,6 +29,12 @@ class SignupRequestForm(forms.ModelForm):
         return employee_id
 
 class UserProfileForm(forms.ModelForm):
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if commit:
+            user.save(update_fields=self.changed_data)
+        return user
+
     class Meta:
         model = CustomUser
         fields = ['name', 'email', 'department', 'phone_number']
