@@ -12,11 +12,12 @@ These instructions apply to the entire repository. See [README.md](README.md) fo
 
 ## Where changes belong
 
-- `myproject/settings.py` owns configuration. Update `.env.example` and the README when changing settings. Confirm the setting actually reads the advertised variable.
+- `config/settings.py` owns configuration. Update `.env.example` and the README when changing settings. Confirm the setting actually reads the advertised variable.
+- Keep shared layouts and components in `templates/`, feature templates under each app and application styles and scripts in `static/`. See [project structure](docs/architecture.md).
 - `accounts/` owns signup approval, authentication, profiles and groups. Reference `settings.AUTH_USER_MODEL` in model relations. Preserve unique employee IDs and check the first-login password flow when changing account creation.
-- `workflow/views.py` handles requests, permissions and rendering. Keep input validation in forms or explicit status checks. Use server-side authorization for direct URLs as well as UI actions.
+- `workflow/views/` handles requests, permissions and rendering. Keep input validation in forms or explicit status checks. Use server-side authorization for direct URLs as well as UI actions.
 - Route task creation, editing and status changes through `workflow.services.save_and_score`. Keep the task and score in the same transaction. Report failure only after rollback and preserve submitted values where possible.
-- `workflow/ml_utils.py` loads models and builds prediction inputs. Keep inference and training feature names, order and encoders aligned. Never load untrusted joblib files. Keep root training scripts import-safe. Use temporary data and inactive versions in tests. Never overwrite an active bundle.
+- `workflow/ml/inference.py` loads models and builds prediction inputs. Keep inference and training feature names, order and encoders aligned. Never load untrusted joblib files. Keep training scripts in scripts/ml/ import-safe. Use temporary data and inactive versions in tests. Never overwrite an active bundle.
 
 ## Behavior to check
 
@@ -25,12 +26,12 @@ These instructions apply to the entire repository. See [README.md](README.md) fo
 - Trace status changes through `update_task_status`, `update_task_status_htmx` and `edit_task`. Keep the shared completion rules in Task.save consistent with Django admin. Check `completed_at` and `was_on_time` on completion and reopening, including the local end-of-day boundary in `Asia/Kathmandu`.
 - Keep the task list's `task_row_partial.html` and Kanban's `kanban_task_card_partial.html` responses compatible with their callers. Check normal form submissions, HTMX and Kanban drag-and-drop when changing these paths. Preserve CSRF protection.
 - Send the original expected_revision for task edits and status updates. Protect changes through the service revision check. Reopen a completed task to change its deadline. Keep demo accounts, assignees and reports separate. Use model saves for deactivation so task cleanup runs.
-- Include a fresh submission_key UUID on task creation and reuse it only for retries. Retain retired UUIDs after task deletion. Exercise the lock and lost-response checks in qa/phase-8/browser_check.py. Preserve the distinction between a confirmed rollback and an unknown save result.
+- Include a fresh submission_key UUID on task creation and reuse it only for retries. Retain retired UUIDs after task deletion. Exercise the lock and lost-response checks in qa/browser/phase_8.py. Preserve the distinction between a confirmed rollback and an unknown save result.
 - Track reviewed migrations alongside model changes. Verify fresh installs and upgrades on disposable databases. Never regenerate committed migration history for local setup.
 
 ## Verification
 
-Run from the root in PowerShell after setup. Keep local HTTP tests in development mode. For browser or scoring changes, run the applicable Chrome checks in qa/phase-3, qa/phase-5, qa/phase-6, qa/phase-8 and qa/phase-9 with the existing root interpreter. These use temporary databases. The hosted CI checkout is disposable and has its own single root venv.
+Run from the root in PowerShell after setup. Keep local HTTP tests in development mode. For browser or scoring changes, run the applicable Chrome checks in `qa/browser/` (phases 3, 5, 6, 8 and 9) with the existing root interpreter. These use temporary databases. The hosted CI checkout is disposable and has its own single root venv.
 
 For release changes, verify manage.py check_release with isolated production settings and a generated test key. Confirm static collection and fresh migrations on disposable paths. Keep production secrets and developer data out of CI. Report the hosted run separately from local checks.
 
@@ -43,6 +44,6 @@ git diff --check
 git status --short
 ```
 
-Add regression tests for changed behavior. Use `pytest.mark.django_db` for database tests. Test persisted assignment and priority before returning success. Simulate a scoring failure and verify rollback and retry. For changes to scoring performance, use the isolated benchmark in qa/phase-3 and record dataset sizes and timings.
+Add regression tests for changed behavior. Use `pytest.mark.django_db` for database tests. Test persisted assignment and priority before returning success. Simulate a scoring failure and verify rollback and retry. For changes to scoring performance, use the isolated benchmark in qa/benchmarks/scoring.py and record dataset sizes and timings.
 
 Summarize what changed, the actual checks and their results, and any remaining risk. Do not claim a model was used solely because a test returned a valid priority or assignee. Both have fallbacks.

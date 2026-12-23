@@ -52,8 +52,8 @@ jobs:
       - name: Verify recovery, Kanban and session handling in Chrome
         run: |
           google-chrome --version
-          venv/bin/python qa/phase-3/browser_check.py
-          venv/bin/python qa/phase-5/browser_check.py
-          venv/bin/python qa/phase-6/browser_check.py
-          venv/bin/python qa/phase-8/browser_check.py
-          venv/bin/python qa/phase-9/browser_check.py
+          venv/bin/python qa/browser/phase_3.py
+          venv/bin/python qa/browser/phase_5.py
+          venv/bin/python qa/browser/phase_6.py
+          venv/bin/python qa/browser/phase_8.py
+          venv/bin/python qa/browser/phase_9.py

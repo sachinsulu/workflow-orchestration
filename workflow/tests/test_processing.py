@@ -6,7 +6,7 @@ from django.db import OperationalError
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from workflow import ml_utils
+from workflow.ml import inference
 from workflow.models import Task
 
 pytestmark = pytest.mark.django_db
@@ -25,14 +25,14 @@ def candidate(client):
 def test_create_failure_and_retry(client, candidate, admin, caplog):
     path = reverse("admin:workflow_task_add") if admin else "/tasks/create/"
     data = {"submission_key": uuid4(), "title": "Retry", "status": "todo"}
-    with patch("workflow.services.predict_best_assignee", side_effect=ValueError("test error")):
+    with patch("workflow.services.scoring.predict_best_assignee", side_effect=ValueError("test error")):
         response = client.post(path, data, follow=True)
     assert b"Task changes were not saved" in response.content
     assert b"test error" not in response.content
     assert any(record.name == "workflow.services" and record.exc_info
                and "Scoring failed for task" in record.getMessage() for record in caplog.records)
     assert not Task.objects.exists()
-    with patch("workflow.services.predict_task_priority", return_value="High"):
+    with patch("workflow.services.scoring.predict_task_priority", return_value="High"):
         assert client.post(path, data).status_code == 302
     task = Task.objects.get()
     assert task.assigned_to == candidate and task.priority == "High"
@@ -49,7 +49,7 @@ def test_failed_change_preserves_original(client, candidate, route):
         path += {"edit": "edit/", "kanban": "status/htmx/"}.get(route, "update/")
     data = {"expected_revision": task.revision, "title": "New", "assigned_to": "", "status": "done"}
     headers = {"HTTP_HX_REQUEST": "true"} if route in {"row", "kanban"} else {}
-    with patch("workflow.services.predict_task_priority", side_effect=RuntimeError("offline")):
+    with patch("workflow.services.scoring.predict_task_priority", side_effect=RuntimeError("offline")):
         response = client.post(path, data, **headers)
     assert response.status_code == {"row": 200}.get(route, 503)
     if route == "row":
@@ -58,7 +58,7 @@ def test_failed_change_preserves_original(client, candidate, route):
     task.refresh_from_db()
     assert task.title == "Original" and task.assigned_to == candidate
     assert task.status == "todo" and task.completed_at is None and task.was_on_time is None
-    with patch("workflow.services.predict_task_priority", return_value="High"):
+    with patch("workflow.services.scoring.predict_task_priority", return_value="High"):
         response = client.post(path, data, **headers)
     task.refresh_from_db()
     assert task.status == "done" and task.completed_at and task.priority == "High"
@@ -76,12 +76,12 @@ def test_batched_ranking_preserves_scores(candidate, django_assert_num_queries):
     ])
     Task.objects.create(title="Closed", assigned_to=candidate, status="done")
     expected = {
-        user.username: ml_utils.predict_best_assignee([user], 2, "High")[1][user.username]
+        user.username: inference.predict_best_assignee([user], 2, "High")[1][user.username]
         for user in users
     }
-    model = ml_utils.assignment_model
+    model = inference.assignment_model
     with django_assert_num_queries(1), patch.object(model, "predict_proba", wraps=model.predict_proba) as predict:
-        best, scores = ml_utils.predict_best_assignee(users, 2, "High")
+        best, scores = inference.predict_best_assignee(users, 2, "High")
     predict.assert_called_once()
     assert scores == expected
     assert [result["current_workload"] for result in scores.values()] == list(range(12))
@@ -135,7 +135,7 @@ def test_unrelated_database_error_is_not_retryable(client, candidate):
 
 def test_lock_during_scoring_rolls_back(client, candidate):
     data = {"title": "Test", "status": "todo", "submission_key": uuid4()}
-    with patch("workflow.services.predict_best_assignee", side_effect=OperationalError("database is locked")):
+    with patch("workflow.services.scoring.predict_best_assignee", side_effect=OperationalError("database is locked")):
         assert client.post("/tasks/create/", data).status_code == 503
     assert not Task.objects.exists()
     assert client.post("/tasks/create/", data).status_code == 302

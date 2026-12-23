@@ -9,7 +9,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.db import IntegrityError, transaction
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.views.decorators.http import require_POST
-from myproject.writes import WriteBusy, recoverable_write
+from config.writes import WriteBusy, recoverable_write
 from .forms import ApprovalForm, InitialPasswordForm, SignupRequestForm, UserProfileForm
 from .models import SignupRequest, CustomUser
 from .decorators import manager_required
@@ -32,19 +32,19 @@ def signup_request_view(request):
                     form.save()
             except WriteBusy as error:
                 form.add_error(None, str(error))
-                return render(request, "accounts/signup_request.html", {"form": form}, status=503)
+                return render(request, "accounts/auth/signup_request.html", {"form": form}, status=503)
             except IntegrityError:
                 if not SignupRequest.objects.filter(employee_id=form.cleaned_data["employee_id"]).exists():
                     raise
                 form.add_error("employee_id", "This employee ID has already been requested.")
-                return render(request, "accounts/signup_request.html", {"form": form}, status=409)
+                return render(request, "accounts/auth/signup_request.html", {"form": form}, status=409)
             messages.success(request, "Signup request sent! Please wait for admin approval.")
             return redirect('signup_request')
         else:
             messages.error(request, "There was an error with your submission. Please check the form below.")
     else:
         form = SignupRequestForm()
-    return render(request, 'accounts/signup_request.html', {'form': form})
+    return render(request, 'accounts/auth/signup_request.html', {'form': form})
 
 
 def superuser_required(view):
@@ -60,7 +60,7 @@ def superuser_required(view):
 @superuser_required
 def pending_requests_view(request):
     signup_requests = SignupRequest.objects.all().order_by('created_at')
-    return render(request, 'accounts/pending_requests.html', {'requests': signup_requests})
+    return render(request, 'accounts/users/pending_requests.html', {'requests': signup_requests})
 
 
 @login_required
@@ -87,7 +87,7 @@ def create_user_from_request(request, request_id):
             messages.success(request, f"User {account.username} created with role {role}.")
             return redirect("pending_requests")
 
-    return render(request, "accounts/create_user.html", {"signup_req": signup_req, "form": form})
+    return render(request, "accounts/users/create_user.html", {"signup_req": signup_req, "form": form})
 
 
 def login_view(request):
@@ -107,7 +107,7 @@ def login_view(request):
         else:
             messages.error(request, "Invalid credentials")
 
-    return render(request, 'accounts/login.html')
+    return render(request, 'accounts/auth/login.html')
 
 
 @login_required
@@ -129,13 +129,13 @@ def change_password_view(request):
         update_session_auth_hash(request, user)
         messages.success(request, "Password changed successfully.")
         return redirect("profile")
-    return render(request, "accounts/change_password.html", {"form": form})
+    return render(request, "accounts/auth/change_password.html", {"form": form})
 
 
 @login_required
 def profile_view(request):
     user = request.user
-    return render(request, 'accounts/profile.html', {'user': user})
+    return render(request, 'accounts/profile/profile.html', {'user': user})
 
 
 @login_required
@@ -149,12 +149,12 @@ def profile_edit_view(request):
                     form.save()
             except WriteBusy as error:
                 form.add_error(None, str(error))
-                return render(request, "accounts/profile_edit.html", {"form": form}, status=503)
+                return render(request, "accounts/profile/profile_edit.html", {"form": form}, status=503)
             messages.success(request, "Profile updated successfully.")
             return redirect('profile')
     else:
         form = UserProfileForm(instance=user)
-    return render(request, 'accounts/profile_edit.html', {'form': form})
+    return render(request, 'accounts/profile/profile_edit.html', {'form': form})
 
 
 @login_required
@@ -165,7 +165,7 @@ def user_list(request):
         .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
         .prefetch_related("groups")
     )
-    return render(request, 'accounts/user_list.html', {'users': users})
+    return render(request, 'accounts/users/user_list.html', {'users': users})
 
 
 @login_required

@@ -68,7 +68,7 @@ def test_kathmandu_midnight(second, on_time):
     with patch("django.utils.timezone.now", return_value=midnight + timedelta(seconds=second)):
         task = Task.objects.create(title="Boundary", status="done", due_date=date(2026, 1, 1))
         assert task.was_on_time is on_time
-        with patch("workflow.services.predict_task_priority", return_value="Low") as predict:
+        with patch("workflow.services.scoring.predict_task_priority", return_value="Low") as predict:
             task.due_date = date(2026, 1, 3)
             task.save()
             recalculate_task_priority(task)
@@ -123,12 +123,12 @@ def test_duplicate_assignment_and_refresh(member):
     task = Task.objects.create(title="Auto")
     assign_task_and_set_priority(task)
     assert task.assigned_to == member and task.workload == 0
-    with patch("workflow.services.predict_best_assignee") as rank:
+    with patch("workflow.services.scoring.predict_best_assignee") as rank:
         assign_task_and_set_priority(task)
         rank.assert_not_called()
     assert task.workload == 0
     other = Task.objects.create(title="Other", assigned_to=member)
-    with patch("workflow.services.predict_task_priority", return_value="Medium") as predict:
+    with patch("workflow.services.scoring.predict_task_priority", return_value="Medium") as predict:
         call_command("refresh_priorities")
         assert predict.call_args.kwargs["days_to_due"] is None
     task.refresh_from_db()
@@ -150,7 +150,7 @@ def test_stale_score_cannot_overwrite_edits(member):
             return "Low"
         return "High"
 
-    with patch("workflow.services.predict_task_priority", side_effect=predict):
+    with patch("workflow.services.scoring.predict_task_priority", side_effect=predict):
         recalculate_task_priority(task)
     task.refresh_from_db()
     assert (task.title, task.assigned_to, task.status, task.priority) == (
@@ -178,7 +178,7 @@ def test_assignment_race_preserves_manual_choice(manager, member):
         manual.save(update_fields=["assigned_to"])
         return manager, {}
 
-    with patch("workflow.services.predict_best_assignee", side_effect=choose):
+    with patch("workflow.services.scoring.predict_best_assignee", side_effect=choose):
         assign_task_and_set_priority(task)
     task.refresh_from_db()
     assert task.assigned_to == member and not task.auto_assign_pending
@@ -193,14 +193,14 @@ def test_workload_changed_during_prediction(member):
             return "Low"
         return "High"
 
-    with patch("workflow.services.predict_task_priority", side_effect=predict):
+    with patch("workflow.services.scoring.predict_task_priority", side_effect=predict):
         recalculate_task_priority(task)
     assert (task.workload, task.priority) == (1, "High")
 
 
 def test_model_fallbacks(member):
     task = Task.objects.create(title="Fallback")
-    with patch("workflow.ml_utils.ML_AVAILABLE", False), patch("workflow.ml_utils.ASSIGNMENT_ML_AVAILABLE", False):
+    with patch("workflow.ml.inference.ML_AVAILABLE", False), patch("workflow.ml.inference.ASSIGNMENT_ML_AVAILABLE", False):
         assert assign_task_and_set_priority(task)
     assert task.assigned_to == member and task.priority == "Medium"
 

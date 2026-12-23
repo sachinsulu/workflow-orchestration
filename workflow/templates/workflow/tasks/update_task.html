@@ -1,0 +1,41 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Update Task{% endblock %}
+
+{% block content %}
+{% include "components/save_feedback.html" %}
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-body">
+          <h2 class="card-title mb-4 text-center fw-bold">Update Task Status</h2>
+          <p class="text-center text-muted">Task: <strong>{{ task.title }}</strong></p>
+
+          <form data-task-save method="post">
+            {% csrf_token %}
+            <input type="hidden" name="expected_revision" value="{{ task.revision }}">
+            <div class="mb-3">
+              <label for="status" class="form-label fw-semibold">Select Status</label>
+              <select name="status" id="status" class="form-select">
+                <option value="todo" {% if selected|default:task.status == "todo" %}selected{% endif %}>📝 To Do</option>
+                <option value="in_progress" {% if selected|default:task.status == "in_progress" %}selected{% endif %}>🚧 In Progress</option>
+                <option value="done" {% if selected|default:task.status == "done" %}selected{% endif %}>✅ Done</option>
+              </select>
+            </div>
+
+            <div class="d-grid mt-4">
+              <button type="submit" class="btn btn-primary btn-lg">Update Status</button>
+            </div>
+          </form>
+
+          <div class="text-center mt-3">
+            <a href="{% url 'task_list' %}" class="text-decoration-none text-muted small">
+              ← Back to Task List
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

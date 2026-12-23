@@ -1,0 +1,62 @@
+/* Styling for the drop zone when dragging over */
+.bucket.sortable-ghost {
+    background-color: #e9ecef;
+    border-radius: 8px;
+}
+
+.sortable-drag {
+    opacity: 0.9;
+}
+
+.sortable-chosen {
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15) !important;
+    transform: scale(1.02);
+}
+
+.kanban-container {
+    min-height: 60vh;
+}
+
+.bucket {
+    min-height: 200px;
+}
+
+.card-summary {
+    max-height: 40px;
+}
+
+.card-assignee {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    position: relative;
+    z-index: 2;
+}
+
+.card-metadata {
+    position: relative;
+    z-index: 2;
+}
+
+.card-date {
+    font-size: 0.75rem;
+}
+
+.card-priority {
+    font-size: 0.7rem;
+}
+
+.kanban-card {
+    border-left: 5px solid #0dcaf0 !important;
+    cursor: grab;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kanban-card[data-priority="High"] {
+    border-left-color: #dc3545 !important;
+}
+
+.kanban-card[data-priority="Medium"] {
+    border-left-color: #ffc107 !important;
+}

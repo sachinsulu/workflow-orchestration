@@ -8,9 +8,9 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from accounts.models import CustomUser
-from generate_assignment_data import synthetic_data
-from train_assignment_model import train
-from workflow import artifacts, ml_utils
+from scripts.ml.generate_assignment_data import synthetic_data
+from scripts.ml.train_assignment_model import train
+from workflow.ml import artifacts, inference
 from workflow.models import AssignmentObservation, Task
 from workflow.services import TaskProcessingError, save_and_score
 
@@ -46,7 +46,7 @@ def test_balanced_assignment_rotates_ties(users, close_each):
 
 
 def test_missing_date_is_not_training_evidence(users):
-    with patch.object(ml_utils.assignment_model, "predict_proba") as estimate:
+    with patch.object(inference.assignment_model, "predict_proba") as estimate:
         task = create_task(None)
     estimate.assert_not_called()
     assert task.priority == "Medium" and task.assigned_to == users[0]
@@ -76,12 +76,12 @@ def test_observation_tracks_only_attributable_outcomes(users, field):
 
 def test_missing_bundle_and_fallback(users, tmp_path, client):
     with patch.object(artifacts, "ROOT", tmp_path):
-        assert ml_utils._load(artifacts.load_assignment, "assignment", "v1") is None
-        assert ml_utils._load(artifacts.load_priority, "priority", "v1") is None
+        assert inference._load(artifacts.load_assignment, "assignment", "v1") is None
+        assert inference._load(artifacts.load_priority, "priority", "v1") is None
     admin = CustomUser.objects.create(username="owner", employee_id="root", is_superuser=True, is_first_login=False)
     client.force_login(admin)
     Task.objects.create(title="Busy", assigned_to=users[0])
-    with patch.object(ml_utils, "ASSIGNMENT_ML_AVAILABLE", False), patch.object(ml_utils, "ML_AVAILABLE", False):
+    with patch.object(inference, "ASSIGNMENT_ML_AVAILABLE", False), patch.object(inference, "ML_AVAILABLE", False):
         task = create_task()
         assert task.assigned_to == users[1] and task.priority == "Medium"
         response = client.get("/manager-dashboard/")
@@ -91,23 +91,23 @@ def test_missing_bundle_and_fallback(users, tmp_path, client):
 
 
 def test_optional_estimation_failure_keeps_balancing(users, caplog):
-    with patch.object(ml_utils.assignment_model, "predict_proba", side_effect=RuntimeError("private detail")):
+    with patch.object(inference.assignment_model, "predict_proba", side_effect=RuntimeError("private detail")):
         task = create_task()
     assert task.assigned_to == users[0]
     assert not AssignmentObservation.objects.exists()
     assert "private detail" not in caplog.text and "candidate0" not in caplog.text
-    assert ml_utils.model_warnings()
+    assert inference.model_warnings()
     create_task()
-    assert not ml_utils.model_warnings()
+    assert not inference.model_warnings()
 
 
 def test_priority_prediction_failure_rolls_back(users):
-    with patch.object(ml_utils.priority_bundle[0], "predict", side_effect=ValueError("bad result")):
+    with patch.object(inference.priority_bundle[0], "predict", side_effect=ValueError("bad result")):
         with pytest.raises(TaskProcessingError):
             create_task()
-    assert not Task.objects.exists() and ml_utils.model_warnings()
+    assert not Task.objects.exists() and inference.model_warnings()
     create_task()
-    assert not ml_utils.model_warnings()
+    assert not inference.model_warnings()
 
 
 def test_training_versions_are_validated_and_immutable(tmp_path):
@@ -118,7 +118,7 @@ def test_training_versions_are_validated_and_immutable(tmp_path):
     assert tuple(encoder.classes_) == artifacts.PRIORITIES
     with pytest.raises(FileExistsError):
         train(data, "v2", tmp_path)
-    with patch("train_assignment_model.load_assignment", side_effect=ValueError("bad model")):
+    with patch("scripts.ml.train_assignment_model.load_assignment", side_effect=ValueError("bad model")):
         with pytest.raises(ValueError):
             train(data, "v3", tmp_path)
     assert not (tmp_path / "v3").exists()
@@ -129,6 +129,6 @@ def test_training_versions_are_validated_and_immutable(tmp_path):
 
 
 def test_reject_invalid_probability():
-    with patch.object(ml_utils.assignment_model, "predict_proba", return_value=[[0, float("nan")]]):
+    with patch.object(inference.assignment_model, "predict_proba", return_value=[[0, float("nan")]]):
         with pytest.raises(ValueError):
-            artifacts.probabilities(ml_utils.assignment_model, [1])
+            artifacts.probabilities(inference.assignment_model, [1])

@@ -1,0 +1,23 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Workflow</title>
+  <link rel="stylesheet" href="{% static 'css/pages/auth.css' %}">
+</head>
+<body>
+  <main>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% for message in messages %}
+      <p class="{{ message.tags }}" role="status">{{ message }}</p>
+    {% endfor %}
+    <form method="post">
+      {% csrf_token %}
+      {% block fields %}{% endblock %}
+    </form>
+    <footer>{% block footer %}{% endblock %}</footer>
+  </main>
+</body>
+</html>
