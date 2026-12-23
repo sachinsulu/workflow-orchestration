@@ -127,7 +127,7 @@ def test_duplicate_assignment_and_refresh(member):
     other = Task.objects.create(title="Other", assigned_to=member)
     with patch("workflow.services.predict_task_priority", return_value="Medium") as predict:
         call_command("refresh_priorities")
-        assert predict.call_args.kwargs["days_to_due"] == 999
+        assert predict.call_args.kwargs["days_to_due"] is None
     task.refresh_from_db()
     assert task.workload == 1
     other.status = "done"

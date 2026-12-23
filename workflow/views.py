@@ -1,10 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from .models import Task
+from .ml_utils import model_warnings
 from .forms import TaskForm, CommentForm
 from django.contrib import messages
 from django.views.decorators.http import require_POST
-from django.db.models import Case, When, IntegerField, Q
+from django.db.models import Case, When, IntegerField, Q, Count
 from django.core.paginator import Paginator
 
 from .services import TaskProcessingError, save_and_score
@@ -39,6 +40,13 @@ def manager_dashboard(request):
         'pending_tasks': pending_tasks,
         'completed_tasks': completed_tasks,
         'total_users': total_users,
+        'model_warnings': model_warnings(),
+        'demo_counts': tasks.filter(is_demo=True).aggregate(
+            total=Count("pk"),
+            on_time=Count("pk", filter=Q(status="done", due_date__isnull=False, was_on_time=True)),
+            late=Count("pk", filter=Q(status="done", due_date__isnull=False, was_on_time=False)),
+            undated=Count("pk", filter=Q(status="done", due_date__isnull=True)),
+        ),
         'todo_count': todo_count,
         'in_progress_count': in_progress_count,
         'done_count': done_count,

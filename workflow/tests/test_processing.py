@@ -81,4 +81,4 @@ def test_batched_ranking_preserves_scores(candidate, django_assert_num_queries):
     predict.assert_called_once()
     assert scores == expected
     assert [result["current_workload"] for result in scores.values()] == list(range(12))
-    assert best == max(expected.values(), key=lambda row: row["final_score"])["user"]
+    assert best == candidate  # Lowest open workload, even when the model prefers a busier person.

@@ -15,6 +15,7 @@ class Task(models.Model):
         ('High', 'High'),
     ]
 
+    is_demo = models.BooleanField(default=False, editable=False)
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     assigned_to = models.ForeignKey(
@@ -72,3 +73,15 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"Comment by {self.author} on {self.task.title}"
+
+
+class AssignmentObservation(models.Model):
+    """Inputs captured before completion, independent of later priority refreshes."""
+
+    task = models.OneToOneField(Task, on_delete=models.CASCADE, related_name="assignment_observation")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    model_version = models.CharField(max_length=32)
+    days_to_due = models.PositiveIntegerField()
+    workload = models.PositiveIntegerField()
+    initial_priority = models.CharField(max_length=10, choices=Task.PRIORITY_CHOICES)
+    probability = models.FloatField()
