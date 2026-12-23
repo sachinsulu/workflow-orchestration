@@ -61,6 +61,9 @@ class Task(models.Model):
 
     class Meta:
         ordering = ['due_date', 'priority']
+        indexes = [
+            models.Index(fields=["status", "-completed_at", "-id"], name="task_status_completed_idx"),
+        ]
 
 class Comment(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='comments')

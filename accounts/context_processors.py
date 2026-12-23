@@ -1,7 +1,8 @@
 # accounts/context_processors.py
 
 from .models import SignupRequest
-from .permissions import can_manage_tasks
+from .permissions import task_access
+
 
 def pending_requests_count(request):
     if request.user.is_authenticated and request.user.is_superuser:
@@ -11,4 +12,4 @@ def pending_requests_count(request):
 
 
 def task_permissions(request):
-    return {"can_manage_tasks": can_manage_tasks(request.user)}
+    return task_access(request)

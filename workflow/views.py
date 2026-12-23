@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from .models import Task
 from .ml_utils import model_warnings
 from .forms import TaskForm, CommentForm
@@ -11,53 +11,38 @@ from django.core.paginator import Paginator
 from .services import TaskProcessingError, save_and_score
 
 from accounts.models import CustomUser
-from accounts.permissions import can_manage_tasks
+from accounts.decorators import manager_required
 from .permissions import visible_tasks
 
 
 @login_required
-@user_passes_test(can_manage_tasks)
+@manager_required
 def manager_dashboard(request):
-    tasks = Task.objects.select_related('assigned_to').all()
-
-    total_tasks = tasks.count()
-    pending_tasks = tasks.filter(status__in=['todo', 'in_progress']).count()
-    completed_tasks = tasks.filter(status='done').count()
-    total_users = CustomUser.objects.filter(is_superuser=False).count()
-
-    # Status chart data
-    todo_count = tasks.filter(status='todo').count()
-    in_progress_count = tasks.filter(status='in_progress').count()
-    done_count = tasks.filter(status='done').count()
-
-    # Priority chart data
-    high_count = tasks.filter(priority='High').count()
-    medium_count = tasks.filter(priority='Medium').count()
-    low_count = tasks.filter(priority='Low').count()
-
-    context = {
-        'total_tasks': total_tasks,
-        'pending_tasks': pending_tasks,
-        'completed_tasks': completed_tasks,
-        'total_users': total_users,
-        'model_warnings': model_warnings(),
-        'demo_counts': tasks.filter(is_demo=True).aggregate(
-            total=Count("pk"),
-            on_time=Count("pk", filter=Q(status="done", due_date__isnull=False, was_on_time=True)),
-            late=Count("pk", filter=Q(status="done", due_date__isnull=False, was_on_time=False)),
-            undated=Count("pk", filter=Q(status="done", due_date__isnull=True)),
-        ),
-        'todo_count': todo_count,
-        'in_progress_count': in_progress_count,
-        'done_count': done_count,
-        'high_count': high_count,
-        'medium_count': medium_count,
-        'low_count': low_count,
+    demo_done = Q(is_demo=True, status="done")
+    context = Task.objects.aggregate(
+        total_tasks=Count("pk"),
+        todo_count=Count("pk", filter=Q(status="todo")),
+        in_progress_count=Count("pk", filter=Q(status="in_progress")),
+        done_count=Count("pk", filter=Q(status="done")),
+        high_count=Count("pk", filter=Q(priority="High")),
+        medium_count=Count("pk", filter=Q(priority="Medium")),
+        low_count=Count("pk", filter=Q(priority="Low")),
+        demo_total=Count("pk", filter=Q(is_demo=True)),
+        demo_on_time=Count("pk", filter=demo_done & Q(due_date__isnull=False, was_on_time=True)),
+        demo_late=Count("pk", filter=demo_done & Q(due_date__isnull=False, was_on_time=False)),
+        demo_undated=Count("pk", filter=demo_done & Q(due_date__isnull=True)),
+    )
+    context["pending_tasks"] = context["todo_count"] + context["in_progress_count"]
+    context["completed_tasks"] = context["done_count"]
+    context["total_users"] = CustomUser.objects.filter(is_superuser=False).count()
+    context["model_warnings"] = model_warnings()
+    context["demo_counts"] = {
+        key: context.pop(f"demo_{key}") for key in ("total", "on_time", "late", "undated")
     }
     return render(request, 'workflow/manager_dashboard.html', context)
 
 @login_required
-@user_passes_test(can_manage_tasks)
+@manager_required
 def create_task(request):
     if request.method == 'POST':
         form = TaskForm(request.POST)
@@ -91,7 +76,7 @@ def task_list(request):
         output_field=IntegerField()
     )
 
-    tasks = visible_tasks(request.user)
+    tasks = visible_tasks(request).only("title", "status", "priority", "due_date", "assigned_to__username")
 
     # Apply search filter
     query = request.GET.get('q', '')
@@ -130,7 +115,7 @@ def _set_status(task, status):
 
 @login_required
 def update_task_status(request, task_id):
-    task = get_object_or_404(visible_tasks(request.user), pk=task_id)
+    task = get_object_or_404(visible_tasks(request), pk=task_id)
 
     if request.method == 'POST':
         new_status = request.POST.get('status')
@@ -160,21 +145,24 @@ def update_task_status(request, task_id):
 
 @login_required
 def kanban_board(request):
-    tasks = visible_tasks(request.user)
-
-    # Note: SortableJS requires ordering by priority or due_date 
-    # but grouping by status is the core Kanban concept
-    tasks = tasks.order_by('priority', 'due_date')
-
+    tasks = visible_tasks(request).only(
+        "title", "description", "status", "priority", "due_date", "assigned_to__username",
+    )
+    active = {"todo": [], "in_progress": []}
+    for task in tasks.filter(status__in=active.keys()).order_by("priority", "due_date", "pk"):
+        active[task.status].append(task)
+    completed = tasks.filter(status="done").order_by("-completed_at", "-pk")
     context = {
-        'tasks': tasks
+        "todo": active["todo"],
+        "in_progress": active["in_progress"],
+        "done_page": Paginator(completed, 25).get_page(request.GET.get("done_page")),
     }
     return render(request, 'workflow/kanban_board.html', context)
 
 @login_required
 @require_POST
 def update_task_status_htmx(request, pk):
-    task = get_object_or_404(visible_tasks(request.user), pk=pk)
+    task = get_object_or_404(visible_tasks(request), pk=pk)
 
     new_status = request.POST.get("status")
     if new_status not in dict(Task.STATUS_CHOICES):
@@ -189,7 +177,7 @@ def update_task_status_htmx(request, pk):
 
 @login_required
 def task_detail(request, pk):
-    task = get_object_or_404(visible_tasks(request.user), pk=pk)
+    task = get_object_or_404(visible_tasks(request), pk=pk)
     comments = task.comments.select_related('author').all()
     
     if request.method == 'POST':
@@ -214,28 +202,22 @@ def task_detail(request, pk):
 
 @login_required
 def dashboard(request):
-    tasks = visible_tasks(request.user)
+    tasks = visible_tasks(request)
 
-    total_tasks = tasks.count()
-    pending_tasks = tasks.filter(status__in=['todo', 'in_progress']).count()
-    completed_tasks = tasks.filter(status='done').count()
-
-    notifications = [
+    context = tasks.aggregate(
+        total_tasks=Count("pk"),
+        pending_tasks=Count("pk", filter=Q(status__in=["todo", "in_progress"])),
+        completed_tasks=Count("pk", filter=Q(status="done")),
+    )
+    context["notifications"] = [
         "Welcome back!",
-        f"You have {pending_tasks} pending tasks.",
+        f"You have {context['pending_tasks']} pending tasks.",
     ]
-
-    context = {
-        'total_tasks': total_tasks,
-        'pending_tasks': pending_tasks,
-        'completed_tasks': completed_tasks,
-        'notifications': notifications,
-    }
     return render(request, 'workflow/dashboard.html', context)
 
 
 @login_required
-@user_passes_test(can_manage_tasks)
+@manager_required
 @require_POST
 def delete_task(request, pk):
     task = get_object_or_404(Task, pk=pk)
@@ -245,7 +227,7 @@ def delete_task(request, pk):
 
 
 @login_required
-@user_passes_test(can_manage_tasks)
+@manager_required
 def edit_task(request, pk):
     task = get_object_or_404(Task, pk=pk)
     if request.method == 'POST':

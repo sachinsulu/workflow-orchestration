@@ -8,13 +8,13 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.views.decorators.http import require_POST
 from .forms import ApprovalForm, InitialPasswordForm, SignupRequestForm, UserProfileForm
 from .models import SignupRequest, CustomUser
-from .permissions import can_manage_tasks
+from .decorators import manager_required
 from workflow.permissions import visible_tasks
 
 
 @login_required
 def home(request):
-    pending_tasks = visible_tasks(request.user).filter(status__in=['todo', 'in_progress'])
+    pending_tasks = visible_tasks(request).filter(status__in=['todo', 'in_progress'])
     return render(request, 'accounts/home.html', {
         'pending_tasks_count': pending_tasks.count()
     })
@@ -135,9 +135,13 @@ def profile_edit_view(request):
 
 
 @login_required
-@user_passes_test(can_manage_tasks)
+@manager_required
 def user_list(request):
-    users = CustomUser.objects.filter(is_superuser=False).prefetch_related("groups")
+    users = (
+        CustomUser.objects.filter(is_superuser=False)
+        .only("name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
+        .prefetch_related("groups")
+    )
     return render(request, 'accounts/user_list.html', {'users': users})
 
 
