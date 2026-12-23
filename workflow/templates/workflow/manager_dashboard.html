@@ -13,6 +13,14 @@
         <div class="alert alert-warning" role="alert">{{ warning }}</div>
     {% endfor %}
 
+    {% if demo_counts.total %}
+        <div class="alert alert-info">
+            <strong>Includes {{ demo_counts.total }} synthetic demo tasks.</strong>
+            Demo completions &middot; {{ demo_counts.on_time }} on time &middot;
+            {{ demo_counts.late }} late &middot; {{ demo_counts.undated }} without a deadline.
+        </div>
+    {% endif %}
+
     <!-- Summary Cards -->
     <div class="row g-3 mb-5">
         <div class="col-sm-6 col-md-3">

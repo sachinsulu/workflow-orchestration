@@ -38,6 +38,17 @@
                 </div>
                 
                 <div class="card-body px-4 py-4">
+                    {% if task.is_demo %}<span class="badge bg-secondary mb-2">Synthetic demo</span>{% endif %}
+                    <p class="small text-muted">
+                        Created {{ task.created_at|date:"M j, Y H:i" }}
+                        {% if task.completed_at %}
+                            &middot; Completed {{ task.completed_at|date:"M j, Y H:i" }}
+                            {% if task.due_date and task.was_on_time != None %}
+                                {% if task.was_on_time %}<span class="badge bg-success">On time</span>
+                                {% else %}<span class="badge bg-danger">Late</span>{% endif %}
+                            {% endif %}
+                        {% endif %}
+                    </p>
                     <h5 class="text-muted mb-3 fs-6 fw-bold text-uppercase">Description</h5>
                     <div class="bg-light p-3 rounded mb-4 shadow-sm" style="min-height: 100px;">
                         {% if task.description %}

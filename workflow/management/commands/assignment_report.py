@@ -8,9 +8,14 @@ from workflow.models import AssignmentObservation
 class Command(BaseCommand):
     help = "Compare stored assignment forecasts with completed, dated outcomes by model version."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--demo", action="store_true", help="Report synthetic history only.")
+
     def handle(self, **options):
+        if options["demo"]:
+            self.stdout.write("Synthetic demo only. These outcomes do not measure real performance.")
         observations = AssignmentObservation.objects.filter(
-            task__assigned_to__isnull=False, task__due_date__isnull=False,
+            task__is_demo=options["demo"], task__assigned_to__isnull=False, task__due_date__isnull=False,
         )
         completed = observations.filter(
             task__status="done", task__completed_at__gte=F("recorded_at"),

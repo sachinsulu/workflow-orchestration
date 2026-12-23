@@ -91,6 +91,19 @@ To refresh all open tasks as dates or other workloads change, run this command f
 | Dated tasks always get Medium priority | Check the manager dashboard and application logs. A missing priority model triggers this fallback. |
 | Assignment predictions unavailable | Review the versioned bundle and restart after correcting it. The dashboard shows the serving process's latest model health. |
 
+## Synthetic history for local QA
+
+Use an empty development SQLite database after migrating. The following command creates 420 fictional tasks across 26 weeks, eight users, review comments and simulated outcomes. It runs once and leaves existing work intact. Only an existing superuser is permitted before seeding.
+
+```powershell
+.\venv\Scripts\python.exe manage.py seed_demo_history
+.\venv\Scripts\python.exe manage.py assignment_report --demo
+```
+
+The seed creates no usable passwords. Set one with `.\venv\Scripts\python.exe manage.py changepassword demo.manager` to inspect [the manager dashboard](http://127.0.0.1:8000/manager-dashboard/). First login requires choosing a different password. The dashboard includes demo tasks and labels their completion counts. Detail pages show creation and completion timestamps in Kathmandu time.
+
+The default assignment report excludes demo tasks. The demo users are active and eligible for new tasks, so keep this database for local demonstrations. The generated workload, deadlines, delays and completion times are synthetic. Never present them as evidence of team performance.
+
 ## Measuring assignment quality
 
 Run `.\venv\Scripts\python.exe manage.py assignment_report` to compare stored forecasts with eligible completed tasks. Open, automatically assigned tasks with deadlines capture the original forecast, workload, days to deadline, initial priority and model version. The rolling workload on the task can change without rewriting the observation. Reassignment or a deadline change discards the observation. Reopened tasks stay out of the comparison until completed again. Existing tasks receive no invented history.

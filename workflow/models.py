@@ -15,6 +15,7 @@ class Task(models.Model):
         ('High', 'High'),
     ]
 
+    is_demo = models.BooleanField(default=False, editable=False)
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     assigned_to = models.ForeignKey(
