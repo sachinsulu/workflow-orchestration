@@ -31,7 +31,7 @@ These instructions apply to the entire repository. See [README.md](README.md) fo
 
 ## Verification
 
-Run from the root in PowerShell after setup. Keep local HTTP tests in development mode. For browser or scoring changes, run the applicable Chrome checks in `qa/browser/` (phases 3, 5, 6, 8 and 9) with the existing root interpreter. These use temporary databases. The hosted CI checkout is disposable and has its own single root venv.
+Run from the root in PowerShell after setup. Keep local HTTP tests in development mode. For browser or scoring changes, run the applicable Chrome checks in `qa/browser/` (phases 3, 5, 6, 8, 9 and 10) with the existing root interpreter. These use temporary databases. The hosted CI checkout is disposable and has its own single root venv.
 
 For release changes, verify manage.py check_release with isolated production settings and a generated test key. Confirm static collection and fresh migrations on disposable paths. Keep production secrets and developer data out of CI. Report the hosted run separately from local checks.
 

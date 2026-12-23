@@ -1,4 +1,4 @@
-"""Run with installed Chrome, Python Playwright and access to the app's CDN assets."""
+"""Run with installed Chrome, Python Playwright and local static assets."""
 import os
 import secrets
 import sqlite3

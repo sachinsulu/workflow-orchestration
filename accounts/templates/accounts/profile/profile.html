@@ -57,14 +57,14 @@
       </tr>
     </table>
 
-    <div class="d-flex justify-content-between mt-4">
+    <div class="d-flex justify-content-between flex-wrap gap-2 mt-4">
       {% if not user.is_superuser %}
         <a href="{% url 'profile_edit' %}" class="btn btn-primary px-4">
-          ✏️ Edit Profile
+          Edit Profile
         </a>
       {% endif %}
       <a href="{% url 'change_password' %}" class="btn btn-outline-primary px-4">
-        🔒 Change Password
+        Change Password
       </a>
     </div>
 

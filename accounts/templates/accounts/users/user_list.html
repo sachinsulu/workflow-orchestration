@@ -2,11 +2,10 @@
 {% block title %}User List{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm p-4">
-  <h2 class="mb-4">👥 All Users</h2>
-
-  <div class="table-responsive">
-    <table class="table table-hover align-middle">
+<h1 class="mb-4">People ({{ users.paginator.count }})</h1>
+<section class="panel">
+<div class="table-responsive">
+    <table class="table data-table table-hover align-middle">
       <thead class="table-light">
         <tr>
           <th scope="col">#</th>
@@ -22,14 +21,14 @@
       <tbody>
         {% for user in users %}
           <tr>
-            <td>{{ forloop.counter }}</td>
-            <td>{{ user.display_name }}</td>
-            <td>@{{ user.username }}</td>
-            <td>{{ user.employee_id }}</td>
-            <td>{{ user.department|default:"—" }}</td>
-            <td>{{ user.phone_number|default:"—" }}</td>
-            <td>{{ user.email|default:"—" }}</td>
-            <td>
+            <td data-label="#">{{ users.start_index|add:forloop.counter0 }}</td>
+            <td data-label="Name">{{ user.display_name }}</td>
+            <td data-label="Username">@{{ user.username }}</td>
+            <td data-label="Employee ID">{{ user.employee_id }}</td>
+            <td data-label="Department">{{ user.department|default:"—" }}</td>
+            <td data-label="Phone">{{ user.phone_number|default:"—" }}</td>
+            <td data-label="Email">{{ user.email|default:"—" }}</td>
+            <td data-label="Role">
               {% if user.is_superuser %}
                 <span class="badge bg-danger">Superuser</span>
               {% else %}
@@ -51,5 +50,6 @@
       </tbody>
     </table>
   </div>
-</div>
+{% include "components/pagination.html" with page_obj=users %}
+</section>
 {% endblock %}

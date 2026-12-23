@@ -1,93 +1,30 @@
 {% extends 'layouts/base.html' %}
 {% load static %}
-
-{% block title %}Kanban Board{% endblock %}
-
+{% block title %}Board{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/kanban.css' %}">{% endblock %}
-
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="row mb-4 align-items-center">
-        <div class="col">
-            <h2 class="mb-0 fw-bold">🚀 Kanban Board</h2>
-            <p class="text-muted mb-0">Drag a card or open its title and choose Update Status.</p>
-        </div>
-        {% if can_manage_tasks %}
-        <div class="col-auto">
-             <a href="{% url 'create_task' %}" class="btn btn-primary shadow-sm"><i class="bi bi-plus-lg me-1"></i> New Task</a>
-        </div>
-        {% endif %}
-    </div>
-
-    <div id="move-message" role="status" class="sticky-top bg-white"></div>
-    <div class="row g-4 kanban-container overflow-auto flex-lg-nowrap pb-4" data-csrf-token="{{ csrf_token }}">
-        <!-- To Do Column -->
-        <div class="col-12 col-lg-4">
-            <div class="card bg-light border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-bottom-0 py-3">
-                    <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-secondary">
-                        <span class="d-flex align-items-center"><i class="bi bi-circle text-secondary me-2"></i> To Do</span>
-                        <span class="badge bg-secondary rounded-pill" id="todo-count">{{ todo|length }}</span>
-                    </h5>
-                </div>
-                <div class="card-body p-2 bucket" id="todo" data-status="todo">
-                    {% for task in todo %}
-                        {% include 'workflow/partials/kanban_task_card_partial.html' %}
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-
-        <!-- In Progress Column -->
-        <div class="col-12 col-lg-4">
-            <div class="card bg-light border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-bottom-0 py-3">
-                    <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-primary">
-                        <span class="d-flex align-items-center"><i class="bi bi-play-circle-fill text-primary me-2"></i> In Progress</span>
-                        <span class="badge bg-primary rounded-pill" id="inprogress-count">{{ in_progress|length }}</span>
-                    </h5>
-                </div>
-                <div class="card-body p-2 bucket" id="in_progress" data-status="in_progress">
-                    {% for task in in_progress %}
-                        {% include 'workflow/partials/kanban_task_card_partial.html' %}
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-
-        <!-- Done Column -->
-        <div class="col-12 col-lg-4">
-            <div class="card bg-light border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-bottom-0 py-3">
-                    <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-success">
-                        <span class="d-flex align-items-center"><i class="bi bi-check-circle-fill text-success me-2"></i> Done</span>
-                        <span class="badge bg-success rounded-pill" id="done-count">{{ done_page.paginator.count }}</span>
-                    </h5>
-                </div>
-                {% if done_page.has_other_pages %}
-                <nav aria-label="Completed tasks" class="px-3 py-2 d-flex justify-content-between align-items-center">
-                    {% if done_page.has_previous %}
-                        <a href="?done_page={{ done_page.previous_page_number }}">Newer</a>
-                    {% endif %}
-                    <span class="small text-muted">{{ done_page.start_index }} &ndash; {{ done_page.end_index }} of {{ done_page.paginator.count }}</span>
-                    {% if done_page.has_next %}
-                        <a href="?done_page={{ done_page.next_page_number }}">Older</a>
-                    {% endif %}
-                </nav>
-                {% endif %}
-                <div class="card-body p-2 bucket" id="done" data-status="done">
-                    {% for task in done_page %}
-                        {% include 'workflow/partials/kanban_task_card_partial.html' %}
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-    </div>
+{% include 'components/page_title.html' with heading="Task board" subtitle="Drag a card or open its title and choose Update Status." %}
+<div id="move-message" role="status" aria-live="polite"></div>
+<nav class="lane-links" aria-label="Jump to column">
+  {% for column in columns %}<a href="#lane-{{ column.status }}">{{ column.title }} ({{ column.page.paginator.count }})</a>{% endfor %}
+</nav>
+<div class="kanban-container" data-csrf-token="{{ csrf_token }}">
+  {% for column in columns %}
+    {% with page=column.page %}
+    <section id="lane-{{ column.status }}" class="lane {{ column.status }}">
+      <h2>{{ column.title }} <span id="{{ column.status|cut:'_' }}-count">{{ page.paginator.count }}</span></h2>
+      {% if page.has_other_pages %}
+        <nav aria-label="{{ column.title }} pages">
+          {% if page.has_previous %}<a href="{{ column.prev }}">{% if column.status == 'done' %}Newer{% else %}Previous{% endif %}</a>{% endif %}
+          <span>{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+          {% if page.has_next %}<a href="{{ column.next }}">{% if column.status == 'done' %}Older{% else %}Next{% endif %}</a>{% endif %}
+        </nav>
+      {% endif %}
+      <div class="bucket" id="{{ column.status }}" data-status="{{ column.status }}">{% for task in page %}{% include 'workflow/partials/kanban_task_card_partial.html' %}{% endfor %}</div>
+    </section>
+    {% endwith %}
+  {% endfor %}
 </div>
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-
-
-
+<script src="{% static 'vendor/sortablejs-1.15.6/Sortable.min.js' %}"></script>
 <script src="{% static 'js/pages/kanban-board.js' %}"></script>
 {% endblock %}

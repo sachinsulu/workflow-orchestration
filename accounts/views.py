@@ -1,5 +1,7 @@
 from functools import wraps
 
+from django.db.models import F
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -20,7 +22,8 @@ from workflow.permissions import visible_tasks
 def home(request):
     pending_tasks = visible_tasks(request).filter(status__in=['todo', 'in_progress'])
     return render(request, 'accounts/home.html', {
-        'pending_tasks_count': pending_tasks.count()
+        "pending_tasks_count": pending_tasks.count(),
+        "upcoming": pending_tasks.order_by(F("due_date").asc(nulls_last=True), "pk")[:5],
     })
 
 def signup_request_view(request):
@@ -59,7 +62,8 @@ def superuser_required(view):
 @login_required
 @superuser_required
 def pending_requests_view(request):
-    signup_requests = SignupRequest.objects.all().order_by('created_at')
+    signup_requests = SignupRequest.objects.all().order_by('created_at', 'pk')
+    signup_requests = Paginator(signup_requests, 25).get_page(request.GET.get('page'))
     return render(request, 'accounts/users/pending_requests.html', {'requests': signup_requests})
 
 
@@ -165,6 +169,7 @@ def user_list(request):
         .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
         .prefetch_related("groups")
     )
+    users = Paginator(users.order_by("username", "pk"), 25).get_page(request.GET.get("page"))
     return render(request, 'accounts/users/user_list.html', {'users': users})
 
 

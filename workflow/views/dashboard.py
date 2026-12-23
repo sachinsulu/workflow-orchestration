@@ -42,10 +42,8 @@ def dashboard(request):
     context = tasks.aggregate(
         total_tasks=Count("pk"),
         pending_tasks=Count("pk", filter=Q(status__in=["todo", "in_progress"])),
+        todo_count=Count("pk", filter=Q(status="todo")),
+        in_progress_count=Count("pk", filter=Q(status="in_progress")),
         completed_tasks=Count("pk", filter=Q(status="done")),
     )
-    context["notifications"] = [
-        "Welcome back!",
-        f"You have {context['pending_tasks']} pending tasks.",
-    ]
     return render(request, 'workflow/dashboard/dashboard.html', context)

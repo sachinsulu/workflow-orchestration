@@ -5,10 +5,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} | Workflow</title>
+  <link rel="icon" href="{% static 'images/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/base/layout.css' %}">
   <link rel="stylesheet" href="{% static 'css/pages/auth.css' %}">
 </head>
 <body>
+  <aside class="welcome">
+    <strong>One team.<br><span>One clear view.</span></strong>
+    <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
+  </aside>
   <main>
+    <div class="brand"><img src="{% static 'images/favicon.svg' %}" alt="" width="36" height="36">Workflow</div>
     <h1>{% block heading %}{% endblock %}</h1>
     {% for message in messages %}
       <p class="{{ message.tags }}" role="status">{{ message }}</p>

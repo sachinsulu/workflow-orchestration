@@ -1,33 +1,8 @@
-.task-description {
-    min-height: 100px;
-}
-
-.task-assignee {
-    width: 32px;
-    height: 32px;
-    font-weight: bold;
-}
-
-.comment-thread {
-    max-height: 600px;
-    background-color: #f8f9fa;
-}
-
-.comment-card {
-    border-radius: 12px;
-}
-
-.comment-avatar {
-    width: 24px;
-    height: 24px;
-    font-size: 0.8rem;
-}
-
-.comment-text {
-    font-size: 0.95rem;
-}
-
-.comment-placeholder {
-    font-size: 3rem;
-    color: #dee2e6;
-}
+.task-columns { display:grid; gap:20px; grid-template-columns:minmax(0,1.4fr) minmax(310px,1fr); align-items:start }
+.task-columns h2 { font-size:18px; margin-bottom:20px }
+.task-columns .badge+h2 { margin-top:26px }
+.task-columns dl { display:grid; grid-template-columns:35% 1fr; gap:12px; padding:24px 0; border-top:1px solid var(--line) }
+.task-columns dt,.task-columns small { color:var(--muted); font-weight:500 }
+.task-columns article { border-top:1px solid var(--line); padding-top:18px; margin-top:20px }
+.task-columns article p { margin:9px 0 0 }
+@media(max-width:850px) { .task-columns { grid-template-columns:minmax(0,1fr) } }

@@ -1,5 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
@@ -14,15 +15,25 @@ def kanban_board(request):
     tasks = visible_tasks(request).only(
         "revision", "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
-    active = {"todo": [], "in_progress": []}
-    for task in tasks.filter(status__in=active.keys()).order_by(PRIORITY_ORDER, "due_date", "pk"):
-        active[task.status].append(task)
-    completed = tasks.filter(status="done").order_by("-completed_at", "-pk")
-    context = {
-        "todo": active["todo"],
-        "in_progress": active["in_progress"],
-        "done_page": Paginator(completed, 25).get_page(request.GET.get("done_page")),
-    }
+    # One grouped count keeps page totals accurate without three count queries.
+    totals = dict(tasks.values_list("status").annotate(total=Count("pk")))
+    columns = []
+    for status, title in Task.STATUS_CHOICES:
+        key = f"{status}_page"
+        order = ("-completed_at", "-pk") if status == "done" else (PRIORITY_ORDER, "due_date", "pk")
+        paginator = Paginator(tasks.filter(status=status).order_by(*order), 25)
+        paginator.count = totals.get(status, 0)
+        page = paginator.get_page(request.GET.get(key))
+        links = {}
+        for direction, number in (("prev", page.number - 1), ("next", page.number + 1)):
+            params = request.GET.copy()
+            params[key] = number
+            links[direction] = "?" + params.urlencode()
+        columns.append({"status": status, "title": title, "page": page, **links})
+    context = {"columns": columns}
+    for column in columns:
+        key = "done_page" if column["status"] == "done" else column["status"]
+        context[key] = column["page"]
     return render(request, 'workflow/kanban/kanban_board.html', context)
 
 
