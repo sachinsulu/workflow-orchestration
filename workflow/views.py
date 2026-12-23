@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from .models import Task
+from .ml_utils import model_warnings
 from .forms import TaskForm, CommentForm
 from django.contrib import messages
 from django.views.decorators.http import require_POST
@@ -39,6 +40,7 @@ def manager_dashboard(request):
         'pending_tasks': pending_tasks,
         'completed_tasks': completed_tasks,
         'total_users': total_users,
+        'model_warnings': model_warnings(),
         'todo_count': todo_count,
         'in_progress_count': in_progress_count,
         'done_count': done_count,

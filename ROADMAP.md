@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phases 1 through 3 complete.** Next up is Phase 4, item 15. Keep the developer database intact.
+**Phase 4 implementation complete.** Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -48,12 +48,17 @@ All 43 tests passed. Headless Chrome verified failure, retry and completion agai
 
 ## Phase 4 — Assignment quality and model reliability
 
-- [ ] (15) Consolidate training around the runtime feature set. Prevent training on import, version model and encoder files together and validate predictions before replacement.
-- [ ] (16) Compare the model against least-open-work assignment with rotating ties. Repeat the two-user, ten-task scenario and record the distribution.
-- [ ] (17) Collect reliable completion outcomes, define missing-date handling and evaluate the workload penalty on held-out data. Document any evidence gaps.
-- [ ] (18) Test model loading, prediction failures and fallback behavior separately. Expose degraded operation and avoid logging individual candidate scores.
+- [x] (15) Consolidate training around the runtime feature set. Prevent training on import, version model and encoder files together and validate predictions before replacement.
+- [x] (16) Compare the model against least-open-work assignment with rotating ties. Repeat the two-user, ten-task scenario and record the distribution.
+- [x] (17) Record assignment-time forecasts, exclude undated tasks and evaluate the workload penalty on independent synthetic data.
+- [ ] (17) Evaluate real completion outcomes when enough dated work has finished. Report sample size and limitations separately from synthetic results.
+- [x] (18) Test model loading, prediction failures and fallback behavior separately. Expose degraded operation and avoid logging individual candidate scores.
 
 **Exit check** — Document the chosen assignment policy, measured trade-offs and fallback. Keep synthetic results separate from real-world performance claims.
+
+**Verification**
+
+All 53 tests passed. In the two-user scenario the previous model assigned six consecutive tasks to one person. The new policy alternated ten tasks evenly. The [Phase 4 report](qa/phase-4/test_report.md) records synthetic errors, performance and the absence of local completion history.
 
 ## Phase 5 — Performance
 

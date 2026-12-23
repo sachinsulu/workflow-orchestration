@@ -1,6 +1,6 @@
 # Workflow Orchestration
 
-A Django application for teams to manage employee signup requests, assign work and track tasks on a list or Kanban board. Managers create tasks with an optional due date. Django scores eligible users, assigns the task and calculates priority before confirming the save.
+A Django application for teams to manage employee signup requests, assign work and track tasks on a list or Kanban board. Managers create tasks with an optional due date. Django balances open work, assigns the task and calculates priority before confirming the save.
 
 ## Local setup
 
@@ -72,7 +72,9 @@ Moving a task to Done records one completion time. The entire due date counts as
 
 ## How assignment works
 
-[Views](workflow/views.py) and Django admin use [save_and_score](workflow/services.py) to save the task and score it in one database transaction. Automatic assignment gathers candidate workloads in one query and predicts scores in one batch. The selected person's workload informs the final priority. If scoring raises an error, the transaction rolls back and the user can retry.
+[Views](workflow/views.py) and Django admin use [save_and_score](workflow/services.py) to save the task and score it in one database transaction. Automatic assignment chooses the eligible user with the fewest open tasks. Ties go first to users without tasks, then to the person whose newest assigned task has the lowest ID. A final tie uses user ID. This rotates ties for sequential new tasks, even when earlier tasks close immediately. Counts ignore effort, skill and availability outside the app.
+
+The assignment model estimates on-time completion for comparison only. Its inputs cannot distinguish people with equal workloads. The priority model still sets priority for dated tasks. An undated task receives Medium and contributes no forecast or completion evidence. A priority prediction exception rolls back the write. An optional assignment prediction failure leaves workload balancing available.
 
 Open work includes `todo` and `in_progress`. Edits and status changes recalculate the changed task immediately. Workload is a snapshot of the assignee's other open tasks. Unassigned tasks have zero workload.
 
@@ -86,9 +88,27 @@ To refresh all open tasks as dates or other workloads change, run this command f
 | --- | --- |
 | Task changes were not saved | Check the application logs for scoring errors. Retry after correcting the cause. |
 | A new task stays unassigned | Confirm at least one eligible account exists. A superuser alone is insufficient. |
-| Tasks always get Medium priority or the first eligible user | Check model loading in the application logs. These are the fallbacks when the corresponding models fail to load. |
+| Dated tasks always get Medium priority | Check the manager dashboard and application logs. A missing priority model triggers this fallback. |
+| Assignment predictions unavailable | Review the versioned bundle and restart after correcting it. The dashboard shows the serving process's latest model health. |
 
-The tracked models are ready for local use. **Skip training during setup.** `generate_assignment_data.py` trains on synthetic data and overwrites the assignment model and priority encoder. `train_assignment_model.py` reads `assignment_data.csv` and overwrites the same files with a model requiring an extra `user_enc` feature that [runtime inference](workflow/ml_utils.py) does not supply.
+## Measuring assignment quality
+
+Run `.\venv\Scripts\python.exe manage.py assignment_report` to compare stored forecasts with eligible completed tasks. Open, automatically assigned tasks with deadlines capture the original forecast, workload, days to deadline, initial priority and model version. The rolling workload on the task can change without rewriting the observation. Reassignment or a deadline change discards the observation. Reopened tasks stay out of the comparison until completed again. Existing tasks receive no invented history.
+
+The report compares squared error before and after the old workload penalty. Lower is better. Completed work alone cannot tell us what would have happened under another policy. See the [Phase 4 report](qa/phase-4/test_report.md) for the separate synthetic experiment.
+
+## Training and model versions
+
+**Skip training during setup.** The active assignment and priority bundles are in `ml_models/assignment/v1` and `ml_models/priority/v1`. [Artifact validation](workflow/artifacts.py) checks the input columns, encoders and sample predictions at startup. Use only trusted joblib files. The repository includes no original priority training pipeline.
+
+To experiment with a new assignment model, use an unused CSV filename and version. These commands generate synthetic data and train an inactive version.
+
+```powershell
+.\venv\Scripts\python.exe generate_assignment_data.py .\venv\assignment-experiment.csv --seed 42
+.\venv\Scripts\python.exe train_assignment_model.py .\venv\assignment-experiment.csv --version v2
+```
+
+The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`. It ignores user identifiers. It validates the staged bundle before publishing its directory and refuses to replace an existing version. Review results on independent data before changing `ASSIGNMENT_VERSION`, commit the reviewed model and encoder together, and restart Django. To roll back, restore the previous version constant and restart.
 
 ## Tests
 

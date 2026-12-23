@@ -1,75 +1,30 @@
-import pandas as pd
+"""Create reproducible synthetic data for experiments only."""
+import argparse
+from pathlib import Path
+
 import numpy as np
-from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.preprocessing import LabelEncoder
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import classification_report, accuracy_score
-import joblib
-import os
+import pandas as pd
 
-np.random.seed(42)
-n = 3000
-
-days_to_due = np.concatenate([
-    np.random.randint(0, 3, 700),
-    np.random.randint(3, 7, 800),
-    np.random.randint(7, 30, 900),
-    np.random.randint(30, 180, 600),
-])
-
-workload = np.random.randint(0, 12, len(days_to_due))
-priorities = np.random.choice(['High', 'Medium', 'Low'], len(days_to_due))
+from workflow.artifacts import PRIORITIES
+from workflow.evaluation import legacy_penalty
 
 
-def compute_success(days, wl, priority):
-    base = 0.85
-    if wl >= 10:
-        base *= 0.4
-    elif wl >= 5:
-        base *= 1 - ((wl - 5) * 0.08)
-    if days <= 2:
-        base *= 0.75
-    if priority == 'High':
-        base *= 0.85
-    return int(np.random.random() < base)
-
-
-records = []
-for d, w, p in zip(days_to_due, workload, priorities):
-    records.append({
-        'days_to_due': int(d),
-        'workload': int(w),
-        'priority': p,
-        'was_on_time': compute_success(d, w, p),
+def synthetic_data(seed, size=3000):
+    rng = np.random.default_rng(seed)
+    band = rng.choice(4, size=size, p=[7/30, 8/30, 9/30, 6/30])
+    days = rng.integers(np.take([0, 3, 7, 30], band), np.take([3, 7, 30, 180], band))
+    load = rng.integers(0, 12, size)
+    priority = rng.choice(PRIORITIES, size)
+    rate = 0.85 * legacy_penalty(load) * np.where(days <= 2, 0.75, 1) * np.where(priority == "High", 0.85, 1)
+    return pd.DataFrame({
+        "days_to_due": days, "workload": load, "priority": priority,
+        "was_on_time": (rng.random(size) < rate).astype(int),
     })
 
-df = pd.DataFrame(records)
-print("Overall completion rate:", df['was_on_time'].mean().round(3))
-print("Completion by priority:\n", df.groupby('priority')['was_on_time'].mean())
 
-le_priority = LabelEncoder()
-df['priority_enc'] = le_priority.fit_transform(df['priority'])
-
-X = df[['days_to_due', 'workload', 'priority_enc']]
-y = df['was_on_time']
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
-
-model = GradientBoostingClassifier(n_estimators=100, random_state=42)
-model.fit(X_train, y_train)
-
-y_pred = model.predict(X_test)
-print("\nAccuracy:", accuracy_score(y_test, y_pred))
-print(classification_report(y_test, y_pred))
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_DIR = os.path.join(BASE_DIR, 'ml_models')
-os.makedirs(MODEL_DIR, exist_ok=True)
-
-joblib.dump(model,       os.path.join(MODEL_DIR, 'assignment_model.joblib'))
-joblib.dump(le_priority, os.path.join(MODEL_DIR, 'assignment_priority_encoder.joblib'))
-
-print(f"\nSaved to {MODEL_DIR}")
-print("No user encoder needed — model works for any user.")
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+    synthetic_data(args.seed).to_csv(args.output, index=False, mode="x")

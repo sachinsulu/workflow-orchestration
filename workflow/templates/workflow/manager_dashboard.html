@@ -9,6 +9,10 @@
         <p class="text-muted">Overview of all tasks and team activity.</p>
     </div>
 
+    {% for warning in model_warnings %}
+        <div class="alert alert-warning" role="alert">{{ warning }}</div>
+    {% endfor %}
+
     <!-- Summary Cards -->
     <div class="row g-3 mb-5">
         <div class="col-sm-6 col-md-3">
