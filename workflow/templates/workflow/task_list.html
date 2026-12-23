@@ -81,6 +81,14 @@
 
 </div>
 <script>
+  document.body.addEventListener('htmx:sendError', event => {
+    const form = event.detail.elt.closest('form');
+    if (!form) return;
+    const warning = document.createElement('div');
+    warning.setAttribute('role', 'alert');
+    warning.textContent = 'Save unconfirmed. Reload to check the current status before retrying.';
+    form.replaceWith(warning);
+  });
   // Never swap a redirected login page into a table row.
   document.body.addEventListener('htmx:beforeSwap', event => {
     const { xhr, target } = event.detail;

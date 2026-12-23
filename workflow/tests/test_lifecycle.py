@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone as tz
+from uuid import uuid4
 from unittest.mock import patch
 
 import pytest
@@ -76,6 +77,7 @@ def test_kathmandu_midnight(second, on_time):
 
 def test_manual_assignment_and_reassignment(client, manager, member):
     data = {"title": "Manual", "status": "done", "assigned_to": member.pk}
+    data["submission_key"] = uuid4()
     assert client.post("/tasks/create/", data).status_code == 302
     task = Task.objects.get()
     assert task.completed_at and task.assigned_to == member
@@ -99,7 +101,7 @@ def test_manual_assignment_and_reassignment(client, manager, member):
 def test_no_candidates_and_manual_recovery(client):
     root = CustomUser.objects.create(username="root", employee_id="R", is_superuser=True, is_first_login=False)
     client.force_login(root)
-    client.post("/tasks/create/", {"title": "Pending", "status": "todo"})
+    client.post("/tasks/create/", {"submission_key": uuid4(), "title": "Pending", "status": "todo"})
     task = Task.objects.get()
     assert task.assigned_to is None and not task.auto_assign_pending
     assert assign_task_and_set_priority(task) is False
@@ -205,7 +207,7 @@ def test_model_fallbacks(member):
 def test_admin_create_and_reassign(client, manager, member):
     manager.is_superuser = manager.is_staff = True
     manager.save()
-    data = {"title": "Admin task", "assigned_to": member.pk, "status": "done"}
+    data = {"submission_key": uuid4(), "title": "Admin task", "assigned_to": member.pk, "status": "done"}
     assert client.post(reverse("admin:workflow_task_add"), data).status_code == 302
     task = Task.objects.get()
     assert task.assigned_to == member and task.completed_at

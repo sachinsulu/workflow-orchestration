@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django import forms
 from .models import Task, Comment
 from django.utils import timezone
@@ -5,6 +7,17 @@ from accounts.permissions import assignment_candidates
 
 
 class TaskForm(forms.ModelForm):
+    submission_key = forms.UUIDField(
+        initial=uuid4, widget=forms.HiddenInput,
+        error_messages={"required": "Reopen Create Task in a new tab to get a fresh form."},
+    )
+
+    def clean_submission_key(self):
+        key = self.cleaned_data["submission_key"]
+        if self.instance._state.adding:
+            self.instance.submission_id = key
+        return key
+
     class Meta:
         model = Task
         fields = ['title', 'description', 'due_date', 'status', 'assigned_to']
@@ -18,6 +31,7 @@ class TaskForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['submission_key'].required = self.instance._state.adding
         today = timezone.localdate()
         original = self.instance.due_date
         self.fields["due_date"].widget.attrs["min"] = min(today, original or today).isoformat()
@@ -30,7 +44,7 @@ class TaskForm(forms.ModelForm):
             field.queryset = (field.queryset | existing).order_by("username")
 
     def edit_fields(self):
-        fields = set(self.changed_data)
+        fields = set(self.changed_data) - {"submission_key"}
         if self.add_prefix("assigned_to") not in self.data:
             fields.discard("assigned_to")
         return fields

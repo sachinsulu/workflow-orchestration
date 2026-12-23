@@ -2,7 +2,7 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="container my-5">
+<div class="container px-0 px-sm-3 my-3 my-sm-5">
   <div class="mb-4">
     <h2 class="fw-bold">📊 Dashboard</h2>
     <p class="text-muted">Welcome, {{ request.user.display_name }}</p>
@@ -34,7 +34,7 @@
       <div class="card border-0 shadow-sm text-center">
         <div class="card-body">
           <h6 class="text-muted mb-2">Total Tasks</h6>
-          <h3 class="fw-bold text-primary">{{ total_tasks }}</h3>
+          <h3 class="fw-bold text-break text-primary">{{ total_tasks }}</h3>
         </div>
       </div>
     </div>
@@ -42,7 +42,7 @@
       <div class="card border-0 shadow-sm text-center">
         <div class="card-body">
           <h6 class="text-muted mb-2">Pending Tasks</h6>
-          <h3 class="fw-bold text-warning">{{ pending_tasks }}</h3>
+          <h3 class="fw-bold text-break text-warning">{{ pending_tasks }}</h3>
         </div>
       </div>
     </div>
@@ -50,7 +50,7 @@
       <div class="card border-0 shadow-sm text-center">
         <div class="card-body">
           <h6 class="text-muted mb-2">Completed Tasks</h6>
-          <h3 class="fw-bold text-success">{{ completed_tasks }}</h3>
+          <h3 class="fw-bold text-break text-success">{{ completed_tasks }}</h3>
         </div>
       </div>
     </div>

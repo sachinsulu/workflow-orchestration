@@ -1,6 +1,7 @@
 import logging
+import sqlite3
 
-from django.db import transaction
+from django.db import DatabaseError, IntegrityError, OperationalError, connection, transaction
 from django.db.models import Count, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -16,11 +17,43 @@ OPEN_STATUSES = ("todo", "in_progress")
 
 
 class TaskProcessingError(Exception):
-    """The task write was rolled back because scoring failed."""
+    """The task write was rolled back."""
+
+
+class AlreadySubmitted(Exception):
+    """The unique creation key was committed by a previous request."""
+
+
+def raise_if_locked(error, operation):
+    if connection.vendor != "sqlite":
+        return
+    code = getattr(error.__cause__, "sqlite_errorcode", None)
+    if code is not None:
+        locked = code & 0xff in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+    else:
+        locked = str(error).lower() in {"database is locked", "database table is locked"}
+    if locked:
+        logger.warning("SQLite lock during task %s, transaction rolled back", operation)
+        raise TaskProcessingError("Database busy. Task changes were not saved. Please retry.") from error
+
+
+def save_and_score(task: Task, *, fields=None):
+    creating = task._state.adding
+    operation = "create" if creating else "status update" if fields == {"status"} else "edit"
+    # Handle failures outside atomic so rollback (including failed commits) runs first.
+    try:
+        _save_and_score(task, fields=fields)
+    except OperationalError as error:
+        raise_if_locked(error, operation)
+        raise
+    except IntegrityError as error:
+        if creating and task.submission_id and Task.objects.filter(submission_id=task.submission_id).exists():
+            raise AlreadySubmitted("This form was already submitted. Check the saved task before making changes.") from error
+        raise
 
 
 @transaction.atomic
-def save_and_score(task: Task, *, fields=None):
+def _save_and_score(task: Task, *, fields=None):
     """Persist a new task or a limited edit, including its final score."""
     creating = task._state.adding
     if not creating and not fields:
@@ -34,6 +67,8 @@ def save_and_score(task: Task, *, fields=None):
             assign_task_and_set_priority(task)
         else:
             recalculate_task_priority(task)
+    except DatabaseError:
+        raise
     except Exception as exc:
         logger.exception("Scoring failed for task %s", task.pk)
         raise TaskProcessingError("Task changes were not saved. Please retry.") from exc

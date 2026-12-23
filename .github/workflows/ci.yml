@@ -55,3 +55,4 @@ jobs:
           venv/bin/python qa/phase-3/browser_check.py
           venv/bin/python qa/phase-5/browser_check.py
           venv/bin/python qa/phase-6/browser_check.py
+          venv/bin/python qa/phase-8/browser_check.py

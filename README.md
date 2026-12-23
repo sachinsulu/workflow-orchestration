@@ -133,7 +133,7 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and three Chrome flows. Local browser checks require installed Google Chrome and CDN access. Run the scripts listed in the [release notes](qa/phase-7/test_report.md) with the development settings. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and four Chrome scripts. Local browser checks require installed Google Chrome and CDN access. Run the scripts listed in the [release notes](qa/phase-7/test_report.md) with the development settings. Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 
@@ -146,6 +146,14 @@ From a trusted release checkout with production variables set, run the following
     .\venv\Scripts\python.exe manage.py collectstatic --noinput
 
 Review the plan before applying it. Serve staticfiles/ at /static/. Restart the application and verify login, task creation and completion over HTTPS. The release check requires both trusted model bundles and treats deployment warnings as failures except the two printed advisories about HSTS for subdomains and preload. Those are separate domain-owner decisions.
+
+### Retrying a task save
+
+Run migrations before using the updated forms and reopen any creation forms left open across the upgrade. Migration 0006 adds a nullable unique submission ID. Each new task form, including Django admin, supplies a fresh hidden submission_key. Custom clients posting task creation must include a UUID and retain it for retries. Edit and status requests do not need the key.
+
+- If the page says **Database busy**, the transaction rolled back. Wait briefly and retry the same form. Inline status changes restore the saved value. Kanban enables dragging again after a confirmed rollback.
+- If the response was lost, check the task list first. Resubmitting the original creation form with the same key cannot create another copy while the task exists. A replay does not apply changed fields. Use Edit for corrections.
+- For a separate task, open a fresh creation form. Titles can repeat. Repeated lock warnings in the logs indicate write contention. See the [Phase 8 measurements](qa/phase-8/test_report.md).
 
 ### Recovering a failed assignment
 

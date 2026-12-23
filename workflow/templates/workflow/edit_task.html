@@ -3,6 +3,7 @@
 {% block title %}Edit Task{% endblock %}
 
 {% block content %}
+{% include "workflow/save_feedback.html" %}
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
         <div class="card shadow-sm border-0 rounded-4">
@@ -10,11 +11,12 @@
 
                 <h3 class="fw-bold mb-4">✏️ Edit Task</h3>
 
-                <form method="post">
+                <form data-task-save method="post">
                     {% csrf_token %}
                     {{ form.non_field_errors }}
 
-                    {% for field in form %}
+                    {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+                    {% for field in form.visible_fields %}
                     <div class="mb-3">
                         <label for="{{ field.id_for_label }}" class="form-label fw-semibold text-secondary">
                             {{ field.label }}
@@ -36,7 +38,7 @@
                     {% endfor %}
 
                     <!-- Action Buttons -->
-                    <div class="d-flex justify-content-end gap-2 mt-4">
+                    <div class="d-flex justify-content-end flex-wrap gap-2 mt-4">
                         <a href="{% url 'task_list' %}"
                             class="btn btn-outline-secondary px-4 py-2 fw-semibold rounded-3">Cancel</a>
                         <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-3">

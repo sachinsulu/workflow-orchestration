@@ -2,6 +2,7 @@
 import os
 import sys
 import tempfile
+from uuid import uuid4
 from datetime import timedelta
 from pathlib import Path
 from statistics import median
@@ -55,7 +56,7 @@ def run():
                 start = perf_counter()
                 if http:
                     response = client.post("/tasks/create/", {
-                        "title": "Benchmark", "status": "todo", "due_date": due.isoformat(),
+                        "submission_key": uuid4(), "title": "Benchmark", "status": "todo", "due_date": due.isoformat(),
                     })
                     assert response.status_code == 302
                 else:

@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 7 implemented.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 8 implemented.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -99,6 +99,25 @@ The manager task list used five queries for both one and 25 rows. Manager analyt
 - [x] Repeat the [Phase 3 benchmark](qa/phase-3/benchmark.py) with the final models and representative workloads. Measure request latency, error rates and database contention with 50 and 100 concurrent users and up to 500 candidates. Revisit background processing only if measurements justify it.
 
 [Concurrency results](qa/architecture/test_report.md) show slow writes and a SQLite lock failure under burst load. Keep synchronous scoring for now. Compare a server database and bounded request concurrency before choosing a queue or cache.
+
+## Phase 8 — Reliability and user experience
+
+The [200-user load test](qa/architecture/test_report.md) produced one HTTP 500 when SQLite locked during task creation. Keep SQLite and synchronous scoring for this phase. PostgreSQL, Redis and Celery remain deferred.
+
+### High priority
+
+- [x] Handle SQLite lock failures during task creation, editing and status changes. Confirm rollback before reporting a failed save. Log the operation and keep unrelated database errors distinguishable.
+- [x] Prevent duplicate tasks when a user submits twice or retries after losing a response. Verify that two intentional submissions with the same title still work.
+- [x] Preserve form input after a failed save. Tell users when they can retry safely and when to reload to confirm the result. Verify recovery in regular forms, inline status updates, Kanban and Django admin.
+
+### Medium priority
+
+- [x] Show a saving indicator during slow operations, block repeated submissions while a save is pending and restore controls after a confirmed failure.
+- [x] Check manager and member dashboards at phone widths. Fix clipped counts, overlapping controls and navigation problems found during testing.
+
+**Exit check** — Reproduce a lock on a disposable database and confirm a clear recovery message, no partial writes and exactly one saved task after retry. Test a lost response in the browser. Repeat the 50-, 100- and 200-user bursts and report lock failures, HTTP errors and latency separately.
+
+[Phase 8 verification and remaining latency](qa/phase-8/test_report.md)
 
 ## Verification for every phase
 

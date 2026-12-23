@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Case, When, IntegerField, Q, Count
 from django.core.paginator import Paginator
 
-from .services import TaskProcessingError, save_and_score
+from .services import AlreadySubmitted, TaskProcessingError, save_and_score
 
 from accounts.models import CustomUser
 from accounts.decorators import manager_required
@@ -60,6 +60,9 @@ def create_task(request):
             task = form.save(commit=False)
             try:
                 save_and_score(task)
+            except AlreadySubmitted as error:
+                messages.info(request, str(error))
+                return redirect("task_list")
             except TaskProcessingError as error:
                 form.add_error(None, str(error))
                 return render(request, "workflow/create_task.html", {"form": form}, status=503)
@@ -136,7 +139,7 @@ def update_task_status(request, task_id):
             if request.headers.get("HX-Request"):
                 return render(request, "workflow/task_row_partial.html", {"task": task, "error": str(error)})
             messages.error(request, str(error))
-            return render(request, "workflow/update_task.html", {"task": task}, status=503)
+            return render(request, "workflow/update_task.html", {"task": task, "selected": new_status}, status=503)
 
         if request.headers.get('HX-Request'):
             # Return just the updated row for HTMX
@@ -173,9 +176,11 @@ def update_task_status_htmx(request, pk):
         return render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=400)
     try:
         _set_status(task, new_status)
-    except TaskProcessingError:
+    except TaskProcessingError as error:
         task.refresh_from_db()
-        return render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=503)
+        response = render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=503)
+        response["X-Task-Error"] = str(error)
+        return response
 
     return render(request, 'workflow/kanban_task_card_partial.html', {'task': task})
 

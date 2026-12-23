@@ -15,6 +15,7 @@ class Task(models.Model):
         ('High', 'High'),
     ]
 
+    submission_id = models.UUIDField(null=True, unique=True, editable=False)
     is_demo = models.BooleanField(default=False, editable=False)
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
