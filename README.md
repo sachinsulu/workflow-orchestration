@@ -64,9 +64,21 @@ Only the Django server and its configured database are needed for this workflow.
 | Legacy Admin only | Assigned tasks | No | No | No |
 | Manager and Admin | All tasks | Yes | No | No |
 
-The table applies within the signed-in account's workspace. Normal and demo accounts see separate task lists, dashboards and directories. A normal superuser sees normal work in the task interface. Use the demo manager to inspect synthetic history. Signed-in users without the required role receive an access denied page.
+The table applies within the signed-in account's workspace. Normal and demo accounts see separate task lists, dashboards and directories. A real superuser can switch workspaces without signing in as a demo employee. Signed-in users without the required role receive an access denied page.
 
 Only active accounts are eligible. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
+
+## Superuser workspace switcher
+
+Use the selector above the page title on Home, People, task pages or dashboards. Real is the default for non-demo superusers.
+
+| Selection | What you can do |
+| --- | --- |
+| [Real](http://127.0.0.1:8000/users/) | Manage real tasks and review signup requests. People excludes superusers, so a new installation can show zero employees. |
+| [Demo](http://127.0.0.1:8000/demo/users/) | View synthetic employees and manage demo work. Task changes persist in the demo dataset. Comments by a real superuser display as **Workspace administrator**. |
+| [All](http://127.0.0.1:8000/workspaces/) | Compare read-only people and task totals. The combined count includes synthetic data. |
+
+The URL selects the workspace for each tab. Switching from People, the board, the list or a dashboard opens the corresponding page. From a task detail or edit page the other workspace opens its task list. Save edits before leaving a form. Profile and password links always open your own account. Signup approvals and Django admin are outside the switcher.
 
 ## Workspace and board
 
@@ -75,6 +87,8 @@ Home and Overview show team tasks for managers and superusers. Members see their
 The board loads 25 cards per column. Each count covers the entire visible column. Page through one column while keeping your place in the others. Open tasks are ordered by priority, then due date. Completed tasks show the latest completions first. On narrow screens, use the column links to jump between lists. Comments, people and requests also show up to 25 entries per page.
 
 Drag a card or open its title and choose **Update Status**. During a drag save, the board keeps the last confirmed position and disables further drags. A successful save reloads the board to reflect scoring and counts. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/reports/phase-6/test_report.md).
+
+Successful board moves and inline changes show the saved status once after reload. Success notifications close after four seconds unless you hover over them, focus them or leave the tab. Use the close button to dismiss other messages. An unconfirmed save means the server may have already applied the change. Reload and check the current status before trying again.
 
 See the [Phase 5 report](qa/reports/phase-5/test_report.md) for the query budgets, performance measurements and browser checks.
 
@@ -120,7 +134,7 @@ Use an empty development SQLite database after migrating. The following command 
 .\venv\Scripts\python.exe manage.py assignment_report --demo
 ```
 
-The seed creates no usable passwords. Set one with `.\venv\Scripts\python.exe manage.py changepassword demo.manager` to inspect [the manager dashboard](http://127.0.0.1:8000/manager-dashboard/). First login requires choosing a different password. The dashboard includes demo tasks and labels their completion counts. Detail pages show creation and completion timestamps in Kathmandu time.
+The seed creates no usable passwords. Real superusers can open [Demo analytics](http://127.0.0.1:8000/demo/manager-dashboard/) directly. To test the demo manager account itself, set a password with `.\venv\Scripts\python.exe manage.py changepassword demo.manager` to inspect [the manager dashboard](http://127.0.0.1:8000/manager-dashboard/). First login requires choosing a different password. The dashboard includes demo tasks and labels their completion counts. Detail pages show creation and completion timestamps in Kathmandu time.
 
 The default assignment report excludes demo tasks and demo assignees. Demo accounts create and receive synthetic work only. The upgrade identifies the original eight seeded accounts by their username and employee ID pairs. Review renamed seed accounts before relying on reports. Keep demonstrations in a separate development database. The generated workload, deadlines, delays and completion times are synthetic. Never present them as evidence of team performance.
 
@@ -145,7 +159,7 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10 test report](qa/reports/phase-10/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.1 test report](qa/reports/phase-10.1/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 

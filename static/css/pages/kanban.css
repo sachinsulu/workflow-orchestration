@@ -16,7 +16,6 @@
 .task-card time { margin-left:auto; white-space:nowrap }
 .task-card .avatar { width:25px; height:25px; font-size:11px }
 .sortable-ghost { opacity:.4 }
-#move-message:not(:empty) { background:#fff3cc; padding:12px; margin-bottom:15px; border-radius:10px }
 .lane-links { display:none }
 @media(max-width:800px) {
   .lane-links { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; gap:6px; padding:13px 0; background:#f6f7fb; font-size:12px; font-weight:620 }

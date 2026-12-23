@@ -52,6 +52,9 @@ def test_failed_change_preserves_original(client, candidate, route):
     with patch("workflow.services.scoring.predict_task_priority", side_effect=RuntimeError("offline")):
         response = client.post(path, data, **headers)
     assert response.status_code == {"row": 200}.get(route, 503)
+    if route in {"row", "kanban"}:
+        assert "X-Task-Saved" not in response and "X-Task-Status" not in response
+        assert "Task changes were not saved" in response["X-Task-Error"]
     if route == "row":
         assert b"Task changes were not saved" in response.content
         assert b'value="todo" selected' in response.content
@@ -64,6 +67,9 @@ def test_failed_change_preserves_original(client, candidate, route):
     assert task.status == "done" and task.completed_at and task.priority == "High"
     if route in {"row", "kanban"}:
         assert b"High" in response.content
+        assert response["X-Task-Saved"] == str(task.pk)
+        assert response["X-Task-Status"] == task.get_status_display() == "Done"
+        assert "X-Task-Error" not in response
 
 
 def test_batched_ranking_preserves_scores(candidate, django_assert_num_queries):
@@ -140,3 +146,14 @@ def test_lock_during_scoring_rolls_back(client, candidate):
     assert not Task.objects.exists()
     assert client.post("/tasks/create/", data).status_code == 302
     assert Task.objects.get().assigned_to == candidate
+
+
+@pytest.mark.parametrize("suffix", ["update/", "status/htmx/"])
+def test_unchanged_status_is_not_a_new_save(client, candidate, suffix):
+    task = Task.objects.create(title="Already open", assigned_to=candidate)
+    response = client.post(f"/tasks/{task.pk}/{suffix}", {"status": "todo"}, HTTP_HX_REQUEST="true")
+    assert "X-Task-Saved" not in response
+    assert response["X-Task-Unchanged"] == str(task.pk)
+    assert response["X-Task-Status"] == "To Do"
+    task.refresh_from_db()
+    assert task.revision == 0

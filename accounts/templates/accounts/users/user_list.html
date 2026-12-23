@@ -4,7 +4,22 @@
 {% block content %}
 <h1 class="mb-4">People ({{ users.paginator.count }})</h1>
 <section class="panel">
-<div class="table-responsive">
+  {% if not users and workspace %}
+    <div class="workspace-empty">
+      {% if workspace.scope == "real" %}
+        <h2>No employees in Real</h2>
+        <p>Superusers are excluded. Demo employees appear in their own workspace.</p>
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+          <a class="btn btn-primary" href="{{ workspace.demo_url }}">View demo people</a>
+          <a class="btn btn-outline-secondary" href="{% url 'pending_requests' %}">Review requests</a>
+        </div>
+      {% else %}
+        <h2>No demo employees</h2>
+        <p>This workspace only lists synthetic accounts.</p>
+      {% endif %}
+    </div>
+  {% else %}
+  <div class="table-responsive">
     <table class="table data-table table-hover align-middle">
       <thead class="table-light">
         <tr>
@@ -51,5 +66,6 @@
     </table>
   </div>
 {% include "components/pagination.html" with page_obj=users %}
+  {% endif %}
 </section>
 {% endblock %}

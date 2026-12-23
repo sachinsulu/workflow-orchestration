@@ -2,6 +2,7 @@
 
 from .models import SignupRequest
 from .permissions import task_access
+from .workspaces import switcher
 
 
 def pending_requests_count(request):
@@ -12,4 +13,4 @@ def pending_requests_count(request):
 
 
 def task_permissions(request):
-    return task_access(request)
+    return {**task_access(request), "workspace": switcher(request)}

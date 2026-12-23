@@ -1,20 +1,21 @@
 {% extends 'layouts/base.html' %}
+{% load workspaces %}
 {% block title %}Home{% endblock %}
 {% block content %}
 <header class="page-title">
   <div><p class="eyebrow">{% now "l, F j" %}</p><h1>Welcome, {{ user.display_name }}</h1></div>
-  {% if can_manage_tasks %}<a class="btn btn-primary" href="{% url 'create_task' %}">{% include 'components/icon.html' with name="plus" %} New Task</a>{% endif %}
+  {% if can_manage_tasks %}<a class="btn btn-primary" href="{% workspace_link 'create_task' %}">{% include 'components/icon.html' with name="plus" %} New Task</a>{% endif %}
 </header>
 <section class="hero">
   <div class="eyebrow">{% if can_manage_tasks %}Team workload{% else %}Assigned to you{% endif %}</div>
   <h2>{{ pending_tasks_count }} open task{{ pending_tasks_count|pluralize }}</h2>
-  <a href="{% url 'kanban_board' %}">Open board {% include 'components/icon.html' with name="arrow-right" %}</a>
+  <a href="{% workspace_link 'kanban_board' %}">Open board {% include 'components/icon.html' with name="arrow-right" %}</a>
   <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
 </section>
 <section class="panel">
-  <div class="panel-title"><h2>Up next</h2><a href="{% url 'task_list' %}">View all tasks →</a></div>
+  <div class="panel-title"><h2>Up next</h2><a href="{% workspace_link 'task_list' %}">View all tasks →</a></div>
   {% for task in upcoming %}
-    <a class="upcoming" href="{% url 'task_detail' task.pk %}">
+    <a class="upcoming" href="{% workspace_link 'task_detail' task.pk %}">
       {% include "components/icon.html" with name="circle-dashed" %}
       <strong>{{ task.title }}</strong><span class="priority {{ task.priority }}">{{ task.priority }}</span>
       <span>{{ task.due_date|date:"M j"|default:"No due date" }}</span>

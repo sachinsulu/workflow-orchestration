@@ -1,4 +1,5 @@
 {% extends 'layouts/base.html' %}
+{% load workspaces %}
 {% block title %}Overview{% endblock %}
 {% block content %}
  {% block heading %}
@@ -13,7 +14,7 @@
 </div>
 <div class="reports">
   <section class="panel">
-    <div class="panel-title"><h2>Task progress</h2><a href="{% url 'kanban_board' %}">View board →</a></div>
+    <div class="panel-title"><h2>Task progress</h2><a href="{% workspace_link 'kanban_board' %}">View board →</a></div>
     {% if total_tasks %}
       <div class="progress-summary">
         <div class="ring">

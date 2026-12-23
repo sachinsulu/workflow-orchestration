@@ -1,3 +1,9 @@
-{% for message in messages %}
-  <div class="alert alert-{{ message.tags }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
-{% endfor %}
+<div class="notifications" data-user="{{ user.pk|default:'' }}" aria-label="Notifications" role="region">
+  {% for message in messages %}
+    <div class="notice" data-level="{{ message.level_tag }}">{{ message }}</div>
+  {% empty %}
+    {% if form.errors %}
+      <div class="notice" data-level="error">{{ form.non_field_errors.0|default:"Check the highlighted fields and try again." }}</div>
+    {% endif %}
+  {% endfor %}
+</div>

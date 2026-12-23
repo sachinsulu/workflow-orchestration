@@ -43,13 +43,16 @@ def exercise(base, password):
         submit = page.locator("form:has(#id_title) button[type=submit]")
         with patch("workflow.services.scoring.predict_best_assignee", side_effect=ValueError("simulated")):
             submit.click()
-            page.get_by_text("Task changes were not saved.", exact=False).wait_for()
+            page.locator('form[data-task-save]').get_by_text("Task changes were not saved.", exact=False).wait_for()
+            page.locator('.notice[data-level="error"]').filter(has_text="Task changes were not saved").wait_for()
+            assert not page.locator('.notice[data-level="success"]').count()
             assert not db.submit(read_tasks).result()
         print("PASS: failed submission rolled back")
         submit.click()
         page.wait_for_url(base + "/tasks/")
         task, = db.submit(read_tasks).result()
         assert task.assigned_to.username == "member"
+        page.locator('.notice[data-level="success"]').filter(has_text="assigned to member").wait_for()
         page.locator("tbody").get_by_text("member", exact=True).wait_for()
         print("PASS: retry created one assigned task")
         page.goto(f"{base}/tasks/{task.pk}/update/")

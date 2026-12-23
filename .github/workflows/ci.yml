@@ -58,3 +58,4 @@ jobs:
           venv/bin/python qa/browser/phase_8.py
           venv/bin/python qa/browser/phase_9.py
           venv/bin/python qa/browser/phase_10.py
+          venv/bin/python qa/browser/phase_10.py --workspaces

@@ -65,8 +65,10 @@ def exercise(base, password):
             row.locator("select").select_option("todo")
         assert update.value.status == 200
         expect(row.locator("select")).to_be_focused()
+        expect(page.locator('.notice[data-level="success"]')).to_contain_text("Task moved to To Do.")
         page.reload()
         expect(row.locator("select")).to_have_value("todo")
+        expect(page.locator(".notice")).to_have_count(0)
         print("PASS: inline status edit persisted")
         browser.close()
 

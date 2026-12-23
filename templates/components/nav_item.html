@@ -1,4 +1,5 @@
-<a href="{% url route %}" {% if request.resolver_match.url_name == route %}aria-current="page"{% endif %}>
+{% load workspaces %}
+<a href="{% if route == "profile" or route == "change_password" or route == "pending_requests" %}{% url route %}{% else %}{% workspace_link route %}{% endif %}" {% if request.resolver_match.url_name == route %}aria-current="page"{% endif %}>
   {% include 'components/icon.html' with name=icon %} {{ label }}
   {% if count %}<span class="nav-count">{{ count }}</span>{% endif %}
 </a>

@@ -118,6 +118,57 @@ def exercise(browser, base, password):
         print("PASS", role, "desktop, 320 and 390 px with external requests blocked")
 
 
+def check_workspaces(browser, base, password):
+    context = browser.new_context(reduced_motion="reduce")
+    page = context.new_page()
+    page.goto(base + "/login/")
+    page.fill("#username", "admin")
+    page.fill("#password", password)
+    page.keyboard.press("Enter")
+    page.wait_for_url(base + "/")
+    picker = page.get_by_role("navigation", name="Workspace", exact=True)
+    for width in (1440, 320, 390):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto(base + "/users/")
+        expect(page.get_by_text("No employees in Real")).to_be_visible()
+        for scope in ("real", "demo", "all"):
+            if scope != "real":
+                picker.get_by_role("link", name=scope.title(), exact=True).press("Enter")
+            if scope == "demo":
+                page.wait_for_url(base + "/demo/users/")
+                expect(page.get_by_role("heading", name="People (8)")).to_be_visible()
+            if scope == "all":
+                page.wait_for_url(base + "/workspaces/")
+                expect(page.locator("tr").filter(has_text="Tasks").locator("td")).to_have_text(["0", "420", "420"])
+                expect(page.locator("main form")).to_have_count(0)
+            expect(picker.locator("[aria-current]")).to_have_text(scope.title())
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert picker.evaluate("el => [...el.children].every(c => c.offsetHeight >= 44 && c.offsetWidth >= 44)")
+            if "--screenshots" in sys.argv:
+                folder = Path(__file__).resolve().parents[1] / "results"
+                folder.mkdir(exist_ok=True)
+                page.screenshot(path=folder / f"workspace-{scope}-{width}.png")
+        page.add_style_tag(content="html { font-size: 200% }")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        picker.get_by_role("link", name="Real", exact=True).click()
+        page.wait_for_url(base + "/")
+    page.goto(base + "/demo/tasks/create/")
+    page.fill("#id_title", "Demo workspace check")
+    other = page.context.new_page()
+    other.goto(base + "/tasks/")
+    page.locator("form[data-task-save] button").click()
+    page.wait_for_url(base + "/demo/tasks/")
+    page.goto(base + "/demo/tasks/?q=Demo+workspace+check")
+    expect(page.locator("tbody tr")).to_have_count(1)
+    with page.expect_navigation():
+        page.locator("tbody select").select_option("done")
+    expect(page.locator("tbody select")).to_have_value("done")
+    other.reload()
+    expect(other.locator("tbody")).to_contain_text("No tasks found")
+    context.close()
+    print("PASS workspace switching, keyboard, role counts, independent tabs and demo HTMX")
+
+
 def run():
     from django.contrib.auth.models import Group
     from django.contrib.staticfiles.handlers import StaticFilesHandler
@@ -132,7 +183,9 @@ def run():
     admin = CustomUser.objects.create_user(username="admin", password=password, name="Test Manager",
                                            is_first_login=False, is_superuser=True, employee_id="R")
     timing = "--benchmark" in sys.argv
-    if timing:
+    if "--workspaces" in sys.argv and not timing:
+        call_command("seed_demo_history", count=420)
+    elif timing:
         client = Client()
         client.force_login(admin)
     else:
@@ -153,6 +206,8 @@ def run():
                 browser = play.chromium.launch(channel="chrome", headless=True)
                 if timing:
                     benchmark(browser, base, client.cookies["sessionid"].value)
+                elif "--workspaces" in sys.argv:
+                    check_workspaces(browser, base, password)
                 else:
                     exercise(browser, base, password)
                 browser.close()

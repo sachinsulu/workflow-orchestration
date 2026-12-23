@@ -17,7 +17,19 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+from accounts import views as accounts
+from workflow.views.workspaces import workspace_summary
+
+# Account settings, signup approvals and Django admin stay outside the demo routes.
+demo_patterns = [
+    path("", accounts.home, name="home"),
+    path("users/", accounts.user_list, name="user_list"),
+    path("", include("workflow.urls")),
+]
+
 urlpatterns = [
+    path("workspaces/", workspace_summary, name="workspace_summary"),
+    path("demo/", include((demo_patterns, "demo"))),
     path('', include('accounts.urls')),
     path('admin/', admin.site.urls),
     path('', include('workflow.urls')),

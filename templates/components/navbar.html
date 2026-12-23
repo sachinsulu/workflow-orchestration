@@ -1,12 +1,17 @@
+{% load workspaces %}
 {% load static %}
 <header class="rail">
   <div class="brand">
-    <a href="{% url 'home' %}"><img src="{% static 'images/favicon.svg' %}" alt="" width="34" height="34">Workflow</a>
+    <a href="{% workspace_link 'home' %}"><img src="{% static 'images/favicon.svg' %}" alt="" width="34" height="34">Workflow</a>
     <button type="button" class="menu-toggle" aria-label="Toggle navigation" aria-controls="navbarContent" aria-expanded="false">
       {% include "components/icon.html" with name="menu" %}
     </button>
   </div>
   <nav id="navbarContent" aria-label="Main">
+    {% if workspace.scope == "all" %}
+      <div class="nav-label">Administration</div>
+      {% include "components/nav_item.html" with route="workspace_summary" icon="layers" label="All workspaces" %}
+    {% else %}
     <div class="nav-label">Workspace</div>
     {% include "components/nav_item.html" with route="home" icon="house" label="Home" %}
     {% include "components/nav_item.html" with route="dashboard" icon="layout-dashboard" label="Overview" %}
@@ -17,9 +22,10 @@
       <div class="nav-label">Team</div>
       {% include "components/nav_item.html" with route="manager_dashboard" icon="chart-no-axes-combined" label="Analytics" %}
       {% include "components/nav_item.html" with route="user_list" icon="users" label="People" %}
-      {% if user.is_superuser %}
+      {% if user.is_superuser and workspace.scope != "demo" %}
         {% include "components/nav_item.html" with route="pending_requests" icon="inbox" label="Requests" count=pending_requests_count %}
       {% endif %}
+    {% endif %}
     {% endif %}
     <div class="nav-label">Account</div>
     {% include "components/nav_item.html" with route="profile" icon="user-round" label="Profile" %}

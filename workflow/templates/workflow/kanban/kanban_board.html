@@ -4,7 +4,6 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/kanban.css' %}">{% endblock %}
 {% block content %}
 {% include 'components/page_title.html' with heading="Task board" subtitle="Drag a card or open its title and choose Update Status." %}
-<div id="move-message" role="status" aria-live="polite"></div>
 <nav class="lane-links" aria-label="Jump to column">
   {% for column in columns %}<a href="#lane-{{ column.status }}">{{ column.title }} ({{ column.page.paginator.count }})</a>{% endfor %}
 </nav>

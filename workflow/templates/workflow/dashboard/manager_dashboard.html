@@ -1,4 +1,5 @@
 {% extends 'workflow/dashboard/dashboard.html' %}
+{% load workspaces %}
 {% block title %}Team analytics{% endblock %}
 {% block heading %}
 {% include "components/page_title.html" with heading="Team analytics" subtitle="All team tasks, including completed work." %}
@@ -14,7 +15,7 @@
 {% endblock %}
 {% block priorities %}
   <section class="panel">
-    <div class="panel-title"><h2>Priority breakdown</h2><a href="{% url 'task_list' %}">View tasks →</a></div>
+    <div class="panel-title"><h2>Priority breakdown</h2><a href="{% workspace_link 'task_list' %}">View tasks →</a></div>
     {% if total_tasks %}
       {% include "components/priority_bar.html" with label="High" count=high_count %}
       {% include "components/priority_bar.html" with label="Medium" count=medium_count %}
