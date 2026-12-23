@@ -62,6 +62,8 @@ Only the Django server and its configured database are needed for this workflow.
 | Legacy Admin only | Assigned tasks | No | No | No |
 | Manager and Admin | All tasks | Yes | No | No |
 
+The table applies within the signed-in account's workspace. Normal and demo accounts see separate task lists, dashboards and directories. A normal superuser sees normal work in the task interface. Use the demo manager to inspect synthetic history. Signed-in users without the required role receive an access denied page.
+
 Only active accounts are eligible. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
 
 ## Kanban history
@@ -76,7 +78,13 @@ See the [Phase 5 report](qa/phase-5/test_report.md) for the query budgets, perfo
 
 Managers and superusers can choose an eligible assignee on creation or leave **Assign automatically** selected. In Edit, choose a different person to reassign or **Unassigned** to clear the assignment. Later priority refreshes preserve manual choices. If no candidate is available, the task stays unassigned. Use Edit once a candidate is available.
 
-Moving a task to Done records one completion time. The entire due date counts as on time in Kathmandu. Tasks without a deadline count as on time. Reopening clears both completion fields. Completing the task again records a new result.
+Moving a task to Done records one completion time. The entire due date counts as on time in Kathmandu. Tasks without a deadline count as on time. Reopen a completed task to change its deadline. You can reopen and change the date in the same edit. Reopening clears both completion fields. Completing the task again records a new result.
+
+### Concurrent edits and employee departures
+
+Task edits and status changes send the hidden expected_revision from the loaded task. Custom clients must return this value. A stale edit preserves the submitted values and asks you to review the current task before reapplying changes. A repeated completion keeps the original timestamp. Inline status saves reload the current search, page and sort, returning focus to the task or a nearby row.
+
+Deactivate employees through Django admin. Their open tasks become unassigned and are rescored. Completed tasks retain the historical owner until reopening or account deletion. On deletion, remaining tasks become unassigned and comments show Former employee. These updates are synchronous. Avoid bulk updates that skip model save hooks.
 
 ## How assignment works
 
@@ -110,7 +118,7 @@ Use an empty development SQLite database after migrating. The following command 
 
 The seed creates no usable passwords. Set one with `.\venv\Scripts\python.exe manage.py changepassword demo.manager` to inspect [the manager dashboard](http://127.0.0.1:8000/manager-dashboard/). First login requires choosing a different password. The dashboard includes demo tasks and labels their completion counts. Detail pages show creation and completion timestamps in Kathmandu time.
 
-The default assignment report excludes demo tasks. The demo users are active and eligible for new tasks, so keep this database for local demonstrations. The generated workload, deadlines, delays and completion times are synthetic. Never present them as evidence of team performance.
+The default assignment report excludes demo tasks and demo assignees. Demo accounts create and receive synthetic work only. The upgrade identifies the original eight seeded accounts by their username and employee ID pairs. Review renamed seed accounts before relying on reports. Keep demonstrations in a separate development database. The generated workload, deadlines, delays and completion times are synthetic. Never present them as evidence of team performance.
 
 ## Measuring assignment quality
 
@@ -133,7 +141,7 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and four Chrome scripts. Local browser checks require installed Google Chrome and CDN access. Run the scripts listed in the [release notes](qa/phase-7/test_report.md) with the development settings. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and five Chrome scripts. Local browser checks require installed Google Chrome and CDN access. See the [Phase 9 test report](qa/phase-9/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 
@@ -151,8 +159,9 @@ Review the plan before applying it. Serve staticfiles/ at /static/. Restart the 
 
 Run migrations before using the updated forms and reopen any creation forms left open across the upgrade. Migration 0006 adds a nullable unique submission ID. Each new task form, including Django admin, supplies a fresh hidden submission_key. Custom clients posting task creation must include a UUID and retain it for retries. Edit and status requests do not need the key.
 
+- Signup, profile edits, comments and task deletion also handle SQLite write locks. A confirmed rollback preserves form input or presents a retry button.
 - If the page says **Database busy**, the transaction rolled back. Wait briefly and retry the same form. Inline status changes restore the saved value. Kanban enables dragging again after a confirmed rollback.
-- If the response was lost, check the task list first. Resubmitting the original creation form with the same key cannot create another copy while the task exists. A replay does not apply changed fields. Use Edit for corrections.
+- If the response was lost, check the task list first. Resubmitting the original creation form with the same key cannot create another copy. Deletions after migration 0007 retain only the submission UUID indefinitely to prevent delayed replays. Keys from earlier deletions cannot be recovered. A replay does not apply changed fields. Use Edit for corrections.
 - For a separate task, open a fresh creation form. Titles can repeat. Repeated lock warnings in the logs indicate write contention. See the [Phase 8 measurements](qa/phase-8/test_report.md).
 
 ### Recovering a failed assignment

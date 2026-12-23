@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const response = await fetch(item.dataset.updateUrl, {
                 method: 'POST',
-                body: new URLSearchParams({ status: to.dataset.status }),
+                body: new URLSearchParams({ status: to.dataset.status, expected_revision: item.dataset.revision }),
                 headers: { 'X-CSRFToken': '{{ csrf_token }}', 'HX-Request': 'true' },
                 signal: AbortSignal.timeout(30000),
             });
@@ -140,6 +140,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 board.removeAttribute('aria-busy');
                 message.textContent = failure;
                 lists.forEach(list => list.option('disabled', false));
+                return;
+            }
+            if (response.status === 409) {
+                message.textContent = failure;
+                const link = document.createElement('a');
+                link.href = location.href;
+                link.textContent = ' Reload board';
+                message.append(link);
+                board.removeAttribute('aria-busy');
                 return;
             }
             throw new Error('Status update failed');

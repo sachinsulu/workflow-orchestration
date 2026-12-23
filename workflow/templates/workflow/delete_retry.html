@@ -1,0 +1,9 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<h1>Task deletion failed</h1>
+<p>{{ task.title }} has not been deleted.</p>
+<form method="post">{% csrf_token %}
+  <button type="submit" class="btn btn-danger">Retry deletion</button>
+  <a href="{% url 'task_list' %}">Cancel</a>
+</form>
+{% endblock %}

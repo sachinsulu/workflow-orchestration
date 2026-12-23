@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 8 implemented.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 9 implemented. Phases 10–11 are proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -118,6 +118,48 @@ The [200-user load test](qa/architecture/test_report.md) produced one HTTP 500 w
 **Exit check** — Reproduce a lock on a disposable database and confirm a clear recovery message, no partial writes and exactly one saved task after retry. Test a lost response in the browser. Repeat the 50-, 100- and 200-user bursts and report lock failures, HTTP errors and latency separately.
 
 [Phase 8 verification and remaining latency](qa/phase-8/test_report.md)
+
+## Phase 9 — Data integrity and reliability
+
+Audit numbers below refer to the post-Phase 8 review of commit `d04e3fd`. Keep SQLite and synchronous scoring for now. Revisit infrastructure if the expected workload justifies it.
+
+### High priority
+
+- [x] **Audit 1.** Prevent stale edits from overwriting a newer completion, reassignment or deadline change. Keep the submitted edits available on conflict. Two concurrent completions must preserve the first timestamp.
+- [x] **Audit 2.** Handle SQLite lock failures during signup, profile updates, comments and task deletion. Confirm rollback before recommending a retry. Verify that retrying produces exactly one intended change.
+
+### Data consistency and recovery
+
+- [x] **Audit 3.** Limit profile saves to intended fields. Verify a concurrent employee ID update survives a profile edit.
+- [x] **Audit 4.** Require reopening a completed task before changing its deadline. Keep the displayed deadline and on-time outcome consistent for late, undated and reopened tasks.
+- [x] **Audit 5.** Separate demo accounts and tasks from ordinary assignment and reporting. Verify demo activity cannot enter the real evaluation sample.
+- [x] **Audit 6.** Release open work on deactivation and remaining ownership on deletion. Verify ownership, workload, priority and historical comment attribution after deactivation or deletion.
+- [x] **Audit 7.** Refresh sorted results after inline changes. Preserve search, sorting, a valid page and keyboard focus. Compare row order and page membership with a full reload.
+- [x] **Audit 8.** Keep deleted submission UUIDs indefinitely. Test delayed retries against the agreed policy and allow intentional same-title tasks with new keys.
+- [x] **Audit 10.** Return row-level validation errors for inline status changes. Explain denied access to signed-in users and handle expired sessions separately.
+
+**Exit check** — Reproduce stale saves with two sessions and lock failures with a second database connection. Verify persisted results after reload, run the regression and browser suites, and record the policy decisions before starting the redesign.
+
+[Phase 9 decisions and verification](qa/phase-9/test_report.md)
+
+## Phase 10 — UI/UX redesign
+
+- [ ] Review the proposed layouts and navigation for members, managers and superusers. Clarify which dashboard counts cover personal work and which cover the team.
+- [ ] Establish shared typography, colors, spacing, form controls and feedback for loading, empty results, success, conflicts, failed saves and uncertain outcomes.
+- [ ] Redesign the landing and authentication pages, dashboards, employee management, profiles and settings.
+- [ ] Redesign task creation, editing, details, comments, list and Kanban. Keep primary actions accessible on phones and preserve filtered navigation and keyboard alternatives to dragging.
+- [ ] **Audit 9.** Measure and reduce the cost of large open boards. Review long comment threads, user lists and pending requests. Keep counts accurate when loading subsets.
+- [ ] **Audit 11.** Pin frontend dependencies, resolve the missing favicon and verify essential navigation and forms when CDN assets are unavailable.
+
+**Exit check** — Verify the main flows by role on desktop and at 320 and 390 px widths. Check keyboard access, long names, empty states and failed saves. Compare response size and browser rendering at 100 and 1,000 open tasks with the pre-redesign layout.
+
+## Phase 11 — Feature enhancements and real-world ML evaluation
+
+- [ ] Prioritize feature requests after reviewing the redesigned workflows. Define acceptance criteria for each selected feature before implementation.
+- [ ] Continue Phase 4 item 17 when enough eligible real tasks have finished. Report sample size, model version, forecast error and limitations separately from synthetic results. Keep the sample pending if evidence is insufficient.
+- [ ] **Audit 11 continued.** Before deployment, verify HTTPS termination, static delivery, alerting and database restore on the intended host. Confirm CI passed for the exact release commit. Repeat load tests if the expected traffic warrants them.
+
+**Exit check** — Demonstrate the selected features, record deployment checks and state what the real completion data supports. Keep unverified items open.
 
 ## Verification for every phase
 

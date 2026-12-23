@@ -24,12 +24,13 @@ These instructions apply to the entire repository. See [README.md](README.md) fo
 - Assignment considers active non-superusers outside `Admin`, including managers. Choose the lightest open workload and rotate ties by oldest latest task ID. Keep the assignment forecast observational. Exclude undated tasks from model evaluation. Count `todo` and `in_progress` as open. Recalculation excludes the current task. Preserve manual assignments on repeated scoring. Keep refresh_priorities consistent with request-time scoring. Test no candidates, missing due dates, overdue tasks and model fallbacks when modifying scoring.
 - Trace status changes through `update_task_status`, `update_task_status_htmx` and `edit_task`. Keep the shared completion rules in Task.save consistent with Django admin. Check `completed_at` and `was_on_time` on completion and reopening, including the local end-of-day boundary in `Asia/Kathmandu`.
 - Keep the task list's `task_row_partial.html` and Kanban's `kanban_task_card_partial.html` responses compatible with their callers. Check normal form submissions, HTMX and Kanban drag-and-drop when changing these paths. Preserve CSRF protection.
-- Include a fresh submission_key UUID on task creation and reuse it only for retries. Exercise the lock and lost-response checks in qa/phase-8/browser_check.py. Preserve the distinction between a confirmed rollback and an unknown save result.
+- Send the original expected_revision for task edits and status updates. Protect changes through the service revision check. Reopen a completed task to change its deadline. Keep demo accounts, assignees and reports separate. Use model saves for deactivation so task cleanup runs.
+- Include a fresh submission_key UUID on task creation and reuse it only for retries. Retain retired UUIDs after task deletion. Exercise the lock and lost-response checks in qa/phase-8/browser_check.py. Preserve the distinction between a confirmed rollback and an unknown save result.
 - Track reviewed migrations alongside model changes. Verify fresh installs and upgrades on disposable databases. Never regenerate committed migration history for local setup.
 
 ## Verification
 
-Run from the root in PowerShell after setup. Keep local HTTP tests in development mode. For browser or scoring changes, run the applicable Chrome checks in qa/phase-3, qa/phase-5, qa/phase-6 and qa/phase-8 with the existing root interpreter. These use temporary databases. The hosted CI checkout is disposable and has its own single root venv.
+Run from the root in PowerShell after setup. Keep local HTTP tests in development mode. For browser or scoring changes, run the applicable Chrome checks in qa/phase-3, qa/phase-5, qa/phase-6, qa/phase-8 and qa/phase-9 with the existing root interpreter. These use temporary databases. The hosted CI checkout is disposable and has its own single root venv.
 
 For release changes, verify manage.py check_release with isolated production settings and a generated test key. Confirm static collection and fresh migrations on disposable paths. Keep production secrets and developer data out of CI. Report the hosted run separately from local checks.
 

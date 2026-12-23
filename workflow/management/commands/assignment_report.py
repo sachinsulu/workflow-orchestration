@@ -15,7 +15,7 @@ class Command(BaseCommand):
         if options["demo"]:
             self.stdout.write("Synthetic demo only. These outcomes do not measure real performance.")
         observations = AssignmentObservation.objects.filter(
-            task__is_demo=options["demo"], task__assigned_to__isnull=False, task__due_date__isnull=False,
+            task__is_demo=options["demo"], task__assigned_to__is_demo=options["demo"], task__due_date__isnull=False,
         )
         completed = observations.filter(
             task__status="done", task__completed_at__gte=F("recorded_at"),

@@ -68,7 +68,7 @@ def run():
             assert task.assigned_to_id and not task.auto_assign_pending
             start = perf_counter()
             if http:
-                response = client.post(f"/tasks/{task.pk}/update/", {"status": "in_progress"})
+                response = client.post(f"/tasks/{task.pk}/update/", {"status": "in_progress", "expected_revision": task.revision})
                 assert response.status_code == 302
             else:
                 with transaction.atomic():
