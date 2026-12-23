@@ -142,6 +142,21 @@ Audit numbers below refer to the post-Phase 8 review of commit `d04e3fd`. Keep S
 
 [Phase 9 decisions and verification](qa/phase-9/test_report.md)
 
+## Phase 9.5 — Project restructuring
+
+Keep the current design, routes, database schema and scoring behavior. Reserve visual changes for Phase 10.
+
+- [ ] 9.5.1 Organize ML utilities and synthetic data outside the root. Preserve active model versions.
+- [ ] 9.5.2 Establish shared layouts and reusable navigation, messages and pagination.
+- [ ] 9.5.3 Extract application CSS and JavaScript into static files. Verify discovery and collection.
+- [ ] 9.5.4 Group application templates by feature and retain HTMX partial contracts.
+- [ ] 9.5.5 Standardize test packages and separate browser checks, benchmarks and QA reports.
+- [ ] 9.5.6 Separate backend responsibilities where useful. Preserve transaction and permission boundaries.
+- [ ] 9.5.7 Update imports, settings, documentation and CI paths.
+- [ ] 9.5.8 Run the regression suite, browser checks and release verification.
+
+**Exit check** — All 100 existing tests and five Chrome scripts pass. Both model bundles load. Verify the existing data, no migration drift, a fresh install and GitHub Actions on the published commit. Use the existing root venv only.
+
 ## Phase 10 — UI/UX redesign
 
 - [ ] Review the proposed layouts and navigation for members, managers and superusers. Clarify which dashboard counts cover personal work and which cover the team.
