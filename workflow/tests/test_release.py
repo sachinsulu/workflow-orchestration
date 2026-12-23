@@ -21,7 +21,7 @@ def load_settings(monkeypatch, **overrides):
     }
     for key, value in (values | overrides).items():
         monkeypatch.setenv(key, value)
-    return runpy.run_path(str(Path(__file__).resolve().parents[2] / "myproject/settings.py"))
+    return runpy.run_path(str(Path(__file__).resolve().parents[2] / "config/settings.py"))
 
 
 def test_https_and_logging(monkeypatch, settings, client):
@@ -70,6 +70,6 @@ def test_release_gate(settings, capsys):
 
 def test_release_requires_models(settings, monkeypatch):
     settings.ENVIRONMENT = "production"
-    monkeypatch.setattr("workflow.ml_utils.ML_AVAILABLE", False)
+    monkeypatch.setattr("workflow.ml.inference.ML_AVAILABLE", False)
     with pytest.raises(CommandError, match="Priority model unavailable"):
         call_command("check_release")

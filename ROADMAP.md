@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 9 implemented. Phases 10–11 are proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 9.5 implemented and verified locally. Phases 10–11 are proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -44,7 +44,7 @@ All 35 tests passed. A disposable Phase 1 database upgraded successfully. Headle
 
 **Verification**
 
-All 43 tests passed. Headless Chrome verified failure, retry and completion against a fresh SQLite database. At 500 eligible users, the median create request took 38.87 ms in the local Django test client. See the [QA report](qa/phase-3/test_report.md) for the sequential benchmark and limits.
+All 43 tests passed. Headless Chrome verified failure, retry and completion against a fresh SQLite database. At 500 eligible users, the median create request took 38.87 ms in the local Django test client. See the [QA report](qa/reports/phase-3/test_report.md) for the sequential benchmark and limits.
 
 ## Phase 4 — Assignment quality and model reliability
 
@@ -58,7 +58,7 @@ All 43 tests passed. Headless Chrome verified failure, retry and completion agai
 
 **Verification**
 
-All 53 tests passed. In the two-user scenario the previous model assigned six consecutive tasks to one person. The new policy alternated ten tasks evenly. The [Phase 4 report](qa/phase-4/test_report.md) records synthetic errors, performance and the absence of local completion history.
+All 53 tests passed. In the two-user scenario the previous model assigned six consecutive tasks to one person. The new policy alternated ten tasks evenly. The [Phase 4 report](qa/reports/phase-4/test_report.md) records synthetic errors, performance and the absence of local completion history.
 
 ## Phase 5 — Performance
 
@@ -69,7 +69,7 @@ All 53 tests passed. In the two-user scenario the previous model assigned six co
 
 **Verification**
 
-The manager task list used five queries for both one and 25 rows. Manager analytics dropped from 15 to five queries. Chrome verified history navigation, dragging into and out of Done, and inline status changes. See the [Phase 5 QA report](qa/phase-5/test_report.md) for matching fixtures, timings and query plans.
+The manager task list used five queries for both one and 25 rows. Manager analytics dropped from 15 to five queries. Chrome verified history navigation, dragging into and out of Done, and inline status changes. See the [Phase 5 QA report](qa/reports/phase-5/test_report.md) for matching fixtures, timings and query plans.
 
 ## Phase 6 — Browser behavior and usability
 
@@ -82,7 +82,7 @@ The manager task list used five queries for both one and 25 rows. Manager analyt
 
 **Exit check** — Verify the main flows in a browser as a manager and member. Confirm saved state after reload.
 
-[Phase 6 verification and limitations](qa/phase-6/test_report.md)
+[Phase 6 verification and limitations](qa/reports/phase-6/test_report.md)
 
 ## Phase 7 — Automated checks and release readiness
 
@@ -92,17 +92,17 @@ The manager task list used five queries for both one and 25 rows. Manager analyt
 
 **Exit check** — A clean CI run passes and the release notes identify any remaining limitations.
 
-[Release checks and limitations](qa/phase-7/test_report.md)
+[Release checks and limitations](qa/reports/phase-7/test_report.md)
 
 ## Architecture review after Phase 7
 
-- [x] Repeat the [Phase 3 benchmark](qa/phase-3/benchmark.py) with the final models and representative workloads. Measure request latency, error rates and database contention with 50 and 100 concurrent users and up to 500 candidates. Revisit background processing only if measurements justify it.
+- [x] Repeat the [Phase 3 benchmark](qa/benchmarks/scoring.py) with the final models and representative workloads. Measure request latency, error rates and database contention with 50 and 100 concurrent users and up to 500 candidates. Revisit background processing only if measurements justify it.
 
-[Concurrency results](qa/architecture/test_report.md) show slow writes and a SQLite lock failure under burst load. Keep synchronous scoring for now. Compare a server database and bounded request concurrency before choosing a queue or cache.
+[Concurrency results](qa/reports/architecture/test_report.md) show slow writes and a SQLite lock failure under burst load. Keep synchronous scoring for now. Compare a server database and bounded request concurrency before choosing a queue or cache.
 
 ## Phase 8 — Reliability and user experience
 
-The [200-user load test](qa/architecture/test_report.md) produced one HTTP 500 when SQLite locked during task creation. Keep SQLite and synchronous scoring for this phase. PostgreSQL, Redis and Celery remain deferred.
+The [200-user load test](qa/reports/architecture/test_report.md) produced one HTTP 500 when SQLite locked during task creation. Keep SQLite and synchronous scoring for this phase. PostgreSQL, Redis and Celery remain deferred.
 
 ### High priority
 
@@ -117,7 +117,7 @@ The [200-user load test](qa/architecture/test_report.md) produced one HTTP 500 w
 
 **Exit check** — Reproduce a lock on a disposable database and confirm a clear recovery message, no partial writes and exactly one saved task after retry. Test a lost response in the browser. Repeat the 50-, 100- and 200-user bursts and report lock failures, HTTP errors and latency separately.
 
-[Phase 8 verification and remaining latency](qa/phase-8/test_report.md)
+[Phase 8 verification and remaining latency](qa/reports/phase-8/test_report.md)
 
 ## Phase 9 — Data integrity and reliability
 
@@ -140,22 +140,24 @@ Audit numbers below refer to the post-Phase 8 review of commit `d04e3fd`. Keep S
 
 **Exit check** — Reproduce stale saves with two sessions and lock failures with a second database connection. Verify persisted results after reload, run the regression and browser suites, and record the policy decisions before starting the redesign.
 
-[Phase 9 decisions and verification](qa/phase-9/test_report.md)
+[Phase 9 decisions and verification](qa/reports/phase-9/test_report.md)
 
 ## Phase 9.5 — Project restructuring
 
 Keep the current design, routes, database schema and scoring behavior. Reserve visual changes for Phase 10.
 
-- [ ] 9.5.1 Organize ML utilities and synthetic data outside the root. Preserve active model versions.
-- [ ] 9.5.2 Establish shared layouts and reusable navigation, messages and pagination.
-- [ ] 9.5.3 Extract application CSS and JavaScript into static files. Verify discovery and collection.
-- [ ] 9.5.4 Group application templates by feature and retain HTMX partial contracts.
-- [ ] 9.5.5 Standardize test packages and separate browser checks, benchmarks and QA reports.
-- [ ] 9.5.6 Separate backend responsibilities where useful. Preserve transaction and permission boundaries.
-- [ ] 9.5.7 Update imports, settings, documentation and CI paths.
-- [ ] 9.5.8 Run the regression suite, browser checks and release verification.
+- [x] 9.5.1 Organize ML utilities and synthetic data outside the root. Preserve active model versions.
+- [x] 9.5.2 Establish shared layouts and reusable navigation, messages and pagination.
+- [x] 9.5.3 Extract application CSS and JavaScript into static files. Verify discovery and collection.
+- [x] 9.5.4 Group application templates by feature and retain HTMX partial contracts.
+- [x] 9.5.5 Standardize test packages and separate browser checks, benchmarks and QA reports.
+- [x] 9.5.6 Separate backend responsibilities where useful. Preserve transaction and permission boundaries.
+- [x] 9.5.7 Update imports, settings, documentation and CI paths.
+- [x] 9.5.8 Run the regression suite, browser checks and release verification.
 
-**Exit check** — All 100 existing tests and five Chrome scripts pass. Both model bundles load. Verify the existing data, no migration drift, a fresh install and GitHub Actions on the published commit. Use the existing root venv only.
+**Local verification** — All 100 existing tests, two new template and asset tests and five Chrome scripts passed. Both bundles loaded. Fresh migrations and static collection passed without migration drift. [Phase 9.5 report](qa/reports/phase-9.5/test_report.md)
+
+**Exit check** — Confirm GitHub Actions passes on the exact published commit before merging.
 
 ## Phase 10 — UI/UX redesign
 

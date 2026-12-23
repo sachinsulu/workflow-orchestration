@@ -1,0 +1,45 @@
+.password-container {
+    min-height: 70vh;
+}
+
+.password-form {
+    width: 440px;
+    padding: 30px;
+    background: #fff;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.password-title {
+    font-weight: 600;
+    color: #333;
+}
+
+.password-action {
+    height: 60px;
+    font-weight: 600;
+    font-size: 18px;
+}
+
+.home-container {
+    max-width: 700px;
+}
+
+.home-avatar {
+    width: 60px;
+    height: 60px;
+}
+
+.profile-card {
+    max-width: 650px;
+}
+
+.profile-avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 24px;
+}
+
+.profile-editor {
+    max-width: 600px;
+}

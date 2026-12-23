@@ -1,0 +1,33 @@
+.task-description {
+    min-height: 100px;
+}
+
+.task-assignee {
+    width: 32px;
+    height: 32px;
+    font-weight: bold;
+}
+
+.comment-thread {
+    max-height: 600px;
+    background-color: #f8f9fa;
+}
+
+.comment-card {
+    border-radius: 12px;
+}
+
+.comment-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 0.8rem;
+}
+
+.comment-text {
+    font-size: 0.95rem;
+}
+
+.comment-placeholder {
+    font-size: 3rem;
+    color: #dee2e6;
+}

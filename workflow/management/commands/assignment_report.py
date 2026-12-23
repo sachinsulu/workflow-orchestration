@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.db.models import F
 
-from workflow.evaluation import compare_penalty
+from workflow.ml.evaluation import compare_penalty
 from workflow.models import AssignmentObservation
 
 

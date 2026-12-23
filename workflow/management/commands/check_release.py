@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core import checks
 from django.core.management.base import BaseCommand, CommandError
 
-from workflow.ml_utils import model_warnings
+from workflow.ml.inference import model_warnings
 
 
 class Command(BaseCommand):

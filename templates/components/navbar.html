@@ -1,0 +1,92 @@
+<nav class="navbar navbar-expand-lg px-4">
+  <a class="navbar-brand" href="{% url 'home' %}">Workflow</a>
+
+  <!-- Mobile toggler -->
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
+    aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+
+  <div class="collapse navbar-collapse" id="navbarContent">
+    <ul class="navbar-nav me-auto">
+      {% if user.is_authenticated %}
+      <li class="nav-item">
+        {% if can_manage_tasks %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'task_list' %}active{% endif %}"
+          href="{% url 'task_list' %}">Task List</a>
+        {% else %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'task_list' %}active{% endif %}"
+          href="{% url 'task_list' %}">My Tasks</a>
+        {% endif %}
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'kanban_board' %}active{% endif %}"
+          href="{% url 'kanban_board' %}">Kanban Board</a>
+      </li>
+
+      {% if can_manage_tasks %}
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'create_task' %}active{% endif %}"
+          href="{% url 'create_task' %}">Create Task</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'manager_dashboard' %}active{% endif %}"
+          href="{% url 'manager_dashboard' %}">📊 Analytics</a>
+      </li>
+      {% endif %}
+
+      {% if user.is_superuser %}
+      <li class="nav-item position-relative">
+        <a class="nav-link {% if request.resolver_match.url_name == 'pending_requests' %}active{% endif %}"
+          href="{% url 'pending_requests' %}">
+          Pending Requests
+          {% if pending_requests_count > 0 %}
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+            {{ pending_requests_count }}
+          </span>
+          {% endif %}
+        </a>
+      </li>
+      {% endif %}
+
+      {% if can_manage_tasks %}
+      <li class="nav-item">
+        <a class="nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}"
+          href="{% url 'user_list' %}">User List</a>
+      </li>
+      {% endif %}
+      {% endif %}
+    </ul>
+
+    {% if user.is_authenticated %}
+    <div class="dropdown">
+      <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="profileDropdown" aria-label="Account menu" role="button"
+        data-bs-toggle="dropdown" aria-expanded="false">
+        <div class="initial-circle
+                          {% if user.is_superuser %}
+                              admin-circle
+                          {% elif can_manage_tasks %}
+                              manager-circle
+                          {% else %}
+                              member-circle
+                          {% endif %}">
+          {{ user.display_name|slice:":1"|upper }}
+        </div>
+      </a>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+        <li><a class="dropdown-item" href="{% url 'profile' %}">🧑 Profile</a></li>
+        <li><a class="dropdown-item" href="{% url 'change_password' %}">🔐 Change Password</a></li>
+        <li>
+          <hr class="dropdown-divider" />
+        </li>
+        <li>
+          <form method="post" action="{% url 'logout' %}" class="m-0 p-0 d-inline">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item text-danger border-0 bg-transparent text-start w-100 logout-button">🚪 Logout</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</nav>

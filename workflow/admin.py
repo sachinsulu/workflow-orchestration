@@ -10,7 +10,7 @@ from .services import AlreadySubmitted, TaskConflict, TaskProcessingError, raise
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     form = TaskForm
-    change_form_template = "workflow/admin_task_form.html"
+    change_form_template = "workflow/tasks/admin_task_form.html"
     readonly_fields = ("priority", "workload", "completed_at", "was_on_time")
 
     def get_queryset(self, request):

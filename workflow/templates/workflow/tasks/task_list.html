@@ -1,0 +1,52 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+{% block title %}Tasks{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm p-4">
+  <h2 class="mb-4 fw-bold">📋 Task List</h2>
+
+  <form method="get" class="mb-3 d-flex flex-wrap align-items-center gap-2">
+    <!-- Search Bar -->
+    <div class="input-group w-auto me-auto">
+      <input type="text" name="q" aria-label="Search tasks" class="form-control" placeholder="Search tasks..." value="{{ query }}">
+      <button class="btn btn-outline-secondary" type="submit" aria-label="Search">🔍</button>
+    </div>
+
+    <!-- Sorting dropdown -->
+    <label for= "sort" class= "form-label fw-bold mb-0">Sort by:</label>
+    <select name= "sort" id = "sort" class="form-select w-auto" data-auto-submit>
+      <option value= "priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
+      <option value= "due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due Date</option>
+      <option value= "status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+    </select>
+  </form>
+
+  <div class="table-responsive" role="region" aria-label="Tasks" tabindex="0">
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>Title</th>
+        <th>Assigned To</th>
+        <th>Status</th>
+        <th>Priority</th>
+        <th>Due Date</th>
+        {% if can_manage_tasks %}<th>Action</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for task in tasks %}
+        {% include "workflow/partials/task_row_partial.html" with task=task %}
+      {% empty %}
+      <tr>
+        <td colspan="6" class="text-center text-muted">No tasks found.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  {% include "components/pagination.html" with page_obj=tasks %}
+</div>
+<script src="{% static 'js/pages/task-list.js' %}"></script>
+{% endblock %}

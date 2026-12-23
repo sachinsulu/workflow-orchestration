@@ -1,11 +1,14 @@
-{% extends 'accounts/base.html' %}
+{% extends 'layouts/base.html' %}
+{% load static %}
 {% block title %}Home{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/accounts.css' %}">{% endblock %}
+
 {% block content %}
-<div class="container mt-5" style="max-width: 700px;">
+<div class="container mt-5 home-container">
   <div class="card shadow-sm p-4 rounded-4 border-0">
     <div class="d-flex align-items-center mb-3">
-      <div class="initial-circle member-circle fs-3 me-3" style="width: 60px; height: 60px;">
+      <div class="initial-circle member-circle fs-3 me-3 home-avatar">
         {{ request.user.display_name|first|upper }}
       </div>
       <div>
@@ -25,7 +28,7 @@
     </div>
 
     <p class="mb-4">
-      Your role: 
+      Your role:
       {% if request.user.is_superuser %}
         <span class="badge bg-danger">Superuser</span>
       {% else %}

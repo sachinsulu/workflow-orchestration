@@ -2,6 +2,8 @@
 
 A Django application for teams to manage employee signup requests, assign work and track tasks on a list or Kanban board. Managers create tasks with an optional due date. Django balances open work, assigns the task and calculates priority before confirming the save.
 
+See the [project structure](docs/architecture.md) for code locations, request flow and instructions for upgrading an existing checkout.
+
 ## Local setup
 
 Run these commands in **PowerShell from the repository root**. Use the existing Python 3.14 environment in `venv`. The browser loads Bootstrap, HTMX and SortableJS from CDNs.
@@ -21,7 +23,7 @@ Set `SECRET_KEY` in `.env` to a unique value. Django refuses to start with an em
 .\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-[Settings](myproject/settings.py) enable debug mode only with `DJANGO_ENV=development` and `DEBUG=True`. The default environment is production. In production, set `DJANGO_ENV=production`, provide a separate secret and configure `DJANGO_ALLOWED_HOSTS`. Keep the local `.env` out of deployments. `DATABASE_URL` overrides the default local SQLite file `db.sqlite3`.
+[Settings](config/settings.py) enable debug mode only with `DJANGO_ENV=development` and `DEBUG=True`. The default environment is production. In production, set `DJANGO_ENV=production`, provide a separate secret and configure `DJANGO_ALLOWED_HOSTS`. Keep the local `.env` out of deployments. `DATABASE_URL` overrides the default local SQLite file `db.sqlite3`.
 
 ### 2. Initialize a fresh database
 
@@ -70,9 +72,9 @@ Only active accounts are eligible. Manager permissions apply across multiple gro
 
 The board shows all visible open tasks and 25 completed cards per page, newest completions first. The Done badge counts the full visible history. Use **Older** and **Newer** to navigate without losing the open columns. Open cards use High, Medium, Low priority order.
 
-Drag a card or open its title and choose **Update Status**. During a drag save, the board keeps the last confirmed position and disables further drags. A successful save reloads the board to reflect scoring and counts. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/phase-6/test_report.md).
+Drag a card or open its title and choose **Update Status**. During a drag save, the board keeps the last confirmed position and disables further drags. A successful save reloads the board to reflect scoring and counts. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/reports/phase-6/test_report.md).
 
-See the [Phase 5 report](qa/phase-5/test_report.md) for the query budgets, performance measurements and browser checks.
+See the [Phase 5 report](qa/reports/phase-5/test_report.md) for the query budgets, performance measurements and browser checks.
 
 ## Task completion and assignment
 
@@ -88,7 +90,7 @@ Deactivate employees through Django admin. Their open tasks become unassigned an
 
 ## How assignment works
 
-[Views](workflow/views.py) and Django admin use [save_and_score](workflow/services.py) to save the task and score it in one database transaction. Automatic assignment chooses the eligible user with the fewest open tasks. Ties go first to users without tasks, then to the person whose newest assigned task has the lowest ID. A final tie uses user ID. This rotates ties for sequential new tasks, even when earlier tasks close immediately. Counts ignore effort, skill and availability outside the app.
+[Views](workflow/views/) and Django admin use [save_and_score](workflow/services/tasks.py) to save the task and score it in one database transaction. Automatic assignment chooses the eligible user with the fewest open tasks. Ties go first to users without tasks, then to the person whose newest assigned task has the lowest ID. A final tie uses user ID. This rotates ties for sequential new tasks, even when earlier tasks close immediately. Counts ignore effort, skill and availability outside the app.
 
 The assignment model estimates on-time completion for comparison only. Its inputs cannot distinguish people with equal workloads. The priority model still sets priority for dated tasks. An undated task receives Medium and contributes no forecast or completion evidence. A priority prediction exception rolls back the write. An optional assignment prediction failure leaves workload balancing available.
 
@@ -124,24 +126,24 @@ The default assignment report excludes demo tasks and demo assignees. Demo accou
 
 Run `.\venv\Scripts\python.exe manage.py assignment_report` to compare stored forecasts with eligible completed tasks. Open, automatically assigned tasks with deadlines capture the original forecast, workload, days to deadline, initial priority and model version. The rolling workload on the task can change without rewriting the observation. Reassignment or a deadline change discards the observation. Reopened tasks stay out of the comparison until completed again. Existing tasks receive no invented history.
 
-The report compares squared error before and after the old workload penalty. Lower is better. Completed work alone cannot tell us what would have happened under another policy. See the [Phase 4 report](qa/phase-4/test_report.md) for the separate synthetic experiment.
+The report compares squared error before and after the old workload penalty. Lower is better. Completed work alone cannot tell us what would have happened under another policy. See the [Phase 4 report](qa/reports/phase-4/test_report.md) for the separate synthetic experiment.
 
 ## Training and model versions
 
-**Skip training during setup.** The active assignment and priority bundles are in `ml_models/assignment/v1` and `ml_models/priority/v1`. [Artifact validation](workflow/artifacts.py) checks the input columns, encoders and sample predictions at startup. Use only trusted joblib files. The repository includes no original priority training pipeline.
+**Skip training during setup.** The active assignment and priority bundles are in `ml_models/assignment/v1` and `ml_models/priority/v1`. [Artifact validation](workflow/ml/artifacts.py) checks the input columns, encoders and sample predictions at startup. Use only trusted joblib files. The repository includes no original priority training pipeline.
 
 To experiment with a new assignment model, use an unused CSV filename and version. These commands generate synthetic data and train an inactive version.
 
 ```powershell
-.\venv\Scripts\python.exe generate_assignment_data.py .\venv\assignment-experiment.csv --seed 42
-.\venv\Scripts\python.exe train_assignment_model.py .\venv\assignment-experiment.csv --version v2
+.\venv\Scripts\python.exe -m scripts.ml.generate_assignment_data .\venv\assignment-experiment.csv --seed 42
+.\venv\Scripts\python.exe -m scripts.ml.train_assignment_model .\venv\assignment-experiment.csv --version v2
 ```
 
 The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`. It ignores user identifiers. It validates the staged bundle before publishing its directory and refuses to replace an existing version. Review results on independent data before changing `ASSIGNMENT_VERSION`, commit the reviewed model and encoder together, and restart Django. To roll back, restore the previous version constant and restart.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and five Chrome scripts. Local browser checks require installed Google Chrome and CDN access. See the [Phase 9 test report](qa/phase-9/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and five Chrome scripts. Local browser checks require installed Google Chrome and CDN access. See the [Phase 9.5 test report](qa/reports/phase-9.5/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 
@@ -162,7 +164,7 @@ Run migrations before using the updated forms and reopen any creation forms left
 - Signup, profile edits, comments and task deletion also handle SQLite write locks. A confirmed rollback preserves form input or presents a retry button.
 - If the page says **Database busy**, the transaction rolled back. Wait briefly and retry the same form. Inline status changes restore the saved value. Kanban enables dragging again after a confirmed rollback.
 - If the response was lost, check the task list first. Resubmitting the original creation form with the same key cannot create another copy. Deletions after migration 0007 retain only the submission UUID indefinitely to prevent delayed replays. Keys from earlier deletions cannot be recovered. A replay does not apply changed fields. Use Edit for corrections.
-- For a separate task, open a fresh creation form. Titles can repeat. Repeated lock warnings in the logs indicate write contention. See the [Phase 8 measurements](qa/phase-8/test_report.md).
+- For a separate task, open a fresh creation form. Titles can repeat. Repeated lock warnings in the logs indicate write contention. See the [Phase 8 measurements](qa/reports/phase-8/test_report.md).
 
 ### Recovering a failed assignment
 
@@ -177,4 +179,4 @@ Run migrations before using the updated forms and reopen any creation forms left
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-The [service tests](workflow/tests/test_services.py) and [lifecycle tests](workflow/tests/test_lifecycle.py) cover assignment, scoring, forms, admin and status changes. See the [Phase 3 QA report](qa/phase-3/test_report.md) for rollback tests, browser checks and benchmark commands. See [AGENTS.md](AGENTS.md) for change and verification guidelines.
+The [service tests](workflow/tests/test_services.py) and [lifecycle tests](workflow/tests/test_lifecycle.py) cover assignment, scoring, forms, admin and status changes. See the [Phase 3 QA report](qa/reports/phase-3/test_report.md) for rollback tests, browser checks and benchmark commands. See [AGENTS.md](AGENTS.md) for change and verification guidelines.

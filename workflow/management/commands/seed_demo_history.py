@@ -12,7 +12,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from accounts.models import CustomUser, SignupRequest
-from workflow import ml_utils
+from workflow.ml import inference
 from workflow.models import Comment, Task
 from workflow.services import recalculate_task_priority, save_and_score
 
@@ -107,7 +107,7 @@ class Command(BaseCommand):
             return
         if Task.objects.exists() or CustomUser.objects.filter(is_superuser=False).exists() or SignupRequest.objects.exists():
             raise CommandError("Use an empty development workspace. Existing records were left intact.")
-        if not (ml_utils.ML_AVAILABLE and ml_utils.ASSIGNMENT_ML_AVAILABLE):
+        if not (inference.ML_AVAILABLE and inference.ASSIGNMENT_ML_AVAILABLE):
             raise CommandError("Both trusted model bundles must be available.")
         size = options["count"]
         if not 1 <= size <= len(AREAS) * len(WORK):
