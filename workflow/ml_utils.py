@@ -3,7 +3,7 @@ import joblib
 import pandas as pd
 import logging
 from typing import List, Tuple, Dict, Any, Optional
-from django.db.models import Model  # For CustomUser type hint
+from django.db.models import Count
 
 logger = logging.getLogger(__name__)
 
@@ -74,22 +74,23 @@ def predict_best_assignee(users: List[Any], days_to_due: int, priority: str) -> 
 
     from workflow.models import Task
 
+    if not users:
+        return None, {}
+
+    counts = dict(
+        Task.objects.filter(assigned_to_id__in=[user.pk for user in users], status__in=["todo", "in_progress"])
+        .order_by().values_list("assigned_to_id").annotate(total=Count("pk"))
+    )
+    workloads = [counts.get(user.pk, 0) for user in users]
+    inputs = pd.DataFrame({
+        "days_to_due": days_to_due,
+        "workload": workloads,
+        "priority_enc": priority_enc,
+    })
+    probabilities = assignment_model.predict_proba(inputs)[:, 1]
+
     scores = {}
-    for user in users:
-        # Live workload — works for everyone including new users (returns 0)
-        current_workload = Task.objects.filter(
-            assigned_to=user,
-            status__in=['todo', 'in_progress']
-        ).count()
-
-        X_input = pd.DataFrame({
-            'days_to_due': [days_to_due],
-            'workload': [current_workload],
-            'priority_enc': [priority_enc],
-        })
-
-        success_prob = assignment_model.predict_proba(X_input)[0][1]
-
+    for user, current_workload, success_prob in zip(users, workloads, probabilities):
         # Burnout penalty
         if current_workload >= 10:
             burnout_penalty = 0.4
@@ -107,16 +108,6 @@ def predict_best_assignee(users: List[Any], days_to_due: int, priority: str) -> 
             'burnout_penalty': round(burnout_penalty, 3),
             'final_score': round(final_score, 3),
         }
-
-        logger.debug(
-            f"User: {user.username} | prob: {success_prob:.3f} | "
-            f"workload: {current_workload} | penalty: {burnout_penalty:.3f} | "
-            f"score: {final_score:.3f}"
-        )
-
-    if not scores:
-        logger.warning("No scoreable users, falling back to first user.")
-        return (users[0], {}) if users else (None, {})
 
     best_username = max(scores, key=lambda u: scores[u]['final_score'])
     return scores[best_username]['user'], scores

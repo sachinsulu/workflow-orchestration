@@ -3,7 +3,7 @@
     <td><a href="{% url 'task_detail' task.pk %}" class="text-decoration-none fw-bold text-primary">{{ task.title }}</a></td>
     <td>{% if task.assigned_to %}@{{ task.assigned_to.username }}{% else %}Unassigned{% endif %}</td>
     <td>
-      <!-- HTMX inline status update form -->
+      {% if error %}<div class="text-danger" role="alert">{{ error }}</div>{% endif %}
       <form hx-post="{% url 'update_task_status' task.id %}" hx-target="#task-row-{{ task.id }}" hx-swap="outerHTML" class="m-0 p-0">
           {% csrf_token %}
           <select name="status" class="form-select form-select-sm w-auto" 

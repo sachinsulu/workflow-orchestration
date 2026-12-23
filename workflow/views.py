@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Case, When, IntegerField, Q
 from django.core.paginator import Paginator
 
-from .tasks import assign_and_score_task_async, recalculate_task_priority_async
+from .services import TaskProcessingError, save_and_score
 
 from accounts.models import CustomUser
 from accounts.permissions import can_manage_tasks
@@ -54,14 +54,17 @@ def create_task(request):
     if request.method == 'POST':
         form = TaskForm(request.POST)
         if form.is_valid():
-            task = form.save()
-            if task.assigned_to_id is None:
-                assign_and_score_task_async.delay(task.pk)
-                messages.success(request, "Task created. Automatic assignment requested.")
+            task = form.save(commit=False)
+            try:
+                save_and_score(task)
+            except TaskProcessingError as error:
+                form.add_error(None, str(error))
+                return render(request, "workflow/create_task.html", {"form": form}, status=503)
+            if task.assigned_to_id:
+                messages.success(request, f"Task created and assigned to {task.assigned_to.username}.")
             else:
-                recalculate_task_priority_async.delay(task.pk)
-                messages.success(request, "Task created and assigned.")
-            return redirect('task_list')
+                messages.warning(request, "Task created unassigned. No eligible user was available.")
+            return redirect("task_list")
     else:
         form = TaskForm()
 
@@ -114,8 +117,7 @@ def task_list(request):
 def _set_status(task, status):
     if status != task.status:
         task.status = status
-        task.save(update_fields=["status"])
-        recalculate_task_priority_async.delay(task.pk)
+        save_and_score(task, fields={"status"})
 
 
 @login_required
@@ -130,7 +132,14 @@ def update_task_status(request, task_id):
             messages.error(request, "Invalid status value.")
             return render(request, 'workflow/update_task.html', {'task': task})
 
-        _set_status(task, new_status)
+        try:
+            _set_status(task, new_status)
+        except TaskProcessingError as error:
+            task.refresh_from_db()
+            if request.headers.get("HX-Request"):
+                return render(request, "workflow/task_row_partial.html", {"task": task, "error": str(error)})
+            messages.error(request, str(error))
+            return render(request, "workflow/update_task.html", {"task": task}, status=503)
 
         if request.headers.get('HX-Request'):
             # Return just the updated row for HTMX
@@ -162,7 +171,11 @@ def update_task_status_htmx(request, pk):
     new_status = request.POST.get("status")
     if new_status not in dict(Task.STATUS_CHOICES):
         return render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=400)
-    _set_status(task, new_status)
+    try:
+        _set_status(task, new_status)
+    except TaskProcessingError:
+        task.refresh_from_db()
+        return render(request, "workflow/kanban_task_card_partial.html", {"task": task}, status=503)
 
     return render(request, 'workflow/kanban_task_card_partial.html', {'task': task})
 
@@ -231,11 +244,11 @@ def edit_task(request, pk):
         form = TaskForm(request.POST, instance=task)
         if form.is_valid():
             task = form.save(commit=False)
-            fields = form.edit_fields()
-            if fields:
-                task.save(update_fields=fields)
-                recalculate_task_priority_async.delay(task.pk)
-
+            try:
+                save_and_score(task, fields=form.edit_fields())
+            except TaskProcessingError as error:
+                form.add_error(None, str(error))
+                return render(request, "workflow/edit_task.html", {"form": form, "task": task}, status=503)
             messages.success(request, "Task updated successfully.")
             return redirect('task_list')
     else:

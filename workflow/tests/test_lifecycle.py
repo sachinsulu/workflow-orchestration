@@ -11,7 +11,6 @@ from accounts.models import CustomUser
 from workflow.forms import TaskForm
 from workflow.models import Task
 from workflow.services import assign_task_and_set_priority, recalculate_task_priority
-from workflow.tasks import assign_and_score_task_async
 
 pytestmark = pytest.mark.django_db
 
@@ -48,21 +47,18 @@ def test_completion_lifecycle(client, manager, route):
         if route == "row":
             headers["HTTP_HX_REQUEST"] = "true"
 
-    with patch("workflow.views.recalculate_task_priority_async.delay") as enqueue:
-        for status in ["done", "done", "in_progress", "done"]:
-            previous = task.completed_at
-            response = client.post(path, {**data, "status": status}, **headers)
-            assert response.status_code == (200 if route in ("row", "kanban") else 302)
-            task.refresh_from_db()
-            assert task.status == status
-            if status == "done":
-                assert task.completed_at and task.was_on_time is True
-                if previous:
-                    assert task.completed_at == previous
-            else:
-                assert task.completed_at is None and task.was_on_time is None
-        if route != "admin":
-            enqueue.assert_called_with(task.pk)
+    for status in ["done", "done", "in_progress", "done"]:
+        previous = task.completed_at
+        response = client.post(path, {**data, "status": status}, **headers)
+        assert response.status_code == (200 if route in ("row", "kanban") else 302)
+        task.refresh_from_db()
+        assert task.status == status
+        if status == "done":
+            assert task.completed_at and task.was_on_time is True
+            if previous:
+                assert task.completed_at == previous
+        else:
+            assert task.completed_at is None and task.was_on_time is None
 
 
 @pytest.mark.parametrize("second,on_time", [(0, False), (-1, True)])
@@ -80,48 +76,42 @@ def test_kathmandu_midnight(second, on_time):
 
 def test_manual_assignment_and_reassignment(client, manager, member):
     data = {"title": "Manual", "status": "done", "assigned_to": member.pk}
-    with patch("workflow.views.assign_and_score_task_async.delay") as auto, \
-            patch("workflow.views.recalculate_task_priority_async.delay") as score:
-        assert client.post("/tasks/create/", data).status_code == 302
-        task = Task.objects.get()
-        assert task.completed_at and task.assigned_to == member
-        auto.assert_not_called()
-        score.assert_called_once_with(task.pk)
-        url = f"/tasks/{task.pk}/edit/"
-        client.post(url, {**data, "assigned_to": manager.pk})
-        task.refresh_from_db()
-        assert task.assigned_to == manager
-        member.is_active = False
-        member.save()
-        assert client.post(url, data).status_code == 200
-        task.refresh_from_db()
-        assert task.assigned_to == manager
-        client.post(url, {**data, "assigned_to": ""})
-        task.refresh_from_db()
-        assert task.assigned_to is None and task.workload == 0
-        assert assign_and_score_task_async.run(task.pk) is False
-        task.refresh_from_db()
-        assert task.assigned_to is None
+    assert client.post("/tasks/create/", data).status_code == 302
+    task = Task.objects.get()
+    assert task.completed_at and task.assigned_to == member
+    url = f"/tasks/{task.pk}/edit/"
+    client.post(url, {**data, "assigned_to": manager.pk})
+    task.refresh_from_db()
+    assert task.assigned_to == manager
+    member.is_active = False
+    member.save()
+    assert client.post(url, data).status_code == 200
+    task.refresh_from_db()
+    assert task.assigned_to == manager
+    client.post(url, {**data, "assigned_to": ""})
+    task.refresh_from_db()
+    assert task.assigned_to is None and task.workload == 0
+    assert assign_task_and_set_priority(task) is False
+    task.refresh_from_db()
+    assert task.assigned_to is None
 
 
 def test_no_candidates_and_manual_recovery(client):
     root = CustomUser.objects.create(username="root", employee_id="R", is_superuser=True, is_first_login=False)
     client.force_login(root)
-    with patch("workflow.views.assign_and_score_task_async.delay") as auto:
-        client.post("/tasks/create/", {"title": "Pending", "status": "todo"})
+    client.post("/tasks/create/", {"title": "Pending", "status": "todo"})
     task = Task.objects.get()
-    auto.assert_called_once_with(task.pk)
-    assert assign_and_score_task_async.run(task.pk) is False
+    assert task.assigned_to is None and not task.auto_assign_pending
+    assert assign_task_and_set_priority(task) is False
     Task.objects.create(title="Other")
     recalculate_task_priority(task)
     assert task.workload == 0
     for path in ["/tasks/", "/kanban/", f"/tasks/{task.pk}/"]:
         assert b"Unassigned" in client.get(path).content
     candidate = CustomUser.objects.create(username="new", employee_id="N")
-    with patch("workflow.views.recalculate_task_priority_async.delay"):
-        client.post(f"/tasks/{task.pk}/edit/", {
-            "title": task.title, "status": "todo", "assigned_to": candidate.pk,
-        })
+    client.post(f"/tasks/{task.pk}/edit/", {
+        "title": task.title, "status": "todo", "assigned_to": candidate.pk,
+    })
     task.refresh_from_db()
     assert task.assigned_to == candidate
 
@@ -212,23 +202,19 @@ def test_model_fallbacks(member):
     assert task.assigned_to == member and task.priority == "Medium"
 
 
-def test_admin_create_and_reassign(client, manager, member, django_capture_on_commit_callbacks):
+def test_admin_create_and_reassign(client, manager, member):
     manager.is_superuser = manager.is_staff = True
     manager.save()
     data = {"title": "Admin task", "assigned_to": member.pk, "status": "done"}
-    with patch("workflow.admin.recalculate_task_priority_async.delay") as score:
-        with django_capture_on_commit_callbacks(execute=True):
-            assert client.post(reverse("admin:workflow_task_add"), data).status_code == 302
-        task = Task.objects.get()
-        score.assert_called_once_with(task.pk)
-        assert task.assigned_to == member and task.completed_at
-        completed = task.completed_at
-        url = reverse("admin:workflow_task_change", args=[task.pk])
-        invalid = client.post(url, {**data, "assigned_to": manager.pk})
-        assert "assigned_to" in invalid.context["adminform"].form.errors
-        other = CustomUser.objects.create(username="other", employee_id="O")
-        with django_capture_on_commit_callbacks(execute=True):
-            response = client.post(url, {**data, "assigned_to": other.pk})
-            assert response.status_code == 302
-        task.refresh_from_db()
-        assert task.assigned_to == other and task.completed_at == completed
+    assert client.post(reverse("admin:workflow_task_add"), data).status_code == 302
+    task = Task.objects.get()
+    assert task.assigned_to == member and task.completed_at
+    completed = task.completed_at
+    url = reverse("admin:workflow_task_change", args=[task.pk])
+    invalid = client.post(url, {**data, "assigned_to": manager.pk})
+    assert "assigned_to" in invalid.context["adminform"].form.errors
+    other = CustomUser.objects.create(username="other", employee_id="O")
+    response = client.post(url, {**data, "assigned_to": other.pk})
+    assert response.status_code == 302
+    task.refresh_from_db()
+    assert task.assigned_to == other and task.completed_at == completed

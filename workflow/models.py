@@ -38,7 +38,7 @@ class Task(models.Model):
         if self._state.adding:
             self.auto_assign_pending = self.assigned_to_id is None
         elif fields is not None and "assigned_to" in fields:
-            # Manual assignment (including clearing it) wins over pending jobs.
+            # Manual assignment (including clearing it) disables automatic selection.
             self.auto_assign_pending = False
             self.workload = 0
             fields = set(fields) | {"auto_assign_pending", "workload"}

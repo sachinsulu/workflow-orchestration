@@ -1,6 +1,6 @@
 # Workflow Orchestration
 
-A Django application for teams to manage employee signup requests, assign work and track tasks on a list or Kanban board. Managers create tasks with an optional due date. A Celery worker scores eligible users, assigns the task and estimates its priority.
+A Django application for teams to manage employee signup requests, assign work and track tasks on a list or Kanban board. Managers create tasks with an optional due date. Django scores eligible users, assigns the task and calculates priority before confirming the save.
 
 ## Local setup
 
@@ -21,7 +21,7 @@ Set `SECRET_KEY` in `.env` to a unique value. Django refuses to start with an em
 .\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-[Settings](myproject/settings.py) enable debug mode only with `DJANGO_ENV=development` and `DEBUG=True`. The default environment is production. In production, set `DJANGO_ENV=production`, provide a separate secret and configure `DJANGO_ALLOWED_HOSTS`. Keep the local `.env` out of deployments. `DATABASE_URL` overrides the default local SQLite file `db.sqlite3`. See [.env.example](.env.example) for the optional Celery broker and result backend override.
+[Settings](myproject/settings.py) enable debug mode only with `DJANGO_ENV=development` and `DEBUG=True`. The default environment is production. In production, set `DJANGO_ENV=production`, provide a separate secret and configure `DJANGO_ALLOWED_HOSTS`. Keep the local `.env` out of deployments. `DATABASE_URL` overrides the default local SQLite file `db.sqlite3`.
 
 ### 2. Initialize a fresh database
 
@@ -45,11 +45,11 @@ Open [the local site](http://127.0.0.1:8000/). Press Ctrl+C to stop the server.
 
 ## Try the workflow
 
-You can complete steps 1 and 2 with Django alone. Steps 3 and 4 require a working Celery broker and worker. The current views save task changes before sending jobs, so a queue error can occur after the database has already changed.
+Only the Django server and its configured database are needed for this workflow.
 
 1. Submit a request at [Signup](http://127.0.0.1:8000/signup/) using a unique alphanumeric employee ID.
 2. [Log in](http://127.0.0.1:8000/login/) as the superuser. Follow the first-login password prompt. Open [Pending requests](http://127.0.0.1:8000/pending-requests/) and create a **Member** from the request.
-3. [Create a task](http://127.0.0.1:8000/tasks/create/) as the superuser. Wait for the worker to finish and refresh the [task list](http://127.0.0.1:8000/tasks/). On a fresh database with one eligible member, that member should be assigned.
+3. [Create a task](http://127.0.0.1:8000/tasks/create/) as the superuser. Check the [task list](http://127.0.0.1:8000/tasks/) after the redirect. On a fresh database with one eligible member, that member should be assigned.
 4. Sign in as the member in a private window. Change the initial password, open [Kanban](http://127.0.0.1:8000/kanban/), move the card to In Progress and refresh to confirm the change persisted. Open the task to add a comment.
 
 ## Access and assignment
@@ -66,15 +66,17 @@ Only active accounts are eligible. Manager permissions apply across multiple gro
 
 ## Task completion and assignment
 
-Managers and superusers can choose an eligible assignee on creation or leave **Assign automatically** selected. In Edit, choose a different person to reassign or **Unassigned** to clear the assignment. A delayed automatic job cannot override that change. If no candidate is available, the task stays unassigned. Use Edit once a candidate is available.
+Managers and superusers can choose an eligible assignee on creation or leave **Assign automatically** selected. In Edit, choose a different person to reassign or **Unassigned** to clear the assignment. Later priority refreshes preserve manual choices. If no candidate is available, the task stays unassigned. Use Edit once a candidate is available.
 
 Moving a task to Done records one completion time. The entire due date counts as on time in Kathmandu. Tasks without a deadline count as on time. Reopening clears both completion fields. Completing the task again records a new result.
 
 ## How assignment works
 
-[Views](workflow/views.py) save the task and enqueue its ID. [Celery tasks](workflow/tasks.py) reload the row and call [workflow services](workflow/services.py). The worker predicts initial priority, scores candidates using time until due, workload and priority, then recalculates priority for the selected user. Open work includes `todo` and `in_progress`. Edits and status changes queue recalculation for the changed task. Workload is a snapshot of the assignee's other open tasks. Unassigned tasks have zero workload.
+[Views](workflow/views.py) and Django admin use [save_and_score](workflow/services.py) to save the task and score it in one database transaction. Automatic assignment gathers candidate workloads in one query and predicts scores in one batch. The selected person's workload informs the final priority. If scoring raises an error, the transaction rolls back and the user can retry.
 
-To refresh all open tasks as dates or other workloads change, run this command from the project root. It runs directly without a broker. No schedule is installed. For daily refreshes, run it after midnight in Kathmandu.
+Open work includes `todo` and `in_progress`. Edits and status changes recalculate the changed task immediately. Workload is a snapshot of the assignee's other open tasks. Unassigned tasks have zero workload.
+
+To refresh all open tasks as dates or other workloads change, run this command from the project root. No schedule is installed. For daily refreshes, run it after midnight in Kathmandu.
 
 ```powershell
 .\venv\Scripts\python.exe manage.py refresh_priorities
@@ -82,9 +84,9 @@ To refresh all open tasks as dates or other workloads change, run this command f
 
 | Symptom | What to check |
 | --- | --- |
-| Task submission fails while queuing a job | Inspect the task list before retrying. The row may already have been saved. |
-| A new task stays unassigned | Check worker output and confirm at least one eligible account exists. A superuser alone is insufficient. |
-| Tasks always get Medium priority or the first eligible user | Check startup and worker logs. These are the fallbacks when the corresponding models fail to load. |
+| Task changes were not saved | Check the application logs for scoring errors. Retry after correcting the cause. |
+| A new task stays unassigned | Confirm at least one eligible account exists. A superuser alone is insufficient. |
+| Tasks always get Medium priority or the first eligible user | Check model loading in the application logs. These are the fallbacks when the corresponding models fail to load. |
 
 The tracked models are ready for local use. **Skip training during setup.** `generate_assignment_data.py` trains on synthetic data and overwrites the assignment model and priority encoder. `train_assignment_model.py` reads `assignment_data.csv` and overwrites the same files with a model requiring an extra `user_enc` feature that [runtime inference](workflow/ml_utils.py) does not supply.
 
@@ -94,4 +96,4 @@ The tracked models are ready for local use. **Skip training during setup.** `gen
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-The [service tests](workflow/tests/test_services.py) and [lifecycle tests](workflow/tests/test_lifecycle.py) cover assignment, scoring, forms, admin and status changes. They run without a broker or worker. Use the manual workflow above to check queue delivery and browser behavior. See [AGENTS.md](AGENTS.md) for change and verification guidelines.
+The [service tests](workflow/tests/test_services.py) and [lifecycle tests](workflow/tests/test_lifecycle.py) cover assignment, scoring, forms, admin and status changes. See the [Phase 3 QA report](qa/phase-3/test_report.md) for rollback tests, browser checks and benchmark commands. See [AGENTS.md](AGENTS.md) for change and verification guidelines.

@@ -155,8 +155,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     })
                     .catch(error => {
                         console.error('Error updating task status:', error);
-                        // Revert the drag operation visually if it failed by reloading or moving back
                         alert("Failed to update task status. Please try again.");
+                        window.location.reload();
                     });
                 }
             },
