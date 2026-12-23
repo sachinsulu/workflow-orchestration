@@ -64,6 +64,12 @@ Only the Django server and its configured database are needed for this workflow.
 
 Only active accounts are eligible. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
 
+## Kanban history
+
+The board shows all visible open tasks and 25 completed cards per page, newest completions first. The Done badge counts the full visible history. Use **Older** and **Newer** to navigate without losing the open columns. A move across a full history page reloads the board to keep counts and pagination aligned.
+
+See the [Phase 5 report](qa/phase-5/test_report.md) for the query budgets, performance measurements and browser checks.
+
 ## Task completion and assignment
 
 Managers and superusers can choose an eligible assignee on creation or leave **Assign automatically** selected. In Edit, choose a different person to reassign or **Unassigned** to clear the assignment. Later priority refreshes preserve manual choices. If no candidate is available, the task stays unassigned. Use Edit once a candidate is available.

@@ -24,16 +24,12 @@
                 <div class="card-header bg-white border-bottom-0 py-3">
                     <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-secondary">
                         <span class="d-flex align-items-center"><i class="bi bi-circle text-secondary me-2"></i> To Do</span>
-                        <span class="badge bg-secondary rounded-pill" id="todo-count">
-                            {{ tasks|length|default:0 }} <!-- Ideally, this count should be accurate per column. For simplicity, client JS will update it -->
-                        </span>
+                        <span class="badge bg-secondary rounded-pill" id="todo-count">{{ todo|length }}</span>
                     </h5>
                 </div>
                 <div class="card-body p-2 bucket" id="todo" data-status="todo" style="min-height: 200px;">
-                    {% for task in tasks %}
-                        {% if task.status == 'todo' %}
-                            {% include 'workflow/kanban_task_card_partial.html' %}
-                        {% endif %}
+                    {% for task in todo %}
+                        {% include 'workflow/kanban_task_card_partial.html' %}
                     {% endfor %}
                 </div>
             </div>
@@ -45,14 +41,12 @@
                 <div class="card-header bg-white border-bottom-0 py-3">
                     <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-primary">
                         <span class="d-flex align-items-center"><i class="bi bi-play-circle-fill text-primary me-2"></i> In Progress</span>
-                        <span class="badge bg-primary rounded-pill" id="inprogress-count">0</span>
+                        <span class="badge bg-primary rounded-pill" id="inprogress-count">{{ in_progress|length }}</span>
                     </h5>
                 </div>
                 <div class="card-body p-2 bucket" id="in_progress" data-status="in_progress" style="min-height: 200px;">
-                    {% for task in tasks %}
-                        {% if task.status == 'in_progress' %}
-                            {% include 'workflow/kanban_task_card_partial.html' %}
-                        {% endif %}
+                    {% for task in in_progress %}
+                        {% include 'workflow/kanban_task_card_partial.html' %}
                     {% endfor %}
                 </div>
             </div>
@@ -64,14 +58,23 @@
                 <div class="card-header bg-white border-bottom-0 py-3">
                     <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-success">
                         <span class="d-flex align-items-center"><i class="bi bi-check-circle-fill text-success me-2"></i> Done</span>
-                        <span class="badge bg-success rounded-pill" id="done-count">0</span>
+                        <span class="badge bg-success rounded-pill" id="done-count">{{ done_page.paginator.count }}</span>
                     </h5>
                 </div>
+                {% if done_page.has_other_pages %}
+                <nav aria-label="Completed tasks" class="px-3 py-2 d-flex justify-content-between align-items-center">
+                    {% if done_page.has_previous %}
+                        <a href="?done_page={{ done_page.previous_page_number }}">Newer</a>
+                    {% endif %}
+                    <span class="small text-muted">{{ done_page.start_index }} &ndash; {{ done_page.end_index }} of {{ done_page.paginator.count }}</span>
+                    {% if done_page.has_next %}
+                        <a href="?done_page={{ done_page.next_page_number }}">Older</a>
+                    {% endif %}
+                </nav>
+                {% endif %}
                 <div class="card-body p-2 bucket" id="done" data-status="done" style="min-height: 200px;">
-                    {% for task in tasks %}
-                        {% if task.status == 'done' %}
-                            {% include 'workflow/kanban_task_card_partial.html' %}
-                        {% endif %}
+                    {% for task in done_page %}
+                        {% include 'workflow/kanban_task_card_partial.html' %}
                     {% endfor %}
                 </div>
             </div>
@@ -100,10 +103,14 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    const completedTotal = Number(document.getElementById('done-count').textContent);
+    const pageSize = {{ done_page.paginator.per_page }};
     function updateCounts() {
         document.getElementById('todo-count').innerText = document.getElementById('todo').children.length;
         document.getElementById('inprogress-count').innerText = document.getElementById('in_progress').children.length;
-        document.getElementById('done-count').innerText = document.getElementById('done').children.length;
+        if (completedTotal <= pageSize) {
+            document.getElementById('done-count').innerText = document.getElementById('done').children.length;
+        }
     }
 
     // Initialize counts on load
@@ -149,6 +156,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         return response.text();
                     })
                     .then(html => {
+                        // A change across a page boundary shifts the visible history.
+                        if (completedTotal >= pageSize && (oldStatus === 'done' || newStatus === 'done')) {
+                            window.location.reload();
+                            return;
+                        }
                         // We replace the outerHTML of the item with the fresh rendered card
                         // This ensures badges, borders, and styles match the new status
                         itemEl.outerHTML = html;

@@ -10,8 +10,8 @@
       {% if request.user.is_superuser %}
         <span class="badge bg-danger">Superuser</span>
       {% else %}
-        {% for group in request.user.groups.all %}
-          <span class="badge bg-info">{{ group.name }}</span>
+        {% for role in role_names %}
+          <span class="badge bg-info">{{ role }}</span>
         {% empty %}
           <span class="badge bg-secondary">Member</span>
         {% endfor %}

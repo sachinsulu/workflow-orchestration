@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 4 implementation complete.** Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 5 complete.** Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -62,10 +62,14 @@ All 53 tests passed. In the two-user scenario the previous model assigned six co
 
 ## Phase 5 — Performance
 
-- [ ] (19) Compute permissions once per request and optimize group lookups in the user directory. Compare 1 and 25 tasks. Target 10 or fewer queries for the 25-row manager list, down from 83.
-- [ ] (20) Aggregate candidate workloads, batch predictions, combine dashboard counts and limit completed-card history. Use query plans to justify any new indexes.
+- [x] (19) Compute permissions once per request and optimize group lookups in the user directory. Compare 1 and 25 tasks. Target 10 or fewer queries for the 25-row manager list, down from 83.
+- [x] (20) Aggregate candidate workloads, batch predictions, combine dashboard counts and limit completed-card history. Use query plans to justify any new indexes.
 
 **Exit check** — Record before-and-after query counts and response times on matching fixtures. Add regression tests for query growth.
+
+**Verification**
+
+The manager task list used five queries for both one and 25 rows. Manager analytics dropped from 15 to five queries. Chrome verified history navigation, dragging into and out of Done, and inline status changes. See the [Phase 5 QA report](qa/phase-5/test_report.md) for matching fixtures, timings and query plans.
 
 ## Phase 6 — Browser behavior and usability
 
