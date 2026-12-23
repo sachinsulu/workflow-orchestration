@@ -18,7 +18,15 @@ SECRET_KEY = env("SECRET_KEY", default="").strip()
 if not SECRET_KEY or SECRET_KEY.startswith("django-insecure-"):
     raise ImproperlyConfigured("Set a unique SECRET_KEY in the environment or .env.")
 
-ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+PRODUCTION = ENVIRONMENT == "production"
+ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[] if PRODUCTION else ["localhost", "127.0.0.1"])
+if PRODUCTION and (not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS):
+    raise ImproperlyConfigured("Set explicit DJANGO_ALLOWED_HOSTS in production.")
+
+SECURE_SSL_REDIRECT = PRODUCTION
+SESSION_COOKIE_SECURE = PRODUCTION
+CSRF_COOKIE_SECURE = PRODUCTION
+SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=300) if PRODUCTION else 0
 
 
 # Application definition
@@ -115,6 +123,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -168,8 +177,14 @@ LOGGING = {
         },
         'workflow': {
             'handlers': ['console', 'file'],
-            'level': 'DEBUG',
+            'level': 'INFO' if PRODUCTION else 'DEBUG',
             'propagate': True,
         },
     },
 }
+
+# Hosted processes report to stderr without requiring a writable checkout.
+if PRODUCTION:
+    del LOGGING["handlers"]["file"]
+    for config in LOGGING["loggers"].values():
+        config["handlers"] = ["console"]

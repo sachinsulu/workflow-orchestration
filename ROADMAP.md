@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 5 complete.** Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 7 implemented.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -86,11 +86,13 @@ The manager task list used five queries for both one and 25 rows. Manager analyt
 
 ## Phase 7 — Automated checks and release readiness
 
-- [ ] (25) Add GitHub Actions checks for dependency consistency, Django configuration, migrations, regression tests and browser smoke tests. Include a real worker integration check if the worker stays.
-- [ ] Verify production configuration, error reporting and recovery procedures. Document how to identify and recover failed assignments.
-- [ ] Review the README, agent instructions and outstanding findings against the implemented behavior.
+- [x] (25) Add GitHub Actions checks for dependency consistency, Django configuration, migrations, regression tests and browser smoke tests. Include a real worker integration check if the worker stays.
+- [x] Verify production configuration, error reporting and recovery procedures. Document how to identify and recover failed assignments.
+- [x] Review the README, agent instructions and outstanding findings against the implemented behavior.
 
 **Exit check** — A clean CI run passes and the release notes identify any remaining limitations.
+
+[Release checks and limitations](qa/phase-7/test_report.md)
 
 ## Architecture review after Phase 7
 

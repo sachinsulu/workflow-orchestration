@@ -1,0 +1,57 @@
+name: Release checks
+
+on:
+  push:
+    branches: [main, 'phase-*/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DJANGO_ENV: development
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DEBUG: 'False'
+      DATABASE_URL: sqlite:///db.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+      - name: Prepare disposable runner
+        run: |
+          python -m venv venv
+          echo "SECRET_KEY=$(openssl rand -hex 64)" >> "$GITHUB_ENV"
+      - name: Install and verify dependencies
+        run: |
+          venv/bin/python -m pip install -r requirements.txt
+          venv/bin/python -m pip check
+      - name: Verify Django and migrations on a fresh database
+        run: |
+          venv/bin/python manage.py check
+          venv/bin/python manage.py makemigrations --check --dry-run
+          venv/bin/python manage.py migrate --noinput
+          venv/bin/python manage.py migrate --check
+      - name: Check production settings and static files
+        env:
+          DJANGO_ENV: production
+          DJANGO_ALLOWED_HOSTS: workflow.example.org
+        run: |
+          venv/bin/python manage.py check_release
+          venv/bin/python manage.py collectstatic --noinput --verbosity 0
+      - name: Run regression tests
+        run: venv/bin/python -m pytest -q
+      - name: Verify recovery, Kanban and session handling in Chrome
+        run: |
+          google-chrome --version
+          venv/bin/python qa/phase-3/browser_check.py
+          venv/bin/python qa/phase-5/browser_check.py
+          venv/bin/python qa/phase-6/browser_check.py
