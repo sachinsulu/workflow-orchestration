@@ -10,6 +10,10 @@ class CustomUser(AbstractUser):
     phone_number = models.CharField(max_length=20, blank=True, null=True)  # new
     is_first_login = models.BooleanField(default=True)
 
+    @property
+    def display_name(self):
+        return self.name.strip() or self.get_full_name() or self.username
+
     def __str__(self):
         return f"{self.username}"
 

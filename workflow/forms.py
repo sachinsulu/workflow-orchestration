@@ -57,5 +57,5 @@ class CommentForm(forms.ModelForm):
             'text': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Leave a comment...'}),
         }
         labels = {
-            'text': ''
+            'text': 'Comment'
         }

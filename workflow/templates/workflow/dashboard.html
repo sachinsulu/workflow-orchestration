@@ -5,7 +5,7 @@
 <div class="container my-5">
   <div class="mb-4">
     <h2 class="fw-bold">📊 Dashboard</h2>
-    <p class="text-muted">Welcome, {{ request.user.get_full_name|default:request.user.username }}</p>
+    <p class="text-muted">Welcome, {{ request.user.display_name }}</p>
     <p>Your role: 
       {% if request.user.is_superuser %}
         <span class="badge bg-danger">Superuser</span>

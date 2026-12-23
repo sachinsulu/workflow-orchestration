@@ -5,11 +5,11 @@
 <div class="card shadow-sm p-4">
   <h2 class="mb-4 fw-bold">📋 Task List</h2>
 
-  <form method="get" class="mb-3 d-flex align-items-center gap-2">
+  <form method="get" class="mb-3 d-flex flex-wrap align-items-center gap-2">
     <!-- Search Bar -->
     <div class="input-group w-auto me-auto">
-      <input type="text" name="q" class="form-control" placeholder="Search tasks..." value="{{ query }}">
-      <button class="btn btn-outline-secondary" type="submit">🔍</button>
+      <input type="text" name="q" aria-label="Search tasks" class="form-control" placeholder="Search tasks..." value="{{ query }}">
+      <button class="btn btn-outline-secondary" type="submit" aria-label="Search">🔍</button>
     </div>
 
     <!-- Sorting dropdown -->
@@ -21,6 +21,7 @@
     </select>
   </form>
 
+  <div class="table-responsive" role="region" aria-label="Tasks" tabindex="0">
   <table class="table table-hover align-middle">
     <thead class="table-light">
       <tr>
@@ -29,7 +30,7 @@
         <th>Status</th>
         <th>Priority</th>
         <th>Due Date</th>
-        <th>Action</th>
+        {% if can_manage_tasks %}<th>Action</th>{% endif %}
       </tr>
     </thead>
     <tbody>
@@ -42,15 +43,16 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
 
   <!-- Pagination Controls -->
   {% if tasks.has_other_pages %}
   <nav aria-label="Task pagination" class="mt-4">
-    <ul class="pagination justify-content-center">
+    <ul class="pagination flex-wrap justify-content-center">
       {% if tasks.has_previous %}
       <li class="page-item">
         <a class="page-link"
-          href="?page={{ tasks.previous_page_number }}&sort={{ sort_by }}&q={{ query|default_if_none:'' }}">Previous</a>
+          href="{% querystring page=tasks.previous_page_number %}">Previous</a>
       </li>
       {% else %}
       <li class="page-item disabled"><span class="page-link">Previous</span></li>
@@ -61,14 +63,14 @@
       <li class="page-item active" aria-current="page"><span class="page-link">{{ i }}</span></li>
       {% else %}
       <li class="page-item"><a class="page-link"
-          href="?page={{ i }}&sort={{ sort_by }}&q={{ query|default_if_none:'' }}">{{ i }}</a></li>
+          href="{% querystring page=i %}">{{ i }}</a></li>
       {% endif %}
       {% endfor %}
 
       {% if tasks.has_next %}
       <li class="page-item">
         <a class="page-link"
-          href="?page={{ tasks.next_page_number }}&sort={{ sort_by }}&q={{ query|default_if_none:'' }}">Next</a>
+          href="{% querystring page=tasks.next_page_number %}">Next</a>
       </li>
       {% else %}
       <li class="page-item disabled"><span class="page-link">Next</span></li>
@@ -78,4 +80,15 @@
   {% endif %}
 
 </div>
+<script>
+  // Never swap a redirected login page into a table row.
+  document.body.addEventListener('htmx:beforeSwap', event => {
+    const { xhr, target } = event.detail;
+    if (target.matches('tr') && (xhr.status >= 400 || !xhr.responseURL ||
+        new URL(xhr.responseURL).pathname !== target.querySelector("form").getAttribute("action"))) {
+      event.detail.shouldSwap = false;
+      window.location.reload();
+    }
+  });
+</script>
 {% endblock %}

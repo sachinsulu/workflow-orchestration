@@ -8,7 +8,7 @@
     <div class="row mb-4 align-items-center">
         <div class="col">
             <h2 class="mb-0 fw-bold">🚀 Kanban Board</h2>
-            <p class="text-muted mb-0">Drag and drop tasks to update their status.</p>
+            <p class="text-muted mb-0">Drag a card or open its title and choose Update Status.</p>
         </div>
         {% if can_manage_tasks %}
         <div class="col-auto">
@@ -17,9 +17,10 @@
         {% endif %}
     </div>
 
-    <div class="row g-4 kanban-container overflow-auto flex-nowrap pb-4" style="min-height: 60vh;">
+    <div id="move-message" role="status" class="sticky-top bg-white"></div>
+    <div class="row g-4 kanban-container overflow-auto flex-lg-nowrap pb-4" style="min-height: 60vh;">
         <!-- To Do Column -->
-        <div class="col-12 col-md-6 col-lg-4" style="min-width: 350px;">
+        <div class="col-12 col-lg-4">
             <div class="card bg-light border-0 shadow-sm h-100">
                 <div class="card-header bg-white border-bottom-0 py-3">
                     <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-secondary">
@@ -36,7 +37,7 @@
         </div>
 
         <!-- In Progress Column -->
-        <div class="col-12 col-md-6 col-lg-4" style="min-width: 350px;">
+        <div class="col-12 col-lg-4">
             <div class="card bg-light border-0 shadow-sm h-100">
                 <div class="card-header bg-white border-bottom-0 py-3">
                     <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-primary">
@@ -53,7 +54,7 @@
         </div>
 
         <!-- Done Column -->
-        <div class="col-12 col-md-6 col-lg-4" style="min-width: 350px;">
+        <div class="col-12 col-lg-4">
             <div class="card bg-light border-0 shadow-sm h-100">
                 <div class="card-header bg-white border-bottom-0 py-3">
                     <h5 class="mb-0 d-flex justify-content-between align-items-center fw-bold text-success">
@@ -103,77 +104,48 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const completedTotal = Number(document.getElementById('done-count').textContent);
-    const pageSize = {{ done_page.paginator.per_page }};
-    function updateCounts() {
-        document.getElementById('todo-count').innerText = document.getElementById('todo').children.length;
-        document.getElementById('inprogress-count').innerText = document.getElementById('in_progress').children.length;
-        if (completedTotal <= pageSize) {
-            document.getElementById('done-count').innerText = document.getElementById('done').children.length;
+    if (!window.Sortable) return;
+    const message = document.getElementById('move-message');
+    const board = document.querySelector('.kanban-container');
+    const lists = Array.from(document.querySelectorAll('.bucket'), bucket =>
+        new Sortable(bucket, {
+            group: 'shared',
+            sort: false,
+            animation: 150,
+            onEnd: saveMove,
+        })
+    );
+
+    async function saveMove({ item, from, to, oldIndex }) {
+        if (from === to) return;
+        // Keep counts and cards at their last confirmed positions during scoring.
+        from.insertBefore(item, from.children[oldIndex] || null);
+        lists.forEach(list => list.option('disabled', true));
+        board.setAttribute('aria-busy', 'true');
+        message.textContent = 'Saving status...';
+        try {
+            const response = await fetch(item.dataset.updateUrl, {
+                method: 'POST',
+                body: new URLSearchParams({ status: to.dataset.status }),
+                headers: { 'X-CSRFToken': '{{ csrf_token }}', 'HX-Request': 'true' },
+                signal: AbortSignal.timeout(30000),
+            });
+            // Login redirects, rescored priority and paginated history all need a fresh GET.
+            if (response.ok || response.status === 403) {
+                window.location.reload();
+                return;
+            }
+            throw new Error('Status update failed');
+        } catch {
+            board.removeAttribute('aria-busy');
+            message.textContent = 'Could not confirm the move. ';
+            const refresh = document.createElement('a');
+            refresh.href = window.location.href;
+            refresh.textContent = 'Refresh the board before trying again.';
+            message.append(refresh);
+            refresh.focus();
         }
     }
-
-    // Initialize counts on load
-    updateCounts();
-
-    const buckets = document.querySelectorAll('.bucket');
-    
-    buckets.forEach(bucket => {
-        new Sortable(bucket, {
-            group: 'shared', // set both lists to same group
-            animation: 150,
-            ghostClass: 'sortable-ghost',
-            dragClass: 'sortable-drag',
-            chosenClass: 'sortable-chosen',
-            onEnd: function (evt) {
-                updateCounts();
-                const itemEl = evt.item;  // dragged HTMLElement
-                const newStatus = evt.to.getAttribute('data-status'); // target list
-                const oldStatus = evt.from.getAttribute('data-status');
-                
-                if (newStatus !== oldStatus) {
-                    const taskId = itemEl.getAttribute('data-task-id');
-                    
-                    // Create form data to send to server
-                    const formData = new FormData();
-                    formData.append('status', newStatus);
-                    
-                    // HTMX is powerful, but since we are initiating from SortableJS event,
-                    // we can manually trigger an HTMX request or use fetch.
-                    // Here we use fetch with HTMX headers so the server returns the partial component
-                    fetch(`/tasks/${taskId}/status/htmx/`, {
-                        method: 'POST',
-                        body: formData,
-                        headers: {
-                            'X-CSRFToken': '{{ csrf_token }}',
-                            'HX-Request': 'true'
-                        }
-                    })
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Network response was not ok');
-                        }
-                        return response.text();
-                    })
-                    .then(html => {
-                        // A change across a page boundary shifts the visible history.
-                        if (completedTotal >= pageSize && (oldStatus === 'done' || newStatus === 'done')) {
-                            window.location.reload();
-                            return;
-                        }
-                        // We replace the outerHTML of the item with the fresh rendered card
-                        // This ensures badges, borders, and styles match the new status
-                        itemEl.outerHTML = html;
-                    })
-                    .catch(error => {
-                        console.error('Error updating task status:', error);
-                        alert("Failed to update task status. Please try again.");
-                        window.location.reload();
-                    });
-                }
-            },
-        });
-    });
 });
 </script>
 {% endblock %}

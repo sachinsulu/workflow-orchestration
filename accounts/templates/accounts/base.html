@@ -132,6 +132,12 @@
       color: white !important;
     }
 
+    main { overflow-wrap: anywhere; }
+    :focus-visible { outline: 3px solid #084298 !important; outline-offset: 2px; }
+    @media (max-width: 991px) {
+      #navbarContent .dropdown-menu { position: static; }
+    }
+
     /* Responsive spacing */
     @media (min-width: 992px) {
       .navbar-nav {
@@ -204,7 +210,7 @@
 
       {% if user.is_authenticated %}
       <div class="dropdown">
-        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="profileDropdown" role="button"
+        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="profileDropdown" aria-label="Account menu" role="button"
           data-bs-toggle="dropdown" aria-expanded="false">
           <div class="initial-circle
                             {% if user.is_superuser %}
@@ -214,7 +220,7 @@
                             {% else %}
                                 member-circle
                             {% endif %}">
-            {{ user.get_full_name|default:user.username|slice:":1"|upper }}
+            {{ user.display_name|slice:":1"|upper }}
           </div>
         </a>
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
