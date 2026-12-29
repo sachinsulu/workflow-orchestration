@@ -81,6 +81,7 @@ def exercise(base, password):
         expect(member.get_by_text("Review complete", exact=True)).to_have_count(1)
 
         manager.goto(base + "/tasks/?q=Remove")
+        manager.locator("tbody summary").press("Enter")
         manager.once("dialog", lambda dialog: dialog.accept())
         locked_save(manager, "tbody button", None, None)
         assert lock.execute("SELECT COUNT(*) FROM workflow_task WHERE title='Remove'").fetchone() == (1,)

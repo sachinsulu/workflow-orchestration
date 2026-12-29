@@ -6,19 +6,29 @@
 {% block content %}
 <a href="{% workspace_link 'task_list' %}{% querystring comments=None %}">← Back to tasks</a>
 <header class="page-title mt-3">
-  <h1>{{ task.title }}</h1>
+  <div>
+    <h1>{{ task.title }}</h1>
+    <div class="task-state">
+      {{ task.get_status_display }}
+      <a href="#comments" class="ms-2 d-inline-block">Comments ({{ comments.paginator.count }})</a>
+    </div>
+  </div>
   <a href="{% workspace_link 'update_task_status' task.id %}{% querystring comments=None %}" class="btn btn-primary">Update Status</a>
 </header>
 <div class="task-columns">
   <section class="panel">
     <span class="priority {{ task.priority }}">{{ task.priority }} priority</span>
-    <span class="badge bg-light text-dark">{{ task.get_status_display }}</span>
     {% if task.is_demo %}<span class="badge bg-secondary">Synthetic demo</span>{% endif %}
     <h2>Description</h2>
     {{ task.description|default:"No description provided."|linebreaks }}
     <dl>
       <dt>Assigned to</dt><dd>{{ task.assigned_to.display_name|default:"Unassigned" }}</dd>
-      <dt>Due date</dt><dd>{{ task.due_date|default:"No due date" }}</dd>
+      {% now "Y-m-d" as today %}
+      <dt>Due date</dt>
+      <dd>
+        {% if task.status != "done" and task.due_date and task.due_date|date:"Y-m-d" < today %}<strong class="overdue">Overdue</strong> {% endif %}
+        {{ task.due_date|default:"No due date" }}
+      </dd>
       <dt>Created</dt><dd>{{ task.created_at|date:"M j, Y H:i" }}</dd>
       {% if task.completed_at %}
         <dt>Completed at</dt><dd>{{ task.completed_at|date:"M j, Y H:i" }}
@@ -28,7 +38,7 @@
     {% if can_manage_tasks %}<a class="btn btn-outline-primary" href="{% workspace_link 'edit_task' task.pk %}{% querystring comments=None %}">Edit task</a>{% endif %}
   </section>
   <section class="panel">
-    <h2>Comments ({{ comments.paginator.count }})</h2>
+    <h2 id="comments" tabindex="-1">Comments ({{ comments.paginator.count }})</h2>
     <form method="post" action="{% workspace_link 'task_detail' task.pk %}{% querystring comments=None %}">
       {% csrf_token %}
       {{ form.as_p }}

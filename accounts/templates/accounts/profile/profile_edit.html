@@ -5,8 +5,8 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/accounts.css' %}">{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm p-4 mx-auto profile-editor">
-  <h2 class="mb-4">Edit Your Profile</h2>
+<div class="panel profile-editor">
+  <h1 class="mb-4">Edit profile</h1>
 
   <form method="POST" novalidate>
     {% csrf_token %}

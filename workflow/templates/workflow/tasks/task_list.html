@@ -3,46 +3,48 @@
 {% load static %}
 {% block title %}Tasks{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pages/task-list.css' %}">
+{% endblock %}
 {% block content %}
-{% include "components/page_title.html" with heading=can_manage_tasks|yesno:"Task list,My tasks" subtitle=can_manage_tasks|yesno:"Tasks across your team.,Tasks assigned to you." %}
-<section class="panel">
-  <form method="get" class="mb-3 d-flex flex-wrap align-items-center gap-2">
-    <div class="input-group w-auto me-auto">
-      <input type="text" name="q" aria-label="Search tasks" class="form-control" placeholder="Search tasks..." value="{{ query }}">
+<section class="queue">
+  <header>
+    <h1>{% if can_manage_tasks %}Team queue{% else %}My tasks{% endif %} <small>{{ tasks.paginator.count }}</small></h1>
+    {% if can_manage_tasks %}
+      <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} New Task</a>
+    {% endif %}
+  </header>
+  <form method="get" class="queue-tools" role="search">
+    <div class="input-group">
+      <input type="search" name="q" aria-label="Search tasks" class="form-control" placeholder="Search tasks" value="{{ query }}">
       <button class="btn btn-outline-secondary" type="submit" aria-label="Search">{% include 'components/icon.html' with name="search" %}</button>
     </div>
-    <label for= "sort" class= "form-label fw-bold mb-0">Sort by:</label>
-    <select name= "sort" id = "sort" class="form-select w-auto" data-auto-submit>
-      <option value= "priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
-      <option value= "due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due Date</option>
-      <option value= "status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+    {% if can_manage_tasks %}
+      <select name="owner" aria-label="Assigned to" class="form-select" data-auto-submit>
+        <option value="">All owners</option>
+        <option value="unassigned" {% if owner == "unassigned" %}selected{% endif %}>Unassigned</option>
+        {% for person in owners %}
+          <option value="{{ person.pk }}" {% if owner == person.pk|stringformat:"s" %}selected{% endif %}>{{ person.display_name }}</option>
+        {% endfor %}
+      </select>
+    {% endif %}
+    <select name="sort" id="sort" aria-label="Sort by" class="form-select" data-auto-submit>
+      <option value="queue" {% if sort_by == 'queue' %}selected{% endif %}>Queue</option>
+      <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
+      <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due date</option>
+      <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
     </select>
+    {% if query or owner %}<a href="{% workspace_link 'task_list' %}">Clear filters</a>{% endif %}
   </form>
 
-  <div class="table-responsive" role="region" aria-label="Tasks" tabindex="0">
-  <table class="table data-table table-hover align-middle">
-    <thead class="table-light">
-      <tr>
-        <th>Title</th>
-        <th>Assigned To</th>
-        <th>Status</th>
-        <th>Priority</th>
-        <th>Due Date</th>
-        {% if can_manage_tasks %}<th>Action</th>{% endif %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for task in tasks %}
-        {% include "workflow/partials/task_row_partial.html" with task=task %}
-      {% empty %}
-      <tr>
-        <td colspan="6" class="text-center text-muted">{% if query %}No matching tasks. <a href="{% workspace_link 'task_list' %}">Clear search</a>{% else %}No tasks found.{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
-
+  {% if sort_by == "queue" and tasks %}
+    {% regroup tasks by status as groups %}
+    {% for group in groups %}
+      {% include "workflow/partials/queue_table.html" with rows=group.list heading=group.list.0.get_status_display %}
+    {% endfor %}
+  {% else %}
+    {% include "workflow/partials/queue_table.html" with rows=tasks %}
+  {% endif %}
   {% include "components/pagination.html" with page_obj=tasks %}
 </section>
 <script src="{% static 'vendor/htmx.org-1.9.12/htmx.min.js' %}"></script>

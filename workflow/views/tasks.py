@@ -1,10 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Case, F, Q, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts.models import CustomUser
+from accounts.permissions import can_manage_tasks
 from accounts.decorators import manager_required
 from accounts.workspaces import workspace_is_demo, workspace_url
 from config.writes import WriteBusy, recoverable_write
@@ -44,16 +46,32 @@ def create_task(request):
 
 
 def _list_params(request):
-    return {key: request.GET[key] for key in ("q", "sort", "page") if key in request.GET}
+    return {key: request.GET[key] for key in ("q", "sort", "owner", "page") if key in request.GET}
 
 
 @login_required
 def task_list(request):
-    sort_by = request.GET.get('sort', 'priority')  # default sort by priority
+    sort_by = request.GET.get("sort", "queue")
+    if sort_by not in ("queue", "priority", "due_date", "status"):
+        sort_by = "queue"
 
     tasks = visible_tasks(request).only(
         "revision", "title", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
+
+    owners = []
+    owner = ""
+    if can_manage_tasks(request):
+        owners = list(CustomUser.objects.filter(
+            pk__in=tasks.values("assigned_to_id"), is_demo=workspace_is_demo(request),
+        ).only("username", "name", "first_name", "last_name").order_by("username"))
+        owner = request.GET.get("owner", "")
+        if owner == "unassigned":
+            tasks = tasks.filter(assigned_to=None)
+        elif owner in {str(person.pk) for person in owners}:
+            tasks = tasks.filter(assigned_to_id=owner)
+        else:
+            owner = ""
 
     # Apply search filter
     query = request.GET.get('q', '')
@@ -70,7 +88,9 @@ def task_list(request):
     elif sort_by == 'status':
         tasks = tasks.order_by('status', PRIORITY_ORDER, 'pk')
     else:
-        tasks = tasks.order_by('due_date', 'pk')  # fallback
+        # Group before pagination so each status occupies a continuous range.
+        status_order = Case(When(status="todo", then=0), When(status="in_progress", then=1), default=2)
+        tasks = tasks.order_by(status_order, PRIORITY_ORDER, F("due_date").asc(nulls_last=True), "pk")
 
     # Apply pagination (25 tasks per page)
     paginator = Paginator(tasks, 25)
@@ -80,6 +100,8 @@ def task_list(request):
     context = {
         'tasks': page_obj,  # Pass the paginated object instead of the full queryset
         'sort_by': sort_by,
+        'owners': owners,
+        'owner': owner,
         'query': query,
     }
     return render(request, 'workflow/tasks/task_list.html', context)
@@ -108,6 +130,8 @@ def update_task_status(request, task_id):
             task = get_object_or_404(visible_tasks(request), pk=task.pk)
             if request.headers.get("HX-Request"):
                 response = render(request, "workflow/partials/task_row_partial.html", {"task": task, "error": str(error)})
+                if isinstance(error, TaskConflict):
+                    response["X-Task-Conflict"] = "1"
                 response["X-Task-Error"] = str(error)
                 return response
             messages.error(request, str(error))

@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.1 merged. Phase 10.2 is in design review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.1 merged. Phase 10.2 is implemented locally and ready for review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -186,12 +186,12 @@ Keep the current design, routes, database schema and scoring behavior. Reserve v
 
 - [x] Audit existing application screens at desktop and phone widths.
 - [x] Define design tokens and compare three task list concepts using identical work.
-- [ ] Choose a direction after review. Agree on the everyday workflow it should prioritize.
-- [ ] Implement the approved task list first. Review it with real permissions, long content, keyboard navigation and slow or failed saves.
-- [ ] Apply the approved system to the remaining screens, including light and dark appearances.
-- [ ] Repeat visual, accessibility, performance and functional regression checks.
+- [x] Select **A · Queue** for daily scanning by status, owner, priority and deadline.
+- [x] Implement Queue on the task list first. Keep overdue dates visible and status changes inline. Review it with real permissions, long content, keyboard navigation and slow or failed saves.
+- [x] Apply the approved system to the remaining screens, including light and dark appearances.
+- [x] Repeat visual, accessibility, performance and functional regression checks.
 
-[Compare the three concepts](docs/phase-10.2/concepts.html) and review the [audit and design tokens](docs/phase-10.2/README.md). Keep the live application unchanged during concept review.
+[Compare the three concepts](docs/phase-10.2/concepts.html) and review the [decision, audit and design tokens](docs/phase-10.2/README.md). The task-list pilot was approved. See the [local verification report](qa/reports/phase-10.2/test_report.md) for rollout results and limitations.
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 

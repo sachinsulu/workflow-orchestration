@@ -4,7 +4,7 @@ Open [concepts.html](concepts.html) locally in a browser. The top strip controls
 
 ## Decision
 
-Choose the first question a member or manager should be able to answer on the task list. My recommendation is **A, Queue**. It gives the best mobile overview while keeping ownership, priority and deadline together. B has a more distinctive typographic identity. C is most useful during a desktop team review.
+**A · Queue was selected for the task-list pilot.** It prioritizes scanning work by status while keeping ownership, priority and deadline together. It showed the most complete tasks on phones and came within one task of Dispatch on desktop. The pilot labels overdue work and lets authorized users update status directly in the row.
 
 | Concept | Starting question | Signature | Tradeoff | Complete tasks at 1366 / 390 / 320 px |
 | --- | --- | --- | --- | --- |
@@ -65,4 +65,16 @@ Dispatch      Filters / team                       Owner filter
 
 Chrome exercised all three concepts at 320, 390, 768, 1051 and 1366 px in both appearances with reduced motion. At default and 200% root font size the document stayed within the viewport horizontally. Search, empty results, owner and status filters, keyboard opening, changing a sample status and reset passed. Physical touch devices and screen readers remain untested.
 
-After a direction is approved, implement the task list alone. Restore workspace selection, role-specific actions, inline saves, navigation and pagination. Check keyboard focus and failure recovery before refining the appearance. Compare density again with identical fixtures before rolling the system out to other screens.
+### Working task list
+
+Queue groups the full filtered result by status before pagination. Each heading counts the rows on that page. Priority, due date and status remain available as separate list sorts. Managers and superusers filter by owner beside search so the existing navigation can stay in place.
+
+Run `.\venv\Scripts\python.exe qa/browser/phase_10.py --queue` from the repository root. The disposable manager fixture reuses the 14 prototype records. Deadlines are evaluated against the current local date. At 850 px tall, Chrome showed 11, 9, 8, 5 and 5 complete rows at widths of 1366, 1051, 768, 390 and 320 px respectively. Screenshots are saved locally under `qa/results/phase-10.2/queue-live-*.png`.
+
+The pilot check covers keyboard actions, filtering, delayed saves, stale revisions across tabs, network failure, reload and retry. Phase 8 covers a real SQLite lock. Physical devices and screen readers remain unverified. The user approved the task-list pilot before the rollout.
+
+### Application rollout
+
+The navigation menu and sign-in pages share the appearance control. The selected Queue palette applies to the existing employee-facing and manager-facing pages, including the superuser workspace switcher and account requests. Django administration keeps its own styling.
+
+Home shows the first five open tasks in deadline order. Status totals link to the corresponding board columns. People keeps identity and role visible with contact details available on demand. See [local verification](../../qa/reports/phase-10.2/test_report.md) for phone and desktop coverage.

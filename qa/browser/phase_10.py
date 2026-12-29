@@ -194,7 +194,16 @@ def run():
         manager.groups.add(Group.objects.create(name="Manager"))
         member = CustomUser.objects.create_user(username="member", password=password, name="L" * 95,
                                                  employee_id="X", is_first_login=False)
-        Task.objects.create(title="T" * 100, description="D" * 400, assigned_to=member)
+        if "--themes" in sys.argv or "--queue" in sys.argv:
+            from queue_pilot import seed_queue
+            seed_queue()
+            if "--themes" in sys.argv:
+                member.name = "Dara Singh"
+                member.email = "dara@example.org"
+                member.department = "Support"
+                member.save()
+        else:
+            Task.objects.create(title="T" * 100, description="D" * 400, assigned_to=member)
         SignupRequest.objects.create(name="N" * 95, employee_id="NEW")
     with make_server("127.0.0.1", 0, StaticFilesHandler(get_wsgi_application()), server_class=BrowserServer,
                      handler_class=QuietHandler) as server:
@@ -208,6 +217,12 @@ def run():
                     benchmark(browser, base, client.cookies["sessionid"].value)
                 elif "--workspaces" in sys.argv:
                     check_workspaces(browser, base, password)
+                elif "--themes" in sys.argv:
+                    from appearances import check_appearances
+                    check_appearances(browser, base, password)
+                elif "--queue" in sys.argv:
+                    from queue_pilot import check_queue
+                    check_queue(browser, base, password)
                 else:
                     exercise(browser, base, password)
                 browser.close()

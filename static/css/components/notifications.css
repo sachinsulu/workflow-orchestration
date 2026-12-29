@@ -8,20 +8,20 @@
   gap:10px;
   max-height:80vh;
   overflow:auto;
-  border-radius:16px;
+  border-radius:9px;
   box-shadow:0 8px 30px #1921371c;
 }
 .notice {
-  --tone:#4938bb;
-  --tint:#efedff;
+  --tone:var(--accent);
+  --tint:var(--selection);
   display:flex;
   align-items:center;
   gap:12px;
   padding:11px 9px 11px 16px;
-  border:1px solid #d9dfeb;
-  border-radius:16px;
-  background:white;
-  color:#192137;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--paper);
+  color:var(--ink);
   font:550 .9375rem/1.45 Inter,system-ui,sans-serif;
   overflow-wrap:anywhere;
 }
@@ -40,22 +40,22 @@
   font-weight:750;
   font-size:18px;
 }
-.notice a { display:block; text-decoration:underline; color:#4938bb }
+.notice a { display:block; text-decoration:underline; color:var(--accent) }
 .notice button {
   margin:0 0 0 auto;
   flex:none;
   width:44px;
   height:44px;
   padding:0;
-  color:#465069;
+  color:var(--muted);
   font:400 24px/1 system-ui;
   background:transparent;
   border:0;
   border-radius:12px;
   cursor:pointer;
 }
-.notice button:hover { background:#f1f3f8 }
-.notice button:focus-visible { outline:3px solid #4938bb; outline-offset:-3px }
+.notice button:hover { background:var(--panel) }
+.notice button:focus-visible { outline:3px solid var(--accent); outline-offset:-3px }
 /* Keep single-line confirmations above desktop page actions. */
 @media(min-width:1051px) {
   .notifications { top:max(8px,env(safe-area-inset-top)) }

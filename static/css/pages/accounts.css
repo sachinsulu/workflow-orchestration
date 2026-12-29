@@ -4,3 +4,8 @@
 .profile-card .table th { white-space:normal }
 .profile-card .table { table-layout:fixed }
 .profile-card .table th { width:38% }
+@media(max-width:560px) {
+  .profile-card .table :is(tbody,tr,th,td) { display:block; width:100% }
+  .profile-card .table th { padding:8px 0 0; background:none }
+  .profile-card .table td { padding:3px 0 10px; border-bottom:1px solid var(--line) }
+}

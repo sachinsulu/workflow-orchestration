@@ -6,12 +6,11 @@
 {% include "components/page_title.html" with heading="Overview" subtitle=can_manage_tasks|yesno:"All tasks across your team.,Only tasks assigned to you." %}
 {% endblock %}
 {% block notices %}{% endblock %}
-<div class="metrics">
-  {% include "components/metric.html" with label="Total tasks" value=total_tasks icon="clipboard-list" tone="purple" %}
-  {% include "components/metric.html" with label="Open" value=pending_tasks icon="clock-3" tone="amber" %}
-  {% include "components/metric.html" with label="Completed" value=completed_tasks icon="circle-check" tone="green" %}
-  {% if can_manage_tasks and total_users != None %}{% include "components/metric.html" with label="Employees" value=total_users icon="users" tone="blue" %}{% endif %}
-</div>
+<nav class="metrics" aria-label="Tasks by status">
+  {% include "components/metric.html" with label="To do" value=todo_count lane="todo" %}
+  {% include "components/metric.html" with label="In progress" value=in_progress_count lane="in_progress" %}
+  {% include "components/metric.html" with label="Done" value=completed_tasks lane="done" %}
+</nav>
 <div class="reports">
   <section class="panel">
     <div class="panel-title"><h2>Task progress</h2><a href="{% workspace_link 'kanban_board' %}">View board →</a></div>
@@ -25,12 +24,14 @@
           <strong>{% widthratio completed_tasks total_tasks 100 %}%</strong><small>Completed</small>
         </div>
         <dl>
-          <div><dt>To do</dt><dd>{{ todo_count }}</dd></div>
-          <div><dt>In progress</dt><dd>{{ in_progress_count }}</dd></div>
-          <div><dt>Done</dt><dd>{{ completed_tasks }}</dd></div>
+          <div><dt><a href="{% workspace_link 'task_list' %}">Total tasks</a></dt><dd>{{ total_tasks }}</dd></div>
+          <div><dt>Open</dt><dd>{{ pending_tasks }}</dd></div>
         </dl>
       </div>
     {% else %}<p class="empty">No tasks to report yet.</p>{% endif %}
+    {% if can_manage_tasks and total_users != None %}
+      <a class="d-inline-block mt-3" href="{% workspace_link 'user_list' %}">Employees ({{ total_users }})</a>
+    {% endif %}
   </section>
   {% block priorities %}{% endblock %}
 </div>

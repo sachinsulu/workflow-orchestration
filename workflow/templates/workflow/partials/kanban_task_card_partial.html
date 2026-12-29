@@ -1,10 +1,11 @@
 {% load workspaces %}
 <article class="task-card kanban-card" data-task-id="{{ task.id }}" data-revision="{{ task.revision }}" data-update-url="{% workspace_link 'update_task_status_htmx' task.pk %}">
-  <span class="priority {{ task.priority }}">{{ task.priority }}</span>
   <a href="{% workspace_link 'task_detail' task.pk %}">{{ task.title }}</a>
   {% if task.description %}<p>{{ task.description|truncatechars:110 }}</p>{% endif %}
+  <span class="priority {{ task.priority }}">{{ task.priority }} priority</span>
   <footer>
     {% if task.assigned_to %}<span class="avatar">{{ task.assigned_to.display_name|first|upper }}</span><span>{{ task.assigned_to.display_name }}</span>{% else %}<span>Unassigned</span>{% endif %}
-    {% if task.due_date %}<time datetime="{{ task.due_date|date:'Y-m-d' }}">{{ task.due_date|date:"M j" }}</time>{% endif %}
+    {% now "Y-m-d" as today %}
+    {% if task.due_date %}<time datetime="{{ task.due_date|date:'Y-m-d' }}">{% if task.status != "done" and task.due_date|date:"Y-m-d" < today %}<strong class="overdue">Overdue</strong> {% endif %}{{ task.due_date|date:"M j" }}</time>{% endif %}
   </footer>
 </article>

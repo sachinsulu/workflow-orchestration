@@ -4,6 +4,10 @@ A Django application for teams to manage employee signup requests, assign work a
 
 See the [project structure](docs/architecture.md) for code locations, request flow and instructions for upgrading an existing checkout.
 
+## Appearance
+
+Choose **System**, **Light** or **Dark** on the sign-in page or in the navigation menu. System follows the device setting. The browser remembers the choice for this site across sign-ins when local storage is available.
+
 ## Local setup
 
 Run these commands in **PowerShell from the repository root**. Use the existing Python 3.14 environment in `venv`. Frontend assets are served locally. Use development settings with DEBUG=True for Django's local static file server.
@@ -159,7 +163,7 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.1 test report](qa/reports/phase-10.1/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.2 test report](qa/reports/phase-10.2/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 

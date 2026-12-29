@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="{% static 'js/appearance.js' %}"></script>
   <title>{% block title %}{% endblock %} | Workflow</title>
   <link rel="icon" href="{% static 'images/favicon.svg' %}">
   <link rel="stylesheet" href="{% static 'css/base/layout.css' %}">
@@ -12,10 +13,6 @@
   <script src="{% static 'js/components/notifications.js' %}" defer></script>
 </head>
 <body>
-  <aside class="welcome">
-    <strong>One team.<br><span>One clear view.</span></strong>
-    <div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div>
-  </aside>
   <main>
     <div class="brand"><img src="{% static 'images/favicon.svg' %}" alt="" width="36" height="36">Workflow</div>
     <h1>{% block heading %}{% endblock %}</h1>
@@ -25,6 +22,7 @@
       {% block fields %}{% endblock %}
     </form>
     <footer>{% block footer %}{% endblock %}</footer>
+    {% include 'components/appearance.html' %}
   </main>
 </body>
 </html>
