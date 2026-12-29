@@ -1,0 +1,7 @@
+{% extends "layouts/base.html" %}
+{% load workspaces %}
+{% block title %}Assignment failed{% endblock %}
+{% block content %}
+<h1>Assignment failed</h1>
+<a href="{% workspace_link 'task_detail' task.pk %}{% querystring %}">Review task</a>
+{% endblock %}

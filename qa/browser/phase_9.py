@@ -86,17 +86,17 @@ def exercise(base, password):
         locked_save(manager, "tbody button", None, None)
         assert lock.execute("SELECT COUNT(*) FROM workflow_task WHERE title='Remove'").fetchone() == (1,)
         manager.get_by_text("Retry deletion").click()
-        manager.wait_for_url(base + "/tasks/")
+        manager.wait_for_url(base + "/tasks/?q=Remove")
         assert lock.execute("SELECT COUNT(*) FROM workflow_task WHERE title='Remove'").fetchone() == (0,)
         print("PASS held locks and retries on signup, profile, comment and delete")
 
-        path = base + "/tasks/?q=Phase%2B9%23&sort=status&page=2"
+        path = base + "/tasks/?q=Phase%2B9%23&sort=status&page=1"
         manager.goto(path)
         rows = manager.locator("tbody tr")
-        expect(rows).to_have_count(3)
+        expect(rows).to_have_count(25)
         original = rows.first.get_attribute("id")
         with manager.expect_navigation():
-            rows.first.locator("select").select_option("done")
+            rows.first.locator("select").select_option("in_progress")
         assert manager.url == path
         expect(manager.locator("tbody select").first).to_be_focused()
         ids = rows.evaluate_all("rows => rows.map(r => r.id)")
@@ -149,7 +149,7 @@ def run():
     member = CustomUser.objects.create_user(
         username="member", password=password, employee_id="A", is_first_login=False,
     )
-    Task.objects.create(title="Original", assigned_to=member)
+    Task.objects.create(title="Original", status="in_progress", assigned_to=member)
     Task.objects.create(title="Remove", assigned_to=user)
     for i in range(28):
         Task.objects.create(title=f"Phase+9# {i}", assigned_to=user)
@@ -163,7 +163,7 @@ def run():
             thread.join()
     task = Task.objects.get(title="Original")
     assert task.status == "done" and task.completed_at and task.comments.count() == 1
-    concurrent_completion(Task.objects.create(title="Race", assigned_to=member))
+    concurrent_completion(Task.objects.create(title="Race", status="in_progress", assigned_to=member))
 
 
 if __name__ == "__main__":

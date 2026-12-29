@@ -1,4 +1,5 @@
 from html import unescape
+from uuid import uuid4
 import re
 from urllib.parse import parse_qs, urlsplit
 
@@ -77,9 +78,9 @@ def test_detail_preserves_filtered_list_across_comment_and_status(client, member
     path = f"/tasks/{task.pk}/"
     detail = client.get(path + "?" + query + "&comments=2")
     assert f'href="/tasks/?{query}"' in unescape(detail.content.decode())
-    result = client.post(path + "?" + query, {"text": "Checked"})
+    result = client.post(path + "?" + query, {"text": "Checked", "submission_key": uuid4()})
     assert result.url == path + "?" + query
-    result = client.post(path + "update/?" + query, {"status": "done", "expected_revision": task.revision})
+    result = client.post(path + "update/?" + query, {"status": "in_progress", "expected_revision": task.revision})
     assert result.url == "/tasks/?" + query
 
 

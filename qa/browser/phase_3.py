@@ -39,6 +39,7 @@ def exercise(base, password):
         page.click("button[type=submit]")
         page.wait_for_url(base + "/")
         page.goto(base + "/tasks/create/")
+        assert page.locator("#id_status").count() == 0
         page.fill("#id_title", "Phase 3 verification")
         submit = page.locator("form:has(#id_title) button[type=submit]")
         with patch("workflow.services.scoring.predict_best_assignee", side_effect=ValueError("simulated")):
@@ -56,13 +57,18 @@ def exercise(base, password):
         page.locator("tbody").get_by_text("member", exact=True).wait_for()
         print("PASS: retry created one assigned task")
         page.goto(f"{base}/tasks/{task.pk}/update/")
+        assert not page.locator('#status option[value="done"]').count()
+        page.select_option("#status", "in_progress")
+        page.click("form:has(#status) button")
+        page.wait_for_url(base + "/tasks/")
+        page.goto(f"{base}/tasks/{task.pk}/update/")
         page.select_option("#status", "done")
         page.click("form:has(#status) button")
         page.wait_for_url(base + "/tasks/")
         page.reload()
         assert page.locator("select[name=status]").input_value() == "done"
         task, = db.submit(read_tasks).result()
-        assert task.completed_at and task.was_on_time
+        assert task.completed_at and task.was_on_time is None
         print("PASS: completion persisted after reload")
         browser.close()
 
@@ -87,7 +93,7 @@ def main():
             CustomUser.objects.create_superuser(
                 username="reviewer", password=password, employee_id="R", is_first_login=False,
             )
-            CustomUser.objects.create(username="member", employee_id="M")
+            CustomUser.objects.create(username="member", employee_id="M", is_first_login=False)
             with make_server("127.0.0.1", 0, StaticFilesHandler(get_wsgi_application())) as server:
                 thread = Thread(target=server.serve_forever, daemon=True)
                 thread.start()

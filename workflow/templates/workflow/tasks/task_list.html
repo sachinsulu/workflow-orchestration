@@ -1,10 +1,10 @@
 {% extends 'layouts/base.html' %}
 {% load workspaces %}
-{% load static %}
+{% load static assets %}
 {% block title %}Tasks{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/pages/task-list.css' %}">
+<link rel="stylesheet" href="{% asset 'css/pages/task-list.css' %}">
 {% endblock %}
 {% block content %}
 <section class="queue">
@@ -22,6 +22,7 @@
     {% if can_manage_tasks %}
       <select name="owner" aria-label="Assigned to" class="form-select" data-auto-submit>
         <option value="">All owners</option>
+        {% if unavailable_owner %}<option selected value="{{ owner }}">Owner unavailable</option>{% endif %}
         <option value="unassigned" {% if owner == "unassigned" %}selected{% endif %}>Unassigned</option>
         {% for person in owners %}
           <option value="{{ person.pk }}" {% if owner == person.pk|stringformat:"s" %}selected{% endif %}>{{ person.display_name }}</option>
@@ -48,5 +49,5 @@
   {% include "components/pagination.html" with page_obj=tasks %}
 </section>
 <script src="{% static 'vendor/htmx.org-1.9.12/htmx.min.js' %}"></script>
-<script src="{% static 'js/pages/task-list.js' %}"></script>
+<script src="{% asset 'js/pages/task-list.js' %}"></script>
 {% endblock %}

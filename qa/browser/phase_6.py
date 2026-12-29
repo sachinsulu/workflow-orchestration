@@ -128,7 +128,7 @@ def exercise(base, password):
         print("PASS 360px signup, keyboard navigation, member permissions and persisted status")
 
         mobile.context.clear_cookies(name="sessionid")
-        mobile.locator("select[name=status]").select_option("done")
+        mobile.locator("select[name=status]").select_option("in_progress")
         mobile.wait_for_url("**/login/**")
         print("PASS expired session on inline update")
         page.reload()

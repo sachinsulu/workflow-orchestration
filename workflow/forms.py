@@ -1,7 +1,9 @@
+from copy import copy
 from uuid import uuid4
 
 from django import forms
 from .models import Task, Comment
+from .lifecycle import choices
 from django.utils import timezone
 from accounts.permissions import assignment_candidates
 from .services import CONFLICT
@@ -32,13 +34,24 @@ class TaskForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        manager = kwargs.pop("manager", True)
         super().__init__(*args, **kwargs)
+        if self.instance._state.adding:
+            self.fields.pop("status", None)
+        else:
+            self.fields["status"].choices = choices(self.instance, manager)
+            stale = self.is_bound and self.data.get("expected_revision") != str(self.instance.revision)
+            if self.instance.status == "done" and not stale:
+                for name in ("title", "description", "assigned_to", "due_date"):
+                    self.fields[name].disabled = True
         self.fields['submission_key'].required = self.instance._state.adding
         if not self.instance._state.adding:
             self.initial["expected_revision"] = self.instance.revision
         today = timezone.localdate()
-        original = self.instance.due_date
-        self.fields["due_date"].widget.attrs["min"] = min(today, original or today).isoformat()
+        date_widget = self.fields["due_date"].widget
+        date_widget.attrs["min"] = today.isoformat()
+        if self.instance.due_date and self.instance.due_date < today:
+            self.fields["due_date"].help_text = "Keep the overdue date or choose today or later."
         field = self.fields["assigned_to"]
         field.queryset = assignment_candidates(demo=self.instance.is_demo).order_by("username")
         field.empty_label = "Unassigned" if self.instance.pk else "Assign automatically"
@@ -52,8 +65,16 @@ class TaskForm(forms.ModelForm):
         if self.instance.pk:
             if data.get("expected_revision") != self.instance.revision:
                 raise forms.ValidationError(CONFLICT, code="conflict")
-            if self.instance.status == data.get("status") == "done" and "due_date" in self.changed_data:
-                self.add_error("due_date", "Reopen the task before changing its deadline.")
+            if self.instance.status == "done":
+                for name in ("title", "description", "assigned_to", "due_date"):
+                    field = copy(self.fields[name])
+                    field.disabled = False
+                    if self.add_prefix(name) in self.data and field.has_changed(
+                        self.initial.get(name), self.data[self.add_prefix(name)]
+                    ):
+                        raise forms.ValidationError("Reopen the task before editing it.")
+            if data.get("status") == "done" and "due_date" in self.changed_data:
+                self.add_error("due_date", "Save the deadline separately before completing the task.")
         return data
 
     def edit_fields(self):
@@ -77,6 +98,8 @@ class TaskForm(forms.ModelForm):
         return due_date
 
 class CommentForm(forms.ModelForm):
+    submission_key = forms.UUIDField(initial=uuid4, widget=forms.HiddenInput)
+
     class Meta:
         model = Comment
         fields = ['text']

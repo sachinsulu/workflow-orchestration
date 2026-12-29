@@ -1,8 +1,8 @@
 {% extends 'layouts/base.html' %}
-{% load static %}
+{% load assets %}
 {% block title %}Edit Profile{% endblock %}
 
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/accounts.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% asset 'css/pages/accounts.css' %}">{% endblock %}
 
 {% block content %}
 <div class="panel profile-editor">

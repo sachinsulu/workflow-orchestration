@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.1 merged. Phase 10.2 is implemented locally and ready for review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.2 merged. All four Phase 10.3 stages passed local verification and await review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -192,6 +192,46 @@ Keep the current design, routes, database schema and scoring behavior. Reserve v
 - [x] Repeat visual, accessibility, performance and functional regression checks.
 
 [Compare the three concepts](docs/phase-10.2/concepts.html) and review the [decision, audit and design tokens](docs/phase-10.2/README.md). The task-list pilot was approved. See the [local verification report](qa/reports/phase-10.2/test_report.md) for rollout results and limitations.
+
+## Phase 10.3 — Business logic and workflow integrity
+
+Work in stage order. Within each stage, address **High** items first to protect ownership, completion history and saved work. **Medium** covers workflow consistency and recovery. **Low** covers feedback and navigation. All priorities count toward completion.
+
+### Stage 1 — Task lifecycle and status transitions
+
+- [x] **High** Start every new operational task in To Do. Remove the status selector from creation and enforce the initial state on the server, including Django admin. Preserve existing records and synthetic history imports.
+- [x] **High** Require an eligible owner and enforce To Do → In Progress → Done. Reject direct completion from To Do. Allow the assignee, managers and superusers to advance work or return In Progress to To Do. Keep repeated submissions of the current status harmless.
+- [x] **High** Only managers and superusers can reopen Done tasks, returning them to To Do. Lock the title, description, owner and deadline while Done. Keep comments available to authorized users. Verify the role checks and preserve the previous completion before clearing the current completion fields.
+- [x] **High** Apply one transition policy to task editing, the status form, Queue, Kanban and Django admin. Test allowed and rejected changes through direct requests as well as the UI. A rejected move must leave the task, score and revision unchanged.
+
+### Stage 2 — Deadlines and completion history
+
+- [x] **High** Preserve the original deadline, including an initially missing deadline. Record each deadline change with its previous and new values, actor and time. Reject a deadline change combined with completion. Test an overdue task extended and completed in separate saves.
+- [x] **High** Record each completion and reopening in the task transaction. Preserve the owner at completion, timestamp, deadline in effect and outcome. Verify reopening, reassignment and a second completion leave the first result intact. Retries must not duplicate events.
+- [x] **High** Report performance against the original and revised deadlines separately. Exclude undated outcomes from punctuality rates and model evaluation. Store an undated completion with a completion time and a null on-time result. Test the Kathmandu end-of-day boundary and prevent double counting after reopening.
+- [x] **High** Verify fresh migrations and upgrades on disposable databases. Preserve known historical values, mark unavailable history as unknown and never invent past deadlines or owners. Check that rollback leaves no partial history.
+- [x] **Medium** Align the date picker and server validation. Allow retaining an existing overdue date or choosing today or later. Reject a different past date and preserve submitted edits on validation failure.
+
+### Stage 3 — Assignment and employee eligibility
+
+- [x] **High** Release open work to unassigned To Do when its owner is deactivated or deleted. Rescore it, preserve completed history and verify the former owner cannot continue updating released work.
+- [x] **Medium** Require the first password change before a new employee can receive manual or automatic assignments. Preserve existing assignments. Test active managers, inactive users, Admin group membership, superusers and separate Real and Demo candidate pools.
+- [x] **Medium** Let managers and superusers explicitly retry automatic assignment for unassigned work. Preserve manual choices, workload balancing and tie rotation. If no candidate qualifies, explain why the task remains unassigned.
+- [x] **Medium** Define when other open tasks are rescored after assignment, reassignment, completion, reopening or deletion. Verify the affected employees' workloads and priorities against a full refresh. Benchmark the chosen refresh strategy before rollout.
+- [x] **Medium** Label inactive employees in People and distinguish directory counts from eligible assignee counts.
+
+### Stage 4 — Permissions, data integrity and consistency
+
+- [x] **High** Protect deletion and retry with the original task revision. Reject a stale delete after another user edits, reassigns or completes the task. Preserve the newer task, comments and history.
+- [x] **Medium** Make profile editing consistent for superusers. Expose the same self-service fields through the UI and direct route while keeping roles and identity fields protected.
+- [x] **Medium** Prevent duplicate comments on double submission and lost-response retries. Allow an intentional new comment with identical text. Verify author, task and workspace scope.
+- [x] **Medium** Put missing deadlines last for date ordering and priority ties across Queue and Kanban. Sort statuses in workflow order. Verify stable pagination for ties.
+- [x] **Medium** When an owner filter becomes invalid or unavailable, show an explicit empty state with a way to clear it. Never silently broaden the results or reveal another workspace's owners.
+- [x] **Low** Show an unchanged result when an edit saves no changes. Preserve search, owner, sort, workspace and page after deletion or retry. Fall back to the last valid page when necessary.
+
+[Local verification report](qa/reports/phase-10.3/test_report.md) covers the upgrade, deadline reporting, browser scenarios and refresh costs. Hosted CI remains pending.
+
+**Exit check** — Verify all four stages with regression tests and applicable Chrome checks. Exercise a full task lifecycle across roles in both workspaces, including failed saves, stale submissions, retries and reopening. Update the README and record migration, performance and reporting evidence before starting Phase 11.
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 

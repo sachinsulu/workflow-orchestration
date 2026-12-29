@@ -73,7 +73,7 @@ def test_combined_summary_read_only(client, admin, demo):
 
 
 def test_scoped_create_keeps_form_workspace_across_tabs(client, admin, demo):
-    real = CustomUser.objects.create(username="real", employee_id="E")
+    real = CustomUser.objects.create(username="real", employee_id="E", is_first_login=False)
     form = client.get("/demo/tasks/create/").context["form"]
     assert list(form.fields["assigned_to"].queryset) == [demo.assigned_to]
     client.get("/tasks/create/")
@@ -95,15 +95,17 @@ def test_comments_status_and_direct_urls(client, admin, demo):
         for suffix in ("", "edit/", "update/", "status/htmx/", "delete/"):
             assert client.post(url + suffix, {"text": "Wrong scope"}).status_code == 404
     path = f"/demo/tasks/{demo.pk}/"
-    assert client.post(path, {"text": "Checked"}).url == path
+    assert client.post(path, {"text": "Checked", "submission_key": uuid4()}).url == path
     comment = Comment.objects.get()
     assert comment.author == admin and comment.author_label == "Workspace administrator"
+    assert client.post(path + "status/htmx/", {"status": "in_progress", "expected_revision": 0}).status_code == 200
+    demo.refresh_from_db()
     response = client.post(path + "status/htmx/", {"status": "done", "expected_revision": demo.revision})
     assert response.status_code == 200 and path.encode() in response.content
     demo.refresh_from_db()
     real.refresh_from_db()
     assert demo.status == "done" and real.status == "todo"
-    assert client.post(path + "delete/").url == "/demo/tasks/"
+    assert client.post(path + "delete/", {"expected_revision": demo.revision}).url == "/demo/tasks/"
     assert Task.objects.get() == real
 
 

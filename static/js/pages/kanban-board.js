@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', function() {
         new Sortable(bucket, {
             group: 'shared',
             sort: false,
+            onMove: ({dragged, to}) => dragged.dataset.allowed.split(' ').includes(to.dataset.status),
             animation: 150,
             onEnd: saveMove,
         })

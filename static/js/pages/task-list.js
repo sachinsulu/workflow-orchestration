@@ -5,9 +5,10 @@ if (savedFocus) {
   sessionStorage.removeItem(focusKey);
   const {id, index} = JSON.parse(savedFocus);
   const controls = document.querySelectorAll('tbody select[name=status]');
-  const next = document.getElementById(id)?.querySelector('select') ||
-               controls[Math.min(index, controls.length - 1)] || document.querySelector('[name=q]');
-  next.focus();
+  const row = document.getElementById(id) || controls[Math.min(index, controls.length - 1)]?.closest('tr');
+  // After a member finishes a task the status is locked. Focus its link instead.
+  const next = row?.querySelector('select:enabled') || row?.querySelector('.queue-title');
+  (next || document.querySelector('[name=q]')).focus();
 }
 
 function unconfirmed(event) {

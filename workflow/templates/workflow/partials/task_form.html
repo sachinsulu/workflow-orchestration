@@ -2,6 +2,7 @@
 {% include 'components/save_feedback.html' %}
 <section class="panel editor">
   <h1>{{ heading }}</h1>
+  {% if task.status == "done" %}<p>Reopen this task by saving To Do before editing its details.</p>{% endif %}
   <form data-task-save method="post" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}

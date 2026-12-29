@@ -16,10 +16,10 @@ def test_task_assignment():
         username='admin', password='password', employee_id='1'
     )
     user1 = CustomUser.objects.create_user(
-        username='user1', password='password', employee_id='2'
+        username='user1', password='password', employee_id='2', is_first_login=False
     )
     user2 = CustomUser.objects.create_user(
-        username='user2', password='password', employee_id='3'
+        username='user2', password='password', employee_id='3', is_first_login=False
     )
     
     # Create a task with NO assignee initially
@@ -41,7 +41,7 @@ def test_task_assignment():
 def test_recalculate_task_priority():
     """Test that calculating priority properly counts workloads."""
     user1 = CustomUser.objects.create_user(
-        username='user1', password='password', employee_id='2'
+        username='user1', password='password', employee_id='2', is_first_login=False
     )
 
     task1 = Task.objects.create(title='Task 1', assigned_to=user1, status='todo')

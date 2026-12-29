@@ -1,5 +1,8 @@
 """Shared application roles. Django staff permissions are separate."""
 
+from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
+from django.db.models import Q
+
 from .models import CustomUser
 
 APPROVAL_ROLES = (("Member", "Member"), ("Manager", "Manager"))
@@ -24,4 +27,8 @@ def can_manage_tasks(request):
 
 
 def assignment_candidates(*, demo=False):
-    return CustomUser.objects.filter(is_active=True, is_superuser=False, is_demo=demo).exclude(groups__name="Admin")
+    # Seeded, non-login demo identities simulate employees without changing login flags.
+    ready = Q(is_first_login=False) | Q(is_demo=True, password__startswith=UNUSABLE_PASSWORD_PREFIX)
+    return CustomUser.objects.filter(ready, is_active=True, is_superuser=False, is_demo=demo).exclude(
+        groups__name="Admin",
+    )

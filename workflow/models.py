@@ -32,13 +32,18 @@ class Task(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     due_date = models.DateField(null=True, blank=True)
 
+    original_deadline_known = models.BooleanField(default=False, editable=False)
+    original_due_date = models.DateField(null=True, editable=False)
+    original_was_on_time = models.BooleanField(null=True, editable=False)
     completed_at = models.DateTimeField(null=True, blank=True)
-    was_on_time = models.BooleanField(null=True, blank=True)  # None = not yet completed
+    was_on_time = models.BooleanField(null=True, blank=True)  # Unknown, undated or still open
 
     def save(self, *args, **kwargs):
         # All forms, including Django admin, use the same completion rules.
         fields = kwargs.get("update_fields")
         if self._state.adding:
+            self.original_deadline_known = True
+            self.original_due_date = self.due_date
             self.auto_assign_pending = self.assigned_to_id is None
         elif fields is not None and "assigned_to" in fields:
             # Manual assignment (including clearing it) disables automatic selection.
@@ -48,14 +53,14 @@ class Task(models.Model):
             kwargs["update_fields"] = fields
         if fields is None or "status" in fields:
             if self.status != "done":
-                self.completed_at = self.was_on_time = None
+                self.completed_at = self.was_on_time = self.original_was_on_time = None
             elif self.completed_at is None:
                 self.completed_at = timezone.now()
-                self.was_on_time = (
-                    self.due_date is None or timezone.localdate(self.completed_at) <= self.due_date
-                )
+                day = timezone.localdate(self.completed_at)
+                self.was_on_time = day <= self.due_date if self.due_date else None
+                self.original_was_on_time = day <= self.original_due_date if self.original_due_date else None
             if fields is not None:
-                kwargs["update_fields"] = set(fields) | {"completed_at", "was_on_time"}
+                kwargs["update_fields"] = set(fields) | {"completed_at", "was_on_time", "original_was_on_time"}
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -67,12 +72,33 @@ class Task(models.Model):
             models.Index(fields=["status", "-completed_at", "-id"], name="task_status_completed_idx"),
         ]
 
+class TaskEvent(models.Model):
+    """Immutable snapshots keep attribution when an employee leaves."""
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="events")
+    kind = models.CharField(max_length=16, choices=[
+        ("deadline", "Deadline changed"), ("completed", "Completed"), ("reopened", "Reopened"),
+        ("legacy", "Recorded completion before history tracking"),
+    ])
+    occurred_at = models.DateTimeField(default=timezone.now)
+    actor_label = models.CharField(max_length=160, blank=True)
+    owner_label = models.CharField(max_length=160, blank=True)
+    previous_due_date = models.DateField(null=True)
+    due_date = models.DateField(null=True)
+    was_on_time = models.BooleanField(null=True)
+    original_was_on_time = models.BooleanField(null=True)
+
+    class Meta:
+        ordering = ["-occurred_at", "-pk"]
+
+
 class DeletedSubmission(models.Model):
     """Only the opaque key survives deletion, for replay detection."""
     key = models.UUIDField(primary_key=True, editable=False)
 
 
 class Comment(models.Model):
+    submission_key = models.UUIDField(null=True, unique=True, editable=False)
+
     @property
     def author_label(self):
         if self.author and self.task.is_demo and not self.author.is_demo:

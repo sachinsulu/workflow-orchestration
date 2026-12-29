@@ -17,7 +17,7 @@ from workflow.services import TaskProcessingError, save_and_score
 
 @pytest.fixture
 def users(db):
-    return [CustomUser.objects.create(username=f"candidate{i}", employee_id=str(i)) for i in range(2)]
+    return [CustomUser.objects.create(username=f"candidate{i}", employee_id=str(i), is_first_login=False) for i in range(2)]
 
 
 def create_task(days=2):
@@ -40,6 +40,8 @@ def test_balanced_assignment_rotates_ties(users, close_each):
         task = create_task()
         assigned.append(task.assigned_to)
         if close_each:
+            task.status = "in_progress"
+            save_and_score(task, fields={"status"})
             task.status = "done"
             save_and_score(task, fields={"status"})
     assert assigned == users * 5
@@ -54,20 +56,24 @@ def test_missing_date_is_not_training_evidence(users):
 
 
 @pytest.mark.parametrize("field", ["assigned_to", "due_date"])
-def test_observation_tracks_only_attributable_outcomes(users, field):
+def test_observation_tracks_only_attributable_outcomes(users, field, client):
     task = create_task()
     record = AssignmentObservation.objects.get()
     assert record.task == task and record.days_to_due == 2 and record.workload == 0
     assert 0 <= record.probability <= 1
     assert "completed: 0" in report()
     Task.objects.create(assigned_to=task.assigned_to, title="More work")
+    task.status = "in_progress"
+    save_and_score(task, fields={"status"})
     task.status = "done"
     save_and_score(task, fields={"status"})
     record.refresh_from_db()
     assert task.workload == 1 and record.workload == 0
     assert "n=1 raw Brier" in report()
-    task.status = "todo"
-    save_and_score(task, fields={"status"})
+    root = CustomUser.objects.create(username="root", employee_id="r", is_superuser=True, is_first_login=False)
+    client.force_login(root)
+    client.post(f"/tasks/{task.pk}/update/", {"status": "todo", "expected_revision": task.revision})
+    task.refresh_from_db()
     assert "completed: 0" in report()
     setattr(task, field, users[1] if field == "assigned_to" else timezone.localdate())
     save_and_score(task, fields={field})

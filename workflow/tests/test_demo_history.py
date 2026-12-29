@@ -24,7 +24,7 @@ def test_history_is_consistent_and_separate(settings, client):
         assert task.assigned_to.date_joined < task.created_at <= now
         if task.status == "done":
             assert task.created_at <= task.completed_at <= now
-            assert task.was_on_time == (task.due_date is None or timezone.localdate(task.completed_at) <= task.due_date)
+            assert task.was_on_time == (timezone.localdate(task.completed_at) <= task.due_date if task.due_date else None)
         else:
             assert task.completed_at is task.was_on_time is None
     for comment in Comment.objects.select_related("task"):

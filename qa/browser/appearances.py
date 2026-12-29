@@ -23,6 +23,12 @@ def check_appearances(browser, base, password):
         bg = "rgb(23, 26, 32)" if theme == "dark" else "rgb(255, 255, 255)"
         expect(page.locator("body")).to_have_css("background-color", bg)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (path, theme, width)
+        if path == "tasks/create/":
+            ink = "rgb(242, 245, 252)" if theme == "dark" else "rgb(22, 27, 36)"
+            expect(page.locator('link[href*="/css/base/layout.css?v="]')).to_have_count(1)
+            for selector in (".editor", "#id_title", "#id_description", "#id_due_date", "#id_assigned_to"):
+                expect(page.locator(selector)).to_have_css("background-color", bg)
+                expect(page.locator(selector)).to_have_css("color", ink)
         name = path.strip("/").replace("/", "-") or "home"
         page.screenshot(path=folder / f"{name}-{theme}-{width}.png")
 

@@ -30,10 +30,10 @@ def member():
 
 
 @pytest.mark.parametrize("route", ["edit", "update", "row", "kanban", "admin"])
-def test_completion_lifecycle(client, manager, route):
-    task = Task.objects.create(title="Lifecycle", assigned_to=manager)
+def test_completion_lifecycle(client, manager, member, route):
+    task = Task.objects.create(title="Lifecycle", assigned_to=member)
     path = f"/tasks/{task.pk}/"
-    data = {"title": task.title, "assigned_to": manager.pk}
+    data = {"title": task.title, "assigned_to": member.pk}
     headers = {}
     if route == "admin":
         manager.is_superuser = manager.is_staff = True
@@ -48,14 +48,14 @@ def test_completion_lifecycle(client, manager, route):
         if route == "row":
             headers["HTTP_HX_REQUEST"] = "true"
 
-    for status in ["done", "done", "in_progress", "done"]:
+    for status in ["in_progress", "done", "done", "todo", "in_progress", "done"]:
         previous = task.completed_at
         response = client.post(path, {**data, "status": status, "expected_revision": task.revision}, **headers)
         assert response.status_code == (200 if route in ("row", "kanban") else 302)
         task.refresh_from_db()
         assert task.status == status
         if status == "done":
-            assert task.completed_at and task.was_on_time is True
+            assert task.completed_at and task.was_on_time is None
             if previous:
                 assert task.completed_at == previous
         else:
@@ -80,7 +80,8 @@ def test_manual_assignment_and_reassignment(client, manager, member):
     data["submission_key"] = uuid4()
     assert client.post("/tasks/create/", data).status_code == 302
     task = Task.objects.get()
-    assert task.completed_at and task.assigned_to == member
+    assert task.completed_at is None and task.status == "todo" and task.assigned_to == member
+    data["status"] = "todo"
     url = f"/tasks/{task.pk}/edit/"
     client.post(url, {**data, "assigned_to": manager.pk, "expected_revision": task.revision})
     task.refresh_from_db()
@@ -111,7 +112,7 @@ def test_no_candidates_and_manual_recovery(client):
     assert task.workload == 0
     for path in ["/tasks/", "/kanban/", f"/tasks/{task.pk}/"]:
         assert b"Unassigned" in client.get(path).content
-    candidate = CustomUser.objects.create(username="new", employee_id="N")
+    candidate = CustomUser.objects.create(username="new", employee_id="N", is_first_login=False)
     client.post(f"/tasks/{task.pk}/edit/", {
         "title": task.title, "status": "todo", "assigned_to": candidate.pk, "expected_revision": task.revision,
     })
@@ -164,7 +165,7 @@ def test_overdue_edit():
     data = {"title": "New", "status": "todo", "due_date": yesterday, "expected_revision": task.revision}
     form = TaskForm(data, instance=task)
     assert form.is_valid()
-    assert form.fields["due_date"].widget.attrs.get("min", "") <= yesterday.isoformat()
+    assert form.fields["due_date"].widget.attrs.get("min") == timezone.localdate().isoformat()
     assert not TaskForm({**data, "due_date": yesterday - timedelta(days=1)}, instance=task).is_valid()
     assert not TaskForm(data).is_valid()
 
@@ -211,12 +212,13 @@ def test_admin_create_and_reassign(client, manager, member):
     data = {"submission_key": uuid4(), "title": "Admin task", "assigned_to": member.pk, "status": "done"}
     assert client.post(reverse("admin:workflow_task_add"), data).status_code == 302
     task = Task.objects.get()
-    assert task.assigned_to == member and task.completed_at
+    assert task.assigned_to == member and task.status == "todo" and task.completed_at is None
+    data["status"] = "todo"
     completed = task.completed_at
     url = reverse("admin:workflow_task_change", args=[task.pk])
     invalid = client.post(url, {**data, "assigned_to": manager.pk, "expected_revision": task.revision})
     assert "assigned_to" in invalid.context["adminform"].form.errors
-    other = CustomUser.objects.create(username="other", employee_id="O")
+    other = CustomUser.objects.create(username="other", employee_id="O", is_first_login=False)
     response = client.post(url, {**data, "assigned_to": other.pk, "expected_revision": task.revision})
     assert response.status_code == 302
     task.refresh_from_db()

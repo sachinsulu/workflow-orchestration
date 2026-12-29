@@ -41,13 +41,13 @@ def test_create_failure_and_retry(client, candidate, admin, caplog):
 
 @pytest.mark.parametrize("route", ["edit", "update", "row", "kanban", "admin"])
 def test_failed_change_preserves_original(client, candidate, route):
-    task = Task.objects.create(title="Original", assigned_to=candidate)
+    task = Task.objects.create(title="Original", status="in_progress", assigned_to=candidate)
     path = f"/tasks/{task.pk}/"
     if route == "admin":
         path = reverse("admin:workflow_task_change", args=[task.pk])
     else:
         path += {"edit": "edit/", "kanban": "status/htmx/"}.get(route, "update/")
-    data = {"expected_revision": task.revision, "title": "New", "assigned_to": "", "status": "done"}
+    data = {"expected_revision": task.revision, "title": "New", "assigned_to": candidate.pk, "status": "done"}
     headers = {"HTTP_HX_REQUEST": "true"} if route in {"row", "kanban"} else {}
     with patch("workflow.services.scoring.predict_task_priority", side_effect=RuntimeError("offline")):
         response = client.post(path, data, **headers)
@@ -57,10 +57,10 @@ def test_failed_change_preserves_original(client, candidate, route):
         assert "Task changes were not saved" in response["X-Task-Error"]
     if route == "row":
         assert b"Task changes were not saved" in response.content
-        assert b'value="todo" selected' in response.content
+        assert b'value="in_progress" selected' in response.content
     task.refresh_from_db()
     assert task.title == "Original" and task.assigned_to == candidate
-    assert task.status == "todo" and task.completed_at is None and task.was_on_time is None
+    assert task.status == "in_progress" and task.completed_at is None and task.was_on_time is None
     with patch("workflow.services.scoring.predict_task_priority", return_value="High"):
         response = client.post(path, data, **headers)
     task.refresh_from_db()
@@ -112,7 +112,7 @@ def test_locked_write_can_retry(client, candidate, route, caplog):
     base = f"/tasks/{task.pk}/"
     path = {"create": "/tasks/create/", "admin": reverse("admin:workflow_task_add"),
             "edit": base + "edit/", "kanban": base + "status/htmx/"}.get(route, base + "update/")
-    data = {"expected_revision": task.revision, "submission_key": uuid4(), "title": "Retained", "status": "done"}
+    data = {"expected_revision": task.revision, "submission_key": uuid4(), "title": "Retained", "status": "in_progress"}
     headers = {"HTTP_HX_REQUEST": "true"} if route in {"row", "kanban"} else {}
     with patch.object(Task, "save", side_effect=OperationalError("database is locked")):
         response = client.post(path, data, **headers)
@@ -130,7 +130,8 @@ def test_locked_write_can_retry(client, candidate, route, caplog):
         task = Task.objects.get(submission_id=data["submission_key"])
         assert Task.objects.count() == 2
     task.refresh_from_db()
-    assert task.status == "done" and task.completed_at
+    assert task.status == ("todo" if route in {"admin", "create"} else "in_progress")
+    assert task.completed_at is None
 
 
 def test_unrelated_database_error_is_not_retryable(client, candidate):

@@ -1,8 +1,8 @@
 {% extends 'layouts/base.html' %}
-{% load static %}
+{% load assets %}
 {% block title %}Profile{% endblock %}
 
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/accounts.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% asset 'css/pages/accounts.css' %}">{% endblock %}
 
 {% block content %}
 <div class="profile">
@@ -58,11 +58,9 @@
     </table>
 
     <div class="d-flex justify-content-between flex-wrap gap-2 mt-4">
-      {% if not user.is_superuser %}
-        <a href="{% url 'profile_edit' %}" class="btn btn-primary px-4">
-          Edit Profile
-        </a>
-      {% endif %}
+      <a href="{% url 'profile_edit' %}" class="btn btn-primary px-4">
+        Edit Profile
+      </a>
       <a href="{% url 'change_password' %}" class="btn btn-outline-primary px-4">
         Change Password
       </a>

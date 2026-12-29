@@ -25,7 +25,20 @@ def test_template_styles_and_scripts_are_discoverable():
     assets = set()
     for _, path in project_templates():
         source = path.read_text(encoding="utf-8")
-        assets.update(re.findall(r"""{%\s*static\s+['"]([^'"]+\.(?:js|css))['"]""", source))
+        assets.update(re.findall(r"""{%\s*(?:static|asset)\s+['"]([^'"]+\.(?:js|css))['"]""", source))
     assert {"css/base/layout.css", "js/main.js"} <= assets
     for asset in assets:
         assert finders.find(asset), asset
+
+
+def test_asset_changes_get_new_urls(tmp_path, monkeypatch):
+    from workflow.templatetags.assets import asset
+
+    css = tmp_path / "layout.css"
+    monkeypatch.setattr(finders, "find", lambda name: str(css))
+    css.write_text("body { color: black }")
+    first = asset("css/base/layout.css")
+    assert first.startswith("/static/css/base/layout.css?v=")
+    assert asset("css/base/layout.css") == first
+    css.write_text("body { color: white } /* new theme */")
+    assert asset("css/base/layout.css") != first

@@ -1,8 +1,8 @@
 {% load workspaces %}
-{% load static %}
+{% load assets %}
 <header class="rail">
   <div class="brand">
-    <a href="{% workspace_link 'home' %}"><img src="{% static 'images/favicon.svg' %}" alt="" width="34" height="34">Workflow</a>
+    <a href="{% workspace_link 'home' %}"><img src="{% asset 'images/favicon.svg' %}" alt="" width="34" height="34">Workflow</a>
     <button type="button" class="menu-toggle" aria-label="Toggle navigation" aria-controls="navbarContent" aria-expanded="false">
       {% include "components/icon.html" with name="menu" %}
     </button>

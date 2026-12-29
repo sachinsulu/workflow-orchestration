@@ -15,6 +15,7 @@ from config.writes import WriteBusy, recoverable_write
 from .forms import ApprovalForm, InitialPasswordForm, SignupRequestForm, UserProfileForm
 from .models import SignupRequest, CustomUser
 from .decorators import manager_required
+from .permissions import assignment_candidates
 from .workspaces import workspace_is_demo
 from workflow.permissions import visible_tasks
 
@@ -167,11 +168,13 @@ def profile_edit_view(request):
 def user_list(request):
     users = (
         CustomUser.objects.filter(is_superuser=False, is_demo=workspace_is_demo(request))
-        .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser")
+        .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser", "is_active")
         .prefetch_related("groups")
     )
     users = Paginator(users.order_by("username", "pk"), 25).get_page(request.GET.get("page"))
-    return render(request, 'accounts/users/user_list.html', {'users': users})
+    return render(request, "accounts/users/user_list.html", {
+        "users": users, "eligible_count": assignment_candidates(demo=workspace_is_demo(request)).count(),
+    })
 
 
 @login_required
