@@ -1,6 +1,8 @@
 from functools import wraps
 
-from django.db.models import F
+from django.db.models import F, Q
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
@@ -15,7 +17,7 @@ from config.writes import WriteBusy, recoverable_write
 from .forms import ApprovalForm, InitialPasswordForm, SignupRequestForm, UserProfileForm
 from .models import SignupRequest, CustomUser
 from .decorators import manager_required
-from .permissions import assignment_candidates
+from .permissions import assignment_candidates, assignment_ready
 from .workspaces import workspace_is_demo
 from workflow.permissions import visible_tasks
 
@@ -44,12 +46,15 @@ def signup_request_view(request):
                 form.add_error("employee_id", "This employee ID has already been requested.")
                 return render(request, "accounts/auth/signup_request.html", {"form": form}, status=409)
             messages.success(request, "Signup request sent! Please wait for admin approval.")
+            request.session["signup_sent"] = True
             return redirect('signup_request')
         else:
             messages.error(request, "There was an error with your submission. Please check the form below.")
     else:
         form = SignupRequestForm()
-    return render(request, 'accounts/auth/signup_request.html', {'form': form})
+    return render(request, 'accounts/auth/signup_request.html', {
+        'form': form, 'sent': request.session.pop("signup_sent", False) and request.method == "GET",
+    })
 
 
 def superuser_required(view):
@@ -61,10 +66,27 @@ def superuser_required(view):
     return wrapped
 
 
+def _requests(request):
+    query = request.GET.get("q", "").strip()
+    records = SignupRequest.objects.all()
+    if query:
+        records = records.filter(Q(name__icontains=query) | Q(employee_id__icontains=query))
+    return records.order_by("created_at", "pk")
+
+
+def _return_to_requests(request):
+    params = {}
+    if query := request.GET.get("q", "").strip():
+        params["q"] = query
+    if request.GET.get("page"):
+        params["page"] = Paginator(_requests(request), 25).get_page(request.GET["page"]).number
+    return redirect(reverse("pending_requests", query=params))
+
+
 @login_required
 @superuser_required
 def pending_requests_view(request):
-    signup_requests = SignupRequest.objects.all().order_by('created_at', 'pk')
+    signup_requests = _requests(request)
     signup_requests = Paginator(signup_requests, 25).get_page(request.GET.get('page'))
     return render(request, 'accounts/users/pending_requests.html', {'requests': signup_requests})
 
@@ -91,14 +113,17 @@ def create_user_from_request(request, request_id):
             form.add_error(None, "This username or employee ID is already registered.")
         else:
             messages.success(request, f"User {account.username} created with role {role}.")
-            return redirect("pending_requests")
+            return _return_to_requests(request)
 
     return render(request, "accounts/users/create_user.html", {"signup_req": signup_req, "form": form})
 
 
 def login_view(request):
+    target = request.GET.get("next", "")
+    if not target.startswith("/") or not url_has_allowed_host_and_scheme(target, allowed_hosts=set()):
+        target = reverse("home")
     if request.user.is_authenticated:
-        return redirect('home')
+        return redirect(target)
 
     if request.method == 'POST':
         username = request.POST.get('username')
@@ -108,8 +133,10 @@ def login_view(request):
         if user:
             login(request, user)
             if user.is_first_login:
+                if target != reverse("home"):
+                    request.session["after_setup"] = target
                 return redirect('change_password')
-            return redirect('home')
+            return redirect(target)
         else:
             messages.error(request, "Invalid credentials")
 
@@ -128,13 +155,17 @@ def change_password_view(request):
     user = request.user
     form_type = InitialPasswordForm if user.is_first_login else PasswordChangeForm
     form = form_type(user, request.POST if request.method == "POST" else None)
+    if "old_password" in form.fields:
+        form.fields["old_password"].label = "Current password"
+    form.fields["new_password2"].label = "Confirm new password"
+    form.fields["new_password2"].help_text = ""
     if request.method == "POST" and form.is_valid():
         user = form.save(commit=False)
         user.is_first_login = False
         user.save(update_fields=["password", "is_first_login"])
         update_session_auth_hash(request, user)
         messages.success(request, "Password changed successfully.")
-        return redirect("profile")
+        return redirect(request.session.pop("after_setup", None) or reverse("profile"))
     return render(request, "accounts/auth/change_password.html", {"form": form})
 
 
@@ -171,9 +202,17 @@ def user_list(request):
         .only("name", "first_name", "last_name", "username", "employee_id", "department", "phone_number", "email", "is_superuser", "is_active")
         .prefetch_related("groups")
     )
+    if query := request.GET.get("q", "").strip():
+        users = users.filter(Q(name__icontains=query) | Q(employee_id__icontains=query) |
+                             Q(username__icontains=query) | Q(first_name__icontains=query) |
+                             Q(last_name__icontains=query))
+    eligible = assignment_candidates(demo=workspace_is_demo(request))
+    users = users.annotate(ready=assignment_ready())
     users = Paginator(users.order_by("username", "pk"), 25).get_page(request.GET.get("page"))
+    for person in users:
+        person.admin_role = any(group.name == "Admin" for group in person.groups.all())
     return render(request, "accounts/users/user_list.html", {
-        "users": users, "eligible_count": assignment_candidates(demo=workspace_is_demo(request)).count(),
+        "users": users, "eligible_count": eligible.count(),
     })
 
 
@@ -184,4 +223,4 @@ def delete_signup_request(request, request_id):
     signup_request = get_object_or_404(SignupRequest, id=request_id)
     signup_request.delete()
     messages.success(request, "Signup request deleted successfully.")
-    return redirect('pending_requests')
+    return _return_to_requests(request)

@@ -42,3 +42,22 @@ def switcher(request):
         "real_url": reverse(target),
         "demo_url": reverse("demo:" + target),
     }
+
+
+def task_navigation(request):
+    """Return only scoped destinations and known list or lane parameters."""
+    source = request.GET.get("source")
+    if source == "home":
+        return workspace_url(request, "home"), "home", {"source": "home"}
+    if source == "board":
+        keys = ("todo_page", "in_progress_page", "done_page")
+        pages = {key: request.GET[key] for key in keys if request.GET.get(key, "").isdigit()}
+        url = workspace_url(request, "kanban_board", query=pages)
+        lane = request.GET.get("lane")
+        context = {"source": "board", **pages}
+        if lane in ("todo", "in_progress", "done"):
+            url += "#lane-" + lane
+            context["lane"] = lane
+        return url, "board", context
+    filters = {key: request.GET[key] for key in ("q", "sort", "owner", "page") if key in request.GET}
+    return workspace_url(request, "task_list", query=filters), "tasks", filters

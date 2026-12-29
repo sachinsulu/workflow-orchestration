@@ -1,32 +1,21 @@
-{% extends 'layouts/base.html' %}
-{% load static %}
-{% block title %}Create User{% endblock %}
-
-
-
+{% extends "layouts/editor.html" %}
+{% block title %}Review account request{% endblock %}
 {% block content %}
-{% load form_filters %}
-
-
-<div class="panel editor">
-  <h1>Review account request</h1>
-  <p><strong>{{ signup_req.name }}</strong> &middot; Employee ID {{ signup_req.employee_id }}</p>
-
+<section class="panel editor">
+  <header>
+    <h1>Review account request</h1>
+    <p>{{ signup_req.name }} &middot; Employee ID {{ signup_req.employee_id }}</p>
+  </header>
   <form method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form %}
-      <div class="mb-3">
-        {{ field.label_tag }}
-        {{ field|add_class:"form-control" }}
-        {{ field.errors }}
-        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-      </div>
+      {% include "components/editor_field.html" %}
     {% endfor %}
-    <div class="d-flex flex-wrap gap-2">
+    <div class="editor-actions">
       <button type="submit" class="btn btn-primary">Approve and create user</button>
-      <a href="{% url 'pending_requests' %}" class="btn btn-secondary">Cancel</a>
+      <a href="{% url 'pending_requests' %}{% querystring %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
   </form>
-</div>
+</section>
 {% endblock %}

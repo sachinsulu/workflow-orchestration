@@ -1,0 +1,7 @@
+{% extends "layouts/base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<h1>Page not found</h1>
+<p>This link may be out of date or the item may no longer be available.</p>
+<a href="{% url 'home' %}">Return home</a>
+{% endblock %}

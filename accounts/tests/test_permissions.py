@@ -40,7 +40,7 @@ def test_task_roles(client, groups, superuser, owner, allowed, eligible):
     url = reverse("task_detail", args=[task.pk])
     detail = client.get(url)
     assert detail.status_code == (200 if allowed else 404)
-    assert (b"Update Status" in detail.content) == allowed
+    assert (b"Update status" in detail.content) == allowed
     assert client.post(url, {"text": "hello", "submission_key": uuid4()}).status_code == (302 if allowed else 404)
     assert task.comments.count() == int(allowed)
     response = client.post(reverse("update_task_status_htmx", args=[task.pk]), {"status": "in_progress", "expected_revision": task.revision})

@@ -2,6 +2,6 @@
 <header class="page-title">
   <div><h1>{{ heading }}</h1><p>{{ subtitle }}</p></div>
   {% if can_manage_tasks %}
-    <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} New Task</a>
+    <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} Create task</a>
   {% endif %}
 </header>

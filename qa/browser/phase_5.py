@@ -9,6 +9,7 @@ from wsgiref.simple_server import make_server
 
 import django
 from django.conf import settings
+from in_place import in_place
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -50,7 +51,7 @@ def exercise(base, password):
         expect(page.locator("#done .task-card")).to_have_count(25)
         print("PASS: older and newer history pages, all open work visible")
         assert page.evaluate("typeof Sortable") == "function"
-        with page.expect_navigation():
+        with in_place(page):
             drag(page, "#todo .task-card", "#in_progress")
         drag(page, "#in_progress .task-card", "#done")
         expect(page.locator("#done-count")).to_have_text("27")
@@ -60,12 +61,12 @@ def exercise(base, password):
         expect(page.locator("#done-count")).to_have_text("26")
         page.reload()
         expect(page.locator("#todo .task-card")).to_contain_text("Pending review")
-        with page.expect_navigation():
+        with in_place(page):
             drag(page, "#todo .task-card", "#in_progress")
         print("PASS: drag to Done and reopen with paginated history")
         page.goto(base + "/tasks/")
         row = page.locator("tr", has_text="Pending review")
-        with page.expect_navigation(), page.expect_response(lambda res: res.url.endswith("/update/")) as update:
+        with in_place(page), page.expect_response(lambda res: res.url.endswith("/update/")) as update:
             row.locator("select").select_option("todo")
         assert update.value.status == 200
         expect(row.locator("select")).to_be_focused()

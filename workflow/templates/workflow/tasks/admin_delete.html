@@ -1,4 +1,9 @@
 {% extends "admin/delete_confirmation.html" %}
+{% load assets %}
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% asset 'css/pages/admin-task.css' %}">
+{% endblock %}
 {% block delete_confirm %}
   <p>Delete {{ object }} and its related records?</p>
   {% include "admin/includes/object_delete_summary.html" %}

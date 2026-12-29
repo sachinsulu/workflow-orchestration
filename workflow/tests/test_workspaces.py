@@ -95,7 +95,7 @@ def test_comments_status_and_direct_urls(client, admin, demo):
         for suffix in ("", "edit/", "update/", "status/htmx/", "delete/"):
             assert client.post(url + suffix, {"text": "Wrong scope"}).status_code == 404
     path = f"/demo/tasks/{demo.pk}/"
-    assert client.post(path, {"text": "Checked", "submission_key": uuid4()}).url == path
+    assert client.post(path, {"text": "Checked", "submission_key": uuid4()}).url == path + "#comments"
     comment = Comment.objects.get()
     assert comment.author == admin and comment.author_label == "Workspace administrator"
     assert client.post(path + "status/htmx/", {"status": "in_progress", "expected_revision": 0}).status_code == 200

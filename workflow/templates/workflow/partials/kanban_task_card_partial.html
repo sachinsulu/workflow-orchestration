@@ -1,12 +1,21 @@
 {% load workspaces lifecycle %}
 {% status_choices task can_manage_tasks as options %}
-<article class="task-card kanban-card" data-allowed="{% for value, label in options %}{{ value }} {% endfor %}" data-task-id="{{ task.id }}" data-revision="{{ task.revision }}" data-update-url="{% workspace_link 'update_task_status_htmx' task.pk %}">
-  <a href="{% workspace_link 'task_detail' task.pk %}">{{ task.title }}</a>
+<article class="task-card kanban-card{% if options|length == 1 %} locked{% endif %}" data-allowed="{% for value, label in options %}{{ value }} {% endfor %}" data-task-id="{{ task.id }}" data-revision="{{ task.revision }}" data-update-url="{% workspace_link 'update_task_status_htmx' task.pk %}">
+  <a href="{% workspace_link 'task_detail' task.pk %}{% querystring source='board' lane=task.status %}">{{ task.title }}</a>
   {% if task.description %}<p>{{ task.description|truncatechars:110 }}</p>{% endif %}
   <span class="priority {{ task.priority }}">{{ task.priority }} priority</span>
   <footer>
     {% if task.assigned_to %}<span class="avatar">{{ task.assigned_to.display_name|first|upper }}</span><span>{{ task.assigned_to.display_name }}</span>{% else %}<span>Unassigned</span>{% endif %}
     {% now "Y-m-d" as today %}
-    {% if task.due_date %}<time datetime="{{ task.due_date|date:'Y-m-d' }}">{% if task.status != "done" and task.due_date|date:"Y-m-d" < today %}<strong class="overdue">Overdue</strong> {% endif %}{{ task.due_date|date:"M j" }}</time>{% endif %}
+    {% if task.due_date %}<time datetime="{{ task.due_date|date:'Y-m-d' }}">{% if task.status != "done" and task.due_date|date:"Y-m-d" < today %}<strong class="overdue">Overdue</strong> {% endif %}{{ task.due_date|date:"M j, Y" }}</time>{% else %}<span>No deadline</span>{% endif %}
   </footer>
+  {% if options|length == 1 %}
+    <small>{% if task.status == 'done' %}Only managers and superusers can reopen.{% else %}Needs an eligible owner.{% endif %}</small>
+  {% else %}
+    <div class="card-moves" hidden>
+      {% for value, label in options %}{% if value != task.status %}
+        <button type="button" data-move="{{ value }}" aria-label="Move {{ task.title }} to {{ label }}">{{ label }} &rarr;</button>
+      {% endif %}{% endfor %}
+    </div>
+  {% endif %}
 </article>

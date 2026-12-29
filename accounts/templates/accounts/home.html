@@ -4,19 +4,19 @@
 {% block content %}
 <header class="page-title">
   <div><p class="eyebrow">{% now "l, F j" %}</p><h1>Welcome, {{ user.display_name }}</h1></div>
-  {% if can_manage_tasks %}<a class="btn btn-primary" href="{% workspace_link 'create_task' %}">{% include 'components/icon.html' with name="plus" %} New Task</a>{% endif %}
+  {% if can_manage_tasks %}<a class="btn btn-primary" href="{% workspace_link 'create_task' %}">{% include 'components/icon.html' with name="plus" %} Create task</a>{% endif %}
 </header>
 <section>
   <div class="work-summary">
-    <h2>{{ pending_tasks_count }} open task{{ pending_tasks_count|pluralize }}</h2>
+    <h2>{{ pending_tasks_count }} open task{{ pending_tasks_count|pluralize }}{% if pending_tasks_count > 5 %} &middot; First 5 by due date{% endif %}</h2>
     <a href="{% workspace_link 'kanban_board' %}">Open board {% include 'components/icon.html' with name="arrow-right" %}</a>
   </div>
   {% now "Y-m-d" as today %}
   {% for task in upcoming %}
-    <a class="upcoming" href="{% workspace_link 'task_detail' task.pk %}">
+    <a class="upcoming" href="{% workspace_link 'task_detail' task.pk %}?source=home">
       {% include "components/icon.html" with name="circle-dashed" %}
       <strong>{{ task.title }}{% if can_manage_tasks %}<small>{{ task.assigned_to.display_name|default:"Unassigned" }}</small>{% endif %}</strong><span class="priority {{ task.priority }}">{{ task.priority }}</span>
-      <span>{% if task.due_date and task.due_date|date:"Y-m-d" < today %}<b class="overdue">Overdue </b>{% endif %}{{ task.due_date|date:"M j"|default:"No due date" }}</span>
+      <span>{% if task.due_date and task.due_date|date:"Y-m-d" < today %}<b class="overdue">Overdue </b>{% endif %}{{ task.due_date|date:"M j, Y"|default:"No deadline" }}</span>
     </a>
   {% empty %}<p class="empty">No open tasks. Completed work is available on the board.</p>{% endfor %}
   <a class="d-inline-block mt-3" href="{% workspace_link 'task_list' %}">View all tasks {% include 'components/icon.html' with name="arrow-right" %}</a>

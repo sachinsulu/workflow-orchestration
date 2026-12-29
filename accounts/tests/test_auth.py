@@ -58,6 +58,11 @@ def test_change_password_form_includes_csrf_token(user):
     response = csrf_client.get("/change-password/")
     assert response.status_code == 200
     assert b'name="csrfmiddlewaretoken"' in response.content
+    assert b"Set your password" in response.content
+    assert b"Current password" not in response.content
+    assert b"Cancel" not in response.content
+    assert b'id="id_new_password1_helptext"' in response.content
+    assert b"id_new_password2_helptext" not in response.content
 
     new = "Changed-940!password"
     response = csrf_client.post("/change-password/", {

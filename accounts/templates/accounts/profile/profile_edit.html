@@ -1,49 +1,23 @@
-{% extends 'layouts/base.html' %}
-{% load assets %}
-{% block title %}Edit Profile{% endblock %}
-
-{% block extra_css %}<link rel="stylesheet" href="{% asset 'css/pages/accounts.css' %}">{% endblock %}
-
+{% extends "layouts/editor.html" %}
+{% block title %}Edit profile{% endblock %}
 {% block content %}
-<div class="panel profile-editor">
-  <h1 class="mb-4">Edit profile</h1>
-
-  <form method="POST" novalidate>
+<section class="panel editor">
+  <header><h1>Edit profile</h1></header>
+  <form data-draft method="post" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
-
-    <div class="mb-3">
-        <label for="{{ form.name.id_for_label }}" class="form-label">Name</label>
-        {{ form.name }}
-        {{ form.name.errors }}
-      </div>
-
-      <div class="mb-3">
-        <label for="id_username" class="form-label">Username</label>
-        <input type="text" id="id_username" class="form-control" value="@{{ user.username }}" readonly>
-      </div>
-
-
-    <div class="mb-3">
-      <label for="{{ form.email.id_for_label }}" class="form-label">Email</label>
-      {{ form.email }}
-      {{ form.email.errors }}
+    {% include "components/editor_field.html" with field=form.name %}
+    <div class="editor-field">
+      <label for="id_username">Username</label>
+      <input type="text" id="id_username" class="form-control" value="@{{ user.username }}" readonly>
     </div>
-
-    <div class="mb-3">
-      <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
-      {{ form.department }}
-      {{ form.department.errors }}
+    {% include "components/editor_field.html" with field=form.email %}
+    {% include "components/editor_field.html" with field=form.department %}
+    {% include "components/editor_field.html" with field=form.phone_number %}
+    <div class="editor-actions">
+      <button type="submit" class="btn btn-primary">Save changes</button>
+      <a href="{% url 'profile' %}" class="btn btn-outline-secondary">Cancel</a>
     </div>
-
-    <div class="mb-3">
-      <label for="{{ form.phone_number.id_for_label }}" class="form-label">Phone Number</label>
-      {{ form.phone_number }}
-      {{ form.phone_number.errors }}
-    </div>
-
-    <button type="submit" class="btn btn-primary">Save Changes</button>
-    <a href="{% url 'profile' %}" class="btn btn-secondary ms-2">Cancel</a>
   </form>
-</div>
+</section>
 {% endblock %}

@@ -9,6 +9,7 @@ from wsgiref.simple_server import make_server
 
 import django
 from django.conf import settings
+from in_place import in_place
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -54,14 +55,16 @@ def exercise(base, password):
         login(page, base, "reviewer", password)
         page.goto(base + "/tasks/")
         page.get_by_label("Search tasks").fill("R&D + C#")
-        page.locator("#sort").select_option("status")
-        page.get_by_role("link", name="Next").click()
+        with in_place(page):
+            page.locator("#sort").select_option("status")
+        with in_place(page):
+            page.get_by_role("link", name="Next").click()
         expect(page.get_by_label("Search tasks")).to_have_value("R&D + C#")
         expect(page.locator("#sort")).to_have_value("status")
         expect(page.locator("tbody tr")).to_have_count(1)
         print("PASS special characters and sorting across pages")
         page.goto(base + "/kanban/")
-        expect(page.get_by_text("New Task")).to_be_visible()
+        expect(page.locator("main .page-title .btn-primary")).to_be_visible()
         pending = []
         pattern = "**/status/htmx/"
         page.route(pattern, lambda route: pending.append(route))
@@ -84,7 +87,7 @@ def exercise(base, password):
         success = page.locator('.notice[data-level="success"]')
         expect(success).to_contain_text("Task moved to In Progress.")
         expect(success).to_be_visible()
-        button = page.get_by_text("New Task").bounding_box()
+        button = page.locator("main .page-title .btn-primary").bounding_box()
         toast = success.bounding_box()
         assert toast["y"] + toast["height"] <= button["y"]
         preview(page, "kanban")
@@ -108,14 +111,14 @@ def exercise(base, password):
         login(mobile, base, "member", password)
         mobile.goto(base + "/kanban/")
         check_width(mobile)
-        expect(mobile.get_by_text("New Task")).to_have_count(0)
+        expect(mobile.locator("main .page-title .btn-primary")).to_have_count(0)
         mobile.get_by_role("link", name="Pending review").press("Enter")
-        mobile.wait_for_url("**/tasks/*/")
+        mobile.wait_for_url("**/tasks/*/?source=board*")
         check_width(mobile)
         mobile.get_by_role("link", name="Update Status").press("Enter")
         mobile.locator("#status").select_option("todo")
         mobile.get_by_role("button", name="Update Status").press("Enter")
-        mobile.wait_for_url(base + "/tasks/")
+        mobile.wait_for_url(base + "/kanban/#lane-in_progress")
         expect(mobile.locator('.notice[data-level="success"]')).to_contain_text("Task moved to To Do.")
         check_width(mobile)
         preview(mobile, "mobile")
@@ -123,6 +126,8 @@ def exercise(base, password):
         expect(mobile.locator(".notice")).to_have_count(0)
         mobile.reload()
         check_width(mobile)
+        expect(mobile.locator("#todo .task-card")).to_have_count(1)
+        mobile.goto(base + "/tasks/")
         expect(mobile.locator("select[name=status]")).to_have_value("todo")
         expect(mobile.get_by_text("Delete")).to_have_count(0)
         print("PASS 360px signup, keyboard navigation, member permissions and persisted status")

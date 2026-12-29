@@ -1,0 +1,7 @@
+<form role="search" method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <label class="visually-hidden" for="directory-search">Name or employee ID</label>
+  <input id="directory-search" type="search" name="q" class="form-control w-auto flex-grow-1"
+         placeholder="Name or employee ID" value="{{ request.GET.q }}">
+  <button class="btn btn-outline-secondary" type="submit">Search</button>
+  {% if request.GET.q %}<a href="{{ request.path }}">Clear search</a>{% endif %}
+</form>

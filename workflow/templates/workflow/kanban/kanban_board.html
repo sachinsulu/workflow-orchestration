@@ -3,14 +3,18 @@
 {% block title %}Board{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% asset 'css/pages/kanban.css' %}">{% endblock %}
 {% block content %}
-{% include 'components/page_title.html' with heading="Task board" subtitle="Drag a card or open its title and choose Update Status." %}
+{% include 'components/page_title.html' with heading="Task board" subtitle="Drag a card, choose a move or open a task to update its status." %}
+<div id="board-content">
+{% if not todo and not in_progress and not done_page %}
+  <p class="panel">{% if can_manage_tasks %}Create a task to start your board.{% else %}Tasks will appear here when someone assigns them to you.{% endif %}</p>
+{% endif %}
 <nav class="lane-links" aria-label="Jump to column">
   {% for column in columns %}<a href="#lane-{{ column.status }}">{{ column.title }} ({{ column.page.paginator.count }})</a>{% endfor %}
 </nav>
 <div class="kanban-container" data-csrf-token="{{ csrf_token }}">
   {% for column in columns %}
     {% with page=column.page %}
-    <section id="lane-{{ column.status }}" class="lane {{ column.status }}">
+    <section tabindex="-1" id="lane-{{ column.status }}" class="lane {{ column.status }}">
       <h2>{{ column.title }} <span id="{{ column.status|cut:'_' }}-count">{{ page.paginator.count }}</span></h2>
       {% if page.has_other_pages %}
         <nav aria-label="{{ column.title }} pages">
@@ -24,6 +28,8 @@
     {% endwith %}
   {% endfor %}
 </div>
+</div>
 <script src="{% static 'vendor/sortablejs-1.15.6/Sortable.min.js' %}"></script>
+<script src="{% asset 'js/components/task-refresh.js' %}"></script>
 <script src="{% asset 'js/pages/kanban-board.js' %}"></script>
 {% endblock %}

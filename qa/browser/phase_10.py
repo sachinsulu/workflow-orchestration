@@ -12,6 +12,7 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 import django
 from django.conf import settings
+from in_place import in_place
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -161,7 +162,7 @@ def check_workspaces(browser, base, password):
     page.goto(base + "/demo/tasks/?q=Demo+workspace+check")
     expect(page.locator("tbody tr")).to_have_count(1)
     for state in ("in_progress", "done", "todo", "in_progress", "done"):
-        with page.expect_navigation():
+        with in_place(page):
             page.locator("tbody select").select_option(state)
         expect(page.locator("tbody select")).to_have_value(state)
     expect(page.locator("tbody select")).to_have_value("done")
@@ -183,7 +184,7 @@ def run():
     call_command("migrate", verbosity=0)
     password = secrets.token_urlsafe(24)
     admin = CustomUser.objects.create_user(username="admin", password=password, name="Test Manager",
-                                           is_first_login=False, is_superuser=True, employee_id="R")
+                                           is_first_login=False, is_superuser=True, is_staff="--ui" in sys.argv, employee_id="R")
     timing = "--benchmark" in sys.argv
     if "--workspaces" in sys.argv and not timing:
         call_command("seed_demo_history", count=420)
@@ -228,6 +229,9 @@ def run():
                     benchmark(browser, base, client.cookies["sessionid"].value)
                 elif "--workspaces" in sys.argv:
                     check_workspaces(browser, base, password)
+                elif "--ui" in sys.argv:
+                    from ui_review import check_ui
+                    check_ui(browser, base, password)
                 elif "--integrity" in sys.argv:
                     from integrity import check_integrity
                     check_integrity(browser, base, password)

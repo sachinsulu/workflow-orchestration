@@ -1,0 +1,7 @@
+/* Django admin includes the full task title in breadcrumbs and confirmations. */
+.breadcrumbs, #content, #content-main, .delete-confirmation ul { overflow-wrap:anywhere }
+#content, #content-main, #content-start { min-width:0 }
+@media (max-width:767px) {
+  .breadcrumbs, #content h2, .delete-confirmation li { white-space:normal }
+  #content :is(input, textarea, select) { max-width:100%; box-sizing:border-box }
+}

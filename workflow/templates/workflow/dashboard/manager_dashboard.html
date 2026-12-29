@@ -2,7 +2,7 @@
 {% load workspaces %}
 {% block title %}Team analytics{% endblock %}
 {% block heading %}
-{% include "components/page_title.html" with heading="Team analytics" subtitle="All team tasks, including completed work." %}
+{% include "components/page_title.html" with heading="Team analytics" subtitle="Team workload and deadline performance across all tasks, including completed work." %}
 {% endblock %}
 {% block notices %}
   {% for warning in model_warnings %}<div class="alert alert-warning" role="alert">{{ warning }}</div>{% endfor %}
