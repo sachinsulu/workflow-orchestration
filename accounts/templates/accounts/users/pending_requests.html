@@ -5,8 +5,8 @@
 <h1 class="mb-4">Pending requests ({{ requests.paginator.count }})</h1>
 <section class="panel">
 <div class="table-responsive">
-  <table class="table data-table table-striped align-middle">
-    <thead class="table-light">
+  <table class="table data-table table-hover align-middle">
+    <thead>
       <tr>
         <th>Name</th>
         <th>Employee ID</th>
@@ -18,14 +18,14 @@
       <tr>
         <td data-label="Name">{{ req.name }}</td>
         <td data-label="Employee ID">{{ req.employee_id }}</td>
-        <td class="text-center">
+        <td><div class="request-actions">
           <a href="{% url 'create_user_from_request' req.id %}" class="btn btn-sm btn-primary me-2">
-            Create User
+            Review request
           </a>
           <form method="post" action="{% url 'delete_signup_request' req.id %}" class="d-inline" data-confirm="Are you sure you want to delete this request?">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-          </form>
+          </form></div>
         </td>
       </tr>
       {% empty %}

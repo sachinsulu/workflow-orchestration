@@ -40,16 +40,43 @@ document.body.addEventListener('htmx:beforeSwap', event => {
   const unchanged = xhr.getResponseHeader('X-Task-Unchanged');
   const taskId = unchanged || xhr.getResponseHeader('X-Task-Saved');
   const status = xhr.getResponseHeader('X-Task-Status');
-  if (xhr.status === 200 && taskId && target.id === 'task-row-' + taskId && status) {
-    sessionStorage.setItem(focusKey, JSON.stringify({id: target.id, index: target.sectionRowIndex}));
-    notifications.confirmStatus(status, unchanged);
+  const failure = xhr.getResponseHeader('X-Task-Error');
+  if (xhr.status === 200 && failure && !xhr.getResponseHeader('X-Task-Conflict')) {
+    // Keep the original list links and revision after a confirmed rollback.
+    const form = target.querySelector('form');
+    form.reset();
+    let alert = form.parentElement.querySelector('[role=alert]');
+    if (!alert) {
+      alert = document.createElement('div');
+      alert.setAttribute('role', 'alert');
+      alert.className = 'text-danger';
+      form.before(alert);
+    }
+    alert.textContent = failure;
+    notifications.show('error', failure, {id: 'row-feedback'});
     return;
   }
-  const failure = xhr.getResponseHeader('X-Task-Error');
-  if (xhr.status === 200 && failure) {
-    event.detail.shouldSwap = true;
-    notifications.show('error', failure, {id: 'row-feedback'});
+  if (xhr.status === 200 && (failure || (taskId && target.id === 'task-row-' + taskId && status))) {
+    // A stale row may now belong to another group or page.
+    const rows = document.querySelectorAll('.queue-table tr[id]');
+    sessionStorage.setItem(focusKey, JSON.stringify({id: target.id, index: [...rows].indexOf(target)}));
+    if (failure) notifications.reloadWith('error', failure);
+    else notifications.confirmStatus(status, unchanged);
     return;
   }
   notifications.reloadWith('error', 'Save unconfirmed. Check the current status before retrying.');
 });
+
+document.addEventListener('keydown', event => {
+  const menu = event.target.closest('.queue-actions details[open]');
+  if (event.key === 'Escape' && menu) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
+});
+for (const type of ['click', 'focusin']) {
+  document.addEventListener(type, event => {
+    const menu = document.querySelector('.queue-actions details[open]');
+    if (menu && !menu.contains(event.target)) menu.open = false;
+  });
+}

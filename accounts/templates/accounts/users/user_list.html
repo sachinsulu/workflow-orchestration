@@ -20,44 +20,46 @@
     </div>
   {% else %}
   <div class="table-responsive">
-    <table class="table data-table table-hover align-middle">
-      <thead class="table-light">
+    <table class="table data-table directory table-hover align-middle">
+      <thead>
         <tr>
-          <th scope="col">#</th>
           <th scope="col">Name</th>
-          <th scope="col">Username</th>
-          <th scope="col">Employee ID</th>
-          <th scope="col">Department</th>
-          <th scope="col">Phone</th>
-          <th scope="col">Email</th>
           <th scope="col">Role</th>
+          <th scope="col">Department</th>
+          <th scope="col">Employee ID</th>
+          <th scope="col">Contact</th>
         </tr>
       </thead>
       <tbody>
         {% for user in users %}
           <tr>
-            <td data-label="#">{{ users.start_index|add:forloop.counter0 }}</td>
-            <td data-label="Name">{{ user.display_name }}</td>
-            <td data-label="Username">@{{ user.username }}</td>
-            <td data-label="Employee ID">{{ user.employee_id }}</td>
-            <td data-label="Department">{{ user.department|default:"—" }}</td>
-            <td data-label="Phone">{{ user.phone_number|default:"—" }}</td>
-            <td data-label="Email">{{ user.email|default:"—" }}</td>
+            <td><strong>{{ user.display_name }}</strong><small>@{{ user.username }}</small></td>
             <td data-label="Role">
               {% if user.is_superuser %}
                 <span class="badge bg-danger">Superuser</span>
               {% else %}
-            {% for group in user.groups.all %}
-              <span class="badge bg-info text-dark">{{ group.name }}</span>
-            {% empty %}
-              <span class="badge bg-secondary">Member</span>
-            {% endfor %}
-          {% endif %}
+                {% for group in user.groups.all %}
+                  <span class="badge bg-info text-dark">{{ group.name }}</span>
+                {% empty %}
+                  <span class="badge bg-secondary">Member</span>
+                {% endfor %}
+              {% endif %}
+            </td>
+            <td {% if user.department %}data-label="Department"{% else %}class="d-none d-md-table-cell"{% endif %}>{{ user.department|default:"&mdash;" }}</td>
+            <td data-label="Employee ID">{{ user.employee_id }}</td>
+            <td{% if not user.phone_number and not user.email %} class="d-none d-md-table-cell"{% endif %}>
+              {% if user.phone_number or user.email %}
+                <details>
+                  <summary>Contact<span class="visually-hidden"> {{ user.display_name }}</span></summary>
+                  {% if user.phone_number %}<a href="tel:{{ user.phone_number }}">{{ user.phone_number }}</a>{% endif %}
+                  {% if user.email %}<a href="mailto:{{ user.email }}">{{ user.email }}</a>{% endif %}
+                </details>
+              {% else %}&mdash;{% endif %}
             </td>
           </tr>
         {% empty %}
           <tr>
-            <td colspan="8" class="text-center text-muted fst-italic">
+            <td colspan="5" class="text-center text-muted fst-italic">
               No users found.
             </td>
           </tr>

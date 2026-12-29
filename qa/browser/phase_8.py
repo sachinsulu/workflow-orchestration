@@ -135,7 +135,7 @@ def exercise(base, password):
             for width in (320, 390):
                 mobile.set_viewport_size({"width": width, "height": 780})
                 check_width(mobile)
-                assert mobile.locator("h3").evaluate_all(
+                assert mobile.locator(".metric strong").evaluate_all(
                     "nodes => nodes.length >= 3 && nodes.every(n => n.scrollWidth <= n.clientWidth)")
             mobile.get_by_role("button", name="Toggle navigation").click()
             expect(mobile.locator("#navbarContent")).to_be_visible()

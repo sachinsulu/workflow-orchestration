@@ -30,6 +30,7 @@
     <div class="nav-label">Account</div>
     {% include "components/nav_item.html" with route="profile" icon="user-round" label="Profile" %}
     {% include "components/nav_item.html" with route="change_password" icon="key-round" label="Password" %}
+    {% include 'components/appearance.html' %}
     <div class="identity">
       <span class="avatar">{{ user.display_name|first|upper }}</span>
       <div><strong>{{ user.display_name }}</strong><small>{% if user.is_superuser %}Superuser{% else %}{{ role_names|join:", "|default:"Member" }}{% endif %}</small></div>

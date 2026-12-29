@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workflow · Task list design review</title>
+<style>
+@font-face{font-family:Inter;src:url("../../static/vendor/inter-5.2.5/inter-latin-wght-normal.woff2");font-weight:100 900}
+.a{--paper:#ffffff;--ink:#161b24;--muted:#555f70;--accent:#2550bd;--signal:#b03326;--panel:#f3f5f8}
+.a.dark{--paper:#171a20;--ink:#f2f5fc;--muted:#b1bbcb;--accent:#94b6ff;--signal:#ff9a86;--panel:#21262e}
+.b{--paper:#faf8f1;--ink:#222d24;--muted:#566359;--accent:#206047;--signal:#9b3420;--panel:#eeeee4}
+.b.dark{--paper:#161e19;--ink:#faf8ee;--muted:#b5c1b8;--accent:#91d9b2;--signal:#ffa289;--panel:#222e27}
+.c{--paper:#f3f3ef;--ink:#20221f;--muted:#555b53;--accent:#913709;--signal:#ad2230;--panel:#ffffff}
+.c.dark{--paper:#191b18;--ink:#f5f5f2;--muted:#bec3bb;--accent:#ffad73;--signal:#ff9ca2;--panel:#272a26}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:0.9rem/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;--rule:color-mix(in srgb,var(--ink) 16%,var(--paper))}
+.dark{color-scheme:dark}
+button,input,select{font:inherit;color:inherit;border:0;background:none;border-radius:5px;padding:6px 10px;min-height:36px}
+button,select{cursor:pointer}
+button:hover,select:hover{background:var(--rule)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.review,.flex,.head,.meta,.logo,.tools,.names,.row,.line,.columns,.filter,.byline{display:flex;align-items:center;gap:12px}
+.review{background:#1b1e24;color:#fff;padding:7px 2.4%;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #48505d;font-size:.8125rem}
+.review button{color:#e0e4ee;min-height:34px}
+.review button:hover{background:#404654}
+.review button[aria-pressed=true]{background:white;color:#161b24;font-weight:650}
+.review button:focus-visible{outline-color:#f6bc6c}
+.review .flex{gap:3px}
+small,.caps,.id{font:500 .75rem/1.5 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.caps{text-transform:uppercase;letter-spacing:.12em}
+h1,h2,p{margin:0}
+h1{font-size:1.7rem;line-height:1.12;letter-spacing:-.045em}
+h2{font-size:.94rem;font-weight:650}
+sub,.muted,.id,small,.meta,.who,.due{color:var(--muted)}
+.logo{font-size:1.1rem;letter-spacing:-.045em;font-weight:720;gap:7px}
+.logo svg{width:26px;height:26px;fill:currentColor}
+.head,.line,.byline{justify-content:space-between;flex-wrap:wrap}
+.tools{flex-wrap:wrap;gap:6px}
+.tools input,.tools select,dialog select{border:1px solid color-mix(in srgb,var(--ink) 38%,var(--paper));background:var(--paper);max-width:100%}
+input::placeholder{color:var(--muted)}
+.tools input{width:194px}
+.avatar{display:inline-grid;place-items:center;width:26px;height:26px;flex:none;font-size:.72rem;font-weight:650;background:var(--rule);color:var(--ink);border-radius:50%}
+.who{display:flex;gap:8px;align-items:center}
+.row{border-bottom:1px solid var(--rule);gap:14px;min-height:48px;font-size:.875rem}
+.row:hover{background:var(--panel)}
+.open{flex:1;text-align:left;font-weight:540;padding:6px 0}
+.open:hover{color:var(--accent);background:none;text-decoration:underline}
+.row .id{width:56px}
+.row .who,.columns .who{width:143px}
+.row .due,.columns .due{text-align:right;width:110px}
+.priority{width:78px;color:var(--muted);font-size:.8125rem}
+.late,.high{color:var(--signal);font-weight:620}
+.status{display:flex;align-items:center;gap:8px}
+.mark{display:inline-block;width:15px;height:15px;border-radius:50%;border:1.6px solid var(--muted);position:relative;flex:none}
+.s1{border-color:var(--accent);background:linear-gradient(90deg,var(--accent) 50%,transparent 50%);box-shadow:inset 0 0 0 2px var(--paper)}
+.s2{background:var(--accent);border-color:var(--accent)}
+.s2:after{content:"";position:absolute;top:2px;left:4px;width:4px;height:7px;border:solid var(--paper);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.empty{padding:44px 0;color:var(--muted)}
+dialog{color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;width:min(450px,94%);padding:24px}
+dialog::backdrop{background:#0e142160}
+dialog h2{font-size:1.35rem;line-height:1.3;letter-spacing:-.03em;margin:14px 0}
+dialog p{margin-bottom:20px}
+dialog label{display:grid;gap:5px}
+dialog .line{margin-top:22px}
+.primary,.primary:hover{background:var(--accent);color:var(--paper);font-weight:600}
+#note:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:6px}
+#app{max-width:1640px;margin:auto}
+/* Queue */
+.a #app{display:grid;grid-template-columns:220px 1fr}
+.a aside{padding:25px 15px;background:var(--panel);min-height:calc(100vh - 50px);border-right:1px solid var(--rule)}
+.a aside .logo{padding:0 10px 22px}
+.a aside button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;margin-bottom:3px;font-size:.86rem}
+.a aside button>span:last-child{margin-left:auto}
+.a aside .caps{display:block;padding:25px 10px 10px;color:var(--muted)}
+.a aside [aria-pressed=true]{background:var(--paper);box-shadow:0 0 0 1px var(--rule);color:var(--accent);font-weight:650}
+.a article{padding:30px 4%}
+.a .columns{color:var(--muted);border-bottom:1px solid var(--rule);margin-top:26px;padding:10px 12px;gap:14px;font-size:.8rem}
+.a .columns span:first-child{flex:1}
+.a .row{padding:0 12px}
+.a aside [aria-pressed=true] .who{color:var(--accent)}
+.a .group{display:flex;align-items:center;gap:9px;background:var(--panel);padding:10px 12px;margin-top:16px}
+.a .group span:last-child{color:var(--muted);font-size:.8rem}
+.a .head .muted{font-size:.8125rem;margin-bottom:5px}
+.a .columns+.group{margin-top:0}
+.a .tools .owners{display:none}
+/* Agenda */
+.b #app{max-width:1190px;padding:0 5% 60px}
+.b .byline{padding:23px 0;border-bottom:2px solid var(--ink)}
+.b .logo,.b h1,.b .day{font-family:Georgia,serif;font-weight:400}
+.b .logo{font-size:1.55rem}
+.b .head{padding:36px 0 30px}
+.b h1{font-size:clamp(2.65rem,5vw,4.8rem);line-height:1}
+.b h1 em{color:var(--accent)}
+.b .head p{margin-top:12px;color:var(--muted)}
+.b .dategroup{display:grid;grid-template-columns:23% 1fr;border-top:1px solid var(--ink);padding:10px 0 24px}
+.b .dategroup h2{display:grid;align-content:start;gap:4px;padding:13px 8px 0 0}
+.b .day{font-size:1.85rem;letter-spacing:-.035em}
+.b .row{min-height:64px}
+.b .row:last-child{border:0}
+.b .row .open{font-size:1rem;font-weight:540}
+.b .status{width:115px;font-size:.81rem;color:var(--muted)}
+.b .priority{width:64px;text-align:right}
+.b .tools{align-self:end}
+/* Dispatch */
+.c #app{padding:26px 3% 50px}
+.c .head{padding:0 0 20px;border-bottom:1px solid var(--ink)}
+.c h1{font-size:clamp(2rem,4vw,3.8rem);font-weight:790;letter-spacing:-.065em}
+.c .line{margin:28px 0}
+.c .line .meta{margin-top:8px}
+.c .lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.c .lane{border-top:4px solid var(--ink)}
+.c .lane h2{margin:15px 0;display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:1rem}
+.c .lane h2 .who{color:var(--ink)}
+.c .lane h2 small{margin-left:auto}
+.c .lane .avatar{background:var(--ink);color:var(--paper);border-radius:3px}
+.c .slip:focus-within{border-color:var(--accent)}
+.c .slip{display:grid;gap:14px;background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:16px;margin-bottom:10px}
+.c .slip .open{padding:0;font-size:1.06rem;letter-spacing:-.025em;font-weight:630;line-height:1.35}
+.c .slip .meta{justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.8rem}
+.c .slip .priority{text-align:right}
+.c .slip .status{color:var(--ink)}
+.c .slip .due{font-family:Consolas,monospace}
+.c .lane.overdue{border-color:var(--accent)}
+.c .lane.overdue .avatar{background:var(--accent);color:var(--paper)}
+@media(max-width:1050px){.c .lanes{grid-template-columns:1fr 1fr}.a #app{grid-template-columns:1fr}.a aside{display:none}.a .tools .owners{display:block}.b .dategroup{grid-template-columns:1fr}.b .dategroup h2{display:flex;align-items:baseline;gap:15px;flex-wrap:wrap}}
+@media(max-width:760px){
+.review{gap:4px;padding:6px 12px}.review .caps{display:none}.review .flex:first-of-type{flex:auto}
+button,input,select,.review button{min-height:44px}
+.review button{padding:4px 7px}.review{font-size:.77rem}
+.a article,.b #app,.c #app{padding:20px 15px}
+.tools{width:100%}.tools input{width:100%;font-size:1rem}.tools select{flex:1;font-size:.875rem;padding:5px}
+.a .columns{display:none}.a .head{margin-bottom:14px}
+.row,.a .row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 9px;padding:9px 2px;font-size:.85rem}
+.row .open{grid-column:1/-1;grid-row:1;padding:0;font-size:.96rem}
+.row .who,.row .due,.row .priority,.b .status,.row .id,.b .priority{width:auto;font-size:.78rem}
+.row .avatar,.row .id{display:none}
+.b .head{padding:18px 0}.b .byline{padding:0 0 12px}
+.b .dategroup h2{padding:2px 0 8px}
+.b .row .who{grid-column:2}
+.b .day{font-size:1.5rem}
+.c .lanes{grid-template-columns:1fr}
+.c .line{margin:15px 0}
+}
+@media(max-width:480px){.review .flex{width:100%;justify-content:space-between}.review .flex:last-child{justify-content:flex-end}.review button{flex:auto}.b .status{max-width:112px}}
+</style></head>
+<body class="a">
+<header class="review" aria-label="Design comparison">
+<span class="caps">Design review · Sample data</span>
+<div class="flex" id="directions"><button data-mode="a">A · Queue</button><button data-mode="b">B · Agenda</button><button data-mode="c">C · Dispatch</button></div>
+<div class="flex"><button id="theme">Dark theme</button><button id="reset">Reset sample</button></div>
+</header>
+<main id="app"></main>
+<dialog id="detail" aria-labelledby="title">
+<form id="edit">
+<small id="number"></small><h2 id="title"></h2><p id="facts"></p>
+<label>Task status<select id="status"><option>To Do</option><option>In Progress</option><option>Done</option></select></label>
+<div class="line"><button type="button" id="cancel">Cancel</button><button class="primary">Apply to sample</button></div>
+</form></dialog>
+<div id="note" role="status"></div>
+<script>
+const $ = id => document.getElementById(id)
+const labels = ['To Do','In Progress','Done']
+const priorities = ['High','Medium','Low']
+const people = ['Mina Rai','Kiran Shah','Ayush Karki','Anisha Thapa']
+const dates = ['Dec 22','Dec 23','Dec 24','Dec 25','Dec 28','No date']
+const slots = ['Overdue','Today','Tomorrow','Friday','Monday','Undated']
+const sample = [
+ ['Reconcile failed renewal payments',0,1,0,0],
+ ['Review checkout error messages',1,0,1,0],
+ ['Verify December invoice totals',2,1,1,0],
+ ['Fix keyboard focus in the payment form',0,0,1,1],
+ ['Send release notes to support',3,1,2,1],
+ ['Confirm the holiday support schedule',3,0,2,1],
+ ['Export the weekly refund report',2,0,2,1],
+ ['Update the failed payment runbook',1,1,3,1],
+ ['Test account recovery on mobile',0,0,4,2],
+ ['Review team invitation emails',1,0,5,2],
+ ['Document billing exceptions',2,0,5,2],
+ ['Publish the new cancellation policy',3,2,0,1],
+ ['Check access for new support agents',0,2,1,2],
+ ['Archive last month’s payout files',2,2,1,2]
+]
+let mode = ['a','b','c'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'a'
+let tasks, query='', owner=-1, filter=-1, selected, timer
+let dark = matchMedia('(prefers-color-scheme:dark)').matches
+const logo = '<div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M1 4h5l4 14 4-10 4 10 4-14h5l-7 21h-4l-2-6-2 6H8Z"/></svg>Workflow</div>'
+const mark = s => '<i aria-hidden="true" class="mark s'+s+'"></i>'
+const person = i => '<span class="who"><span class="avatar" aria-hidden="true">'+people[i].split(' ').map(x=>x[0]).join('')+'</span>'+people[i]+'</span>'
+const num = i => 'W-'+(482-i)
+const deadline = t => t.d===0 && t.s!==2
+const visible=()=>tasks.filter(t=>(owner===-1||owner===t.o)&&(filter===-1||filter===t.s)&&[t.title,people[t.o],num(t.i)].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
+const options=(list,val,all)=>[all,...list].map((x,i)=>'<option value="'+(i-1)+'" '+(i-1===val?'selected':'')+'>'+x+'</option>').join('')
+function tools(){
+ return '<div class="tools"><input type="search" id="search" placeholder="Find a task or owner" aria-label="Find a task or owner"><select id="owner" class="owners" aria-label="Filter by owner">'+options(people,owner,'Everyone')+'</select><select id="filter" aria-label="Filter by status">'+options(labels,filter,'All statuses')+'</select></div>'
+}
+function row(t){
+ const id='<span class="id">'+num(t.i)+'</span>'
+ const title='<button class="open" data-task="'+t.i+'">'+t.title+'</button>'
+ const due='<span class="due '+(deadline(t)?'late':'')+'">'+(deadline(t)?'Late · ': '')+dates[t.d]+'</span>'
+ const priority='<span class="priority '+(t.p===0?'high':'')+'">'+priorities[t.p]+'</span>'
+ const status='<span class="status">'+mark(t.s)+labels[t.s]+'</span>'
+ if(mode==='c')return '<section class="slip"><div class="meta">'+id+priority+'</div>'+title+'<div class="meta">'+status+due+'</div></section>'
+ return '<div class="row">'+(mode==='a'?id+title+person(t.o)+priority+due:title+status+person(t.o)+priority)+'</div>'
+}
+function results(){
+ const show=visible()
+ $('amount').textContent=show.length+' of '+tasks.length+' tasks'
+ let html=''
+ if(mode==='a'){
+ html='<div class="columns"><span>Task</span><span class="who">Owner</span><span class="priority">Priority</span><span class="due">Due</span></div>'
+ for(const s of [1,0,2]){
+ const items=show.filter(t=>t.s===s)
+ if(items.length)html+='<h2 class="group">'+mark(s)+labels[s]+' <span>'+items.length+'</span></h2>'+items.map(row).join('')
+ }
+ }else if(mode==='b'){
+ for(let d=0;d<=6;d++){
+ const items=show.filter(t=>(t.s===2?6:t.d)===d)
+ if(items.length)html+='<section class="dategroup"><h2><span class="day '+(d===0?'late':'')+'">'+(slots[d]||'Completed')+'</span><small>'+(d<5?dates[d]+' · ':'')+items.length+'</small></h2><div>'+items.map(row).join('')+'</div></section>'
+ }
+ }else{
+ html='<div class="lanes">'
+ people.forEach((name,i)=>{
+ const items=show.filter(t=>t.o===i)
+ if(items.length)html+='<section class="lane '+(items.some(deadline)?'overdue':'')+'"><h2>'+person(i)+'<small>'+items.filter(t=>t.s!==2).length+' open</small></h2>'+items.map(row).join('')+'</section>'
+ })
+ html+='</div>'
+ }
+ $('results').innerHTML=show.length?html:'<p class="empty">No matching tasks. Change the filters or clear the search.</p>'
+}
+function render(){
+ document.body.className=mode+(dark?' dark':'')
+ $('theme').textContent=dark?'Light theme':'Dark theme'
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))
+ let html
+ const count='<span id="amount" aria-live="polite"></span>'
+ if(mode==='a'){
+ html='<aside>'+logo+'<span class="caps">Assigned to</span>'+['Everyone',...people].map((n,j)=>'<button data-person="'+(j-1)+'" aria-pressed="'+(owner===j-1)+'">'+(j?person(j-1):n)+'<span>'+tasks.filter(t=>!j||t.o===j-1).length+'</span></button>').join('')+'</aside><article><div class="head"><div><div class="muted">Demo workspace &nbsp; / &nbsp; '+count+'</div><h1>Team queue</h1></div>'+tools()+'</div><div id="results"></div></article>'
+ }else if(mode==='b'){
+ html='<div class="byline">'+logo+'<small>Demo workspace</small></div><div class="head"><div><h1>Wednesday, <em>23 Dec</em></h1><p>Team agenda &nbsp; / &nbsp; '+count+'</p></div>'+tools()+'</div><div id="results"></div>'
+ }else{
+ html='<div class="head">'+logo+'<span class="caps">Demo workspace</span></div><div class="line"><div><h1>Dispatch</h1><div class="meta">'+count+' · By owner</div></div>'+tools()+'</div><div id="results"></div>'
+ }
+ $('app').innerHTML=html
+ $('search').value=query
+ $('search').oninput=e=>{query=e.target.value;results()}
+ $('owner').onchange=e=>{owner=+e.target.value;render();$('owner').focus()}
+ $('filter').onchange=e=>{filter=+e.target.value;results()}
+ results()
+}
+function reset(){
+ tasks=sample.map(([title,o,s,d,p],i)=>({title,o,s,d,p,i}))
+ owner=filter=-1;query='';$('note').textContent='';render()
+}
+$('directions').onclick=e=>{
+ if(!e.target.dataset.mode)return
+ mode=e.target.dataset.mode;history.replaceState(null,'','#'+mode);render()
+}
+$('theme').onclick=()=>{dark=!dark;render()}
+$('reset').onclick=reset
+$('app').onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ if(button.hasAttribute('data-person')){
+ owner=+button.dataset.person;render();document.querySelector('[data-person="'+owner+'"]').focus();return
+ }
+ selected=tasks[+button.dataset.task]
+ $('number').textContent=num(selected.i)+' / Demo'
+ $('title').textContent=selected.title
+ $('facts').textContent=[people[selected.o],priorities[selected.p]+' priority',dates[selected.d]].join(' · ')
+ $('status').selectedIndex=selected.s
+ $('detail').showModal()
+}
+$('cancel').onclick=()=>$('detail').close()
+$('edit').onsubmit=e=>{
+ e.preventDefault()
+ selected.s=$('status').selectedIndex
+ $('detail').close();results()
+ const next=document.querySelector('[data-task="'+selected.i+'"]')||$('search')
+ next.focus()
+ $('note').textContent=num(selected.i)+' · '+labels[selected.s]
+ clearTimeout(timer);timer=setTimeout(()=>$('note').textContent='',4000)
+}
+reset()
+</script></body></html>

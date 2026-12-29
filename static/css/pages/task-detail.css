@@ -1,8 +1,13 @@
 .task-columns { display:grid; gap:20px; grid-template-columns:minmax(0,1.4fr) minmax(310px,1fr); align-items:start }
 .task-columns h2 { font-size:18px; margin-bottom:20px }
-.task-columns .badge+h2 { margin-top:26px }
+.task-columns :is(.badge,.priority)+h2 { margin-top:26px }
 .task-columns dl { display:grid; grid-template-columns:35% 1fr; gap:12px; padding:24px 0; border-top:1px solid var(--line) }
 .task-columns dt,.task-columns small { color:var(--muted); font-weight:500 }
 .task-columns article { border-top:1px solid var(--line); padding-top:18px; margin-top:20px }
 .task-columns article p { margin:9px 0 0 }
 @media(max-width:850px) { .task-columns { grid-template-columns:minmax(0,1fr) } }
+.task-state { display:block; margin-top:6px; color:var(--muted); font-weight:600 }
+@media(max-width:480px) {
+  .task-columns dl { display:block; padding:14px 0 }
+  .task-columns dd { margin:3px 0 14px }
+}

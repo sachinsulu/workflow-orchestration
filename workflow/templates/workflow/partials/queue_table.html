@@ -1,0 +1,16 @@
+<table class="queue-table">
+  <caption>{% if heading %}{{ heading }} <small>{{ rows|length }}{% if tasks.has_other_pages %} on this page{% endif %}</small>{% else %}Tasks{% endif %}</caption>
+  <thead class="visually-hidden">
+    <tr>
+      <th>Task</th><th>Owner</th><th>Status</th><th>Priority</th><th>Due date</th>
+      {% if can_manage_tasks %}<th>Actions</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for task in rows %}
+      {% include "workflow/partials/task_row_partial.html" %}
+    {% empty %}
+      <tr><td class="empty" colspan="6">{% if query or owner %}No matching tasks.{% else %}No tasks found.{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

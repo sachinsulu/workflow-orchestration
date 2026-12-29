@@ -9,7 +9,8 @@
 
 
 <div class="panel editor">
-  <h2>Create User for {{ signup_req.name }} ({{ signup_req.employee_id }})</h2>
+  <h1>Review account request</h1>
+  <p><strong>{{ signup_req.name }}</strong> &middot; Employee ID {{ signup_req.employee_id }}</p>
 
   <form method="post">
     {% csrf_token %}
@@ -23,7 +24,7 @@
       </div>
     {% endfor %}
     <div class="d-flex flex-wrap gap-2">
-      <button type="submit" class="btn btn-primary">Create User</button>
+      <button type="submit" class="btn btn-primary">Approve and create user</button>
       <a href="{% url 'pending_requests' %}" class="btn btn-secondary">Cancel</a>
     </div>
   </form>

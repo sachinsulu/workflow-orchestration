@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.1 implemented and verified locally. Phase 11 remains proposed for review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.1 merged. Phase 10.2 is implemented locally and ready for review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -181,6 +181,17 @@ Keep the current design, routes, database schema and scoring behavior. Reserve v
 - [x] Show shared notifications for saved changes, warnings and failures. Check confirmed status after Kanban and list reloads, persistent errors, dismissal and expired sessions.
 
 [Phase 10.1 verification](qa/reports/phase-10.1/test_report.md). Check GitHub Actions on the published commit before merging.
+
+## Phase 10.2 — Product design overhaul
+
+- [x] Audit existing application screens at desktop and phone widths.
+- [x] Define design tokens and compare three task list concepts using identical work.
+- [x] Select **A · Queue** for daily scanning by status, owner, priority and deadline.
+- [x] Implement Queue on the task list first. Keep overdue dates visible and status changes inline. Review it with real permissions, long content, keyboard navigation and slow or failed saves.
+- [x] Apply the approved system to the remaining screens, including light and dark appearances.
+- [x] Repeat visual, accessibility, performance and functional regression checks.
+
+[Compare the three concepts](docs/phase-10.2/concepts.html) and review the [decision, audit and design tokens](docs/phase-10.2/README.md). The task-list pilot was approved. See the [local verification report](qa/reports/phase-10.2/test_report.md) for rollout results and limitations.
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 

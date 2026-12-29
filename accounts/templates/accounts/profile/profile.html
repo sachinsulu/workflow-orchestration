@@ -5,19 +5,19 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/accounts.css' %}">{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-  <div class="card shadow-lg rounded-4 p-4 mx-auto profile-card">
+<div class="profile">
+  <div class="panel profile-card">
 
     <div class="d-flex align-items-center mb-4">
       <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3 profile-avatar">
         {{ user.display_name|first|upper }}
       </div>
       <div>
-        <h3 class="mb-0">
+        <h1 class="mb-0">
           {{ user.display_name }}
-        </h3>
+        </h1>
         {% if not user.is_superuser %}
-          Employee Id : <small class="text-muted">{{ user.employee_id }}</small>
+          Employee ID <small class="text-muted">{{ user.employee_id }}</small>
         {% endif %}
       </div>
     </div>

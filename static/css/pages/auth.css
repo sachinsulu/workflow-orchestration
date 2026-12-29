@@ -1,16 +1,14 @@
-body { margin:0; display:grid; grid-template-columns:1fr 1fr; min-height:100vh; background:#fff }
-.welcome { isolation:isolate; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:9%; background:#231c58; color:white }
-.welcome strong { font-size:clamp(36px,4.6vw,76px); line-height:1.1; letter-spacing:-.055em; z-index:1 }
-.welcome strong span { color:#b4f4d5 }
-.welcome .hero-art { top:68%; right:10%; width:80%; height:80% }
-main { align-self:center; width:min(400px,85%); margin:50px auto }
-.brand { margin-bottom:45px }
-h1 { margin-bottom:26px }
-label { display:block; margin:16px 0 6px }
-input,button { border-radius:10px; padding:13px; width:100%; border:1px solid #ced4e1; background:#fff }
-button { margin:25px 0 18px; color:white; background:var(--accent); font-weight:600 }
-footer { text-align:center }
+body { margin:0; display:grid; align-items:center; min-height:100vh }
+main { width:min(390px,90%); margin:32px auto; min-width:0 }
+.brand { margin-bottom:32px }
+h1 { margin-bottom:18px }
+form label { display:block; margin:16px 0 6px }
+form input,form button {
+  border-radius:7px; padding:12px; width:100%; border:1px solid var(--control);
+  background:var(--paper); color:var(--ink); font-size:1rem;
+}
+form button { margin:22px 0 16px; color:var(--on-accent); background:var(--accent); border:0; font-weight:600; cursor:pointer }
+form button:hover { background:var(--hover) }
+footer { color:var(--muted) }
 footer a { font-weight:600 }
-.error { color:#ac2335 }
-.success { color:#087349 }
-@media(max-width:780px) { body { display:block } .welcome { display:none } }
+.appearance { margin-top:28px; border-top:1px solid var(--line); padding-top:16px }

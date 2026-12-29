@@ -81,3 +81,42 @@ def test_detail_preserves_filtered_list_across_comment_and_status(client, member
     assert result.url == path + "?" + query
     result = client.post(path + "update/?" + query, {"status": "done", "expected_revision": task.revision})
     assert result.url == "/tasks/?" + query
+
+
+def test_queue_groups_before_pagination_and_marks_only_open_overdue_tasks(client, member):
+    from datetime import timedelta
+    from django.utils import timezone
+
+    today = timezone.localdate()
+    yesterday = today - timedelta(days=1)
+    done = Task.objects.create(title="Finished", status="done", assigned_to=member, due_date=yesterday)
+    active = Task.objects.create(title="Started", status="in_progress", assigned_to=member, due_date=today)
+    undated = [Task.objects.create(title=str(i), assigned_to=member) for i in range(24)]
+    late = Task.objects.create(title="Late", due_date=yesterday, assigned_to=member)
+    first = client.get("/tasks/")
+    assert list(first.context["tasks"]) == [late, *undated]
+    assert first.content.count(b"Overdue") == 1
+    second = client.get("/tasks/?page=2")
+    assert list(second.context["tasks"]) == [active, done]
+    assert b"Overdue" not in second.content
+
+
+def test_queue_owner_scope_and_combined_filters(client, member):
+    boss = CustomUser.objects.create(username="boss", employee_id="B", is_first_login=False)
+    demo = CustomUser.objects.create(username="demo", employee_id="D", is_demo=True)
+    mine = Task.objects.create(title="Review", assigned_to=member)
+    Task.objects.create(title="Review", assigned_to=boss)
+    Task.objects.create(title="Demo review", assigned_to=demo, is_demo=True)
+    free = Task.objects.create(title="Free")
+    response = client.get("/tasks/", {"owner": boss.pk})
+    assert list(response.context["tasks"]) == [mine]
+    assert b'name="owner"' not in response.content
+
+    boss.groups.add(Group.objects.create(name="Manager"))
+    client.force_login(boss)
+    Task.objects.create(title="Unrelated", assigned_to=member)
+    response = client.get("/tasks/", {"owner": member.pk, "q": "Review"})
+    assert list(response.context["tasks"]) == [mine]
+    assert set(response.context["owners"]) == {boss, member}
+    assert list(client.get("/tasks/?owner=unassigned").context["tasks"]) == [free]
+    assert b"Demo review" not in client.get("/tasks/", {"owner": demo.pk}).content

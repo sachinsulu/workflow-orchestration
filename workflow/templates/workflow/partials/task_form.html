@@ -17,9 +17,9 @@
         {{ field.errors }}
       </div>
     {% endfor %}
-    <div class="d-flex gap-2 justify-content-end flex-wrap mt-4">
-      <a class="btn btn-outline-secondary" href="{% workspace_link 'task_list' %}{% querystring %}">Cancel</a>
+    <div class="editor-actions">
       <button type="submit" class="btn btn-primary">{{ action }}</button>
+      <a class="btn btn-outline-secondary" href="{% workspace_link 'task_list' %}{% querystring %}">Cancel</a>
     </div>
   </form>
 </section>
