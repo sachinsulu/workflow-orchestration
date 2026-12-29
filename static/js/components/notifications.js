@@ -1,4 +1,4 @@
-// Keep feedback on the submitting tab, even when the board or list reloads.
+// Keep transient feedback on the submitting tab.
 window.notifications = (() => {
   const stack = document.querySelector('.notifications');
   const symbols = {success: '✓', error: '!', warning: '!', info: 'i', saving: '…'};
@@ -20,7 +20,11 @@ window.notifications = (() => {
     body.textContent = text;
     if (reloadLabel) {
       const link = document.createElement('a');
-      link.href = location.href;
+      link.href = location.pathname + location.search;
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        location.reload();
+      });
       link.textContent = reloadLabel;
       body.append(link);
     }
@@ -62,23 +66,17 @@ window.notifications = (() => {
     message.remove();
   }
 
-  function reloadWith(level, text) {
-    const feedback = {level, text, user: stack.dataset.user};
-    history.replaceState({...history.state, feedback}, '');
-    location.reload();
+  const invalid = document.querySelector('main [aria-invalid="true"]');
+  if (invalid) {
+    invalid.style.scrollMarginTop = (stack.offsetHeight + 24) + 'px';
+    invalid.focus();
   }
-
-  const {feedback, ...rest} = history.state || {};
-  if (feedback) {
-    history.replaceState(rest, '');
-    if (feedback.user === stack.dataset.user && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-      show(feedback.level, feedback.text);
+  else {
+    const summary = document.querySelector('main .errorlist.nonfield');
+    if (summary) {
+      summary.tabIndex = -1;
+      summary.focus();
     }
   }
-  window.addEventListener('pagehide', () => stack.replaceChildren());
-  function confirmStatus(status, unchanged) {
-    if (unchanged) reloadWith('info', 'Task is already in ' + status + '.');
-    else reloadWith('success', 'Task moved to ' + status + '.');
-  }
-  return {show, reloadWith, confirmStatus};
+  return {show};
 })();

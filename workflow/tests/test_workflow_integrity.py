@@ -218,7 +218,7 @@ def test_comment_key_and_scope(client, root, owner):
 
 
 def test_filters_and_delete_last_row(client, root, owner):
-    assert b"Edit Profile" in client.get("/profile/").content
+    assert b"Edit profile" in client.get("/profile/").content
     Task.objects.bulk_create([Task(title="Sample", assigned_to=owner) for _ in range(26)])
     task = Task.objects.latest("pk")
     assert edit(client, task).status_code == 302

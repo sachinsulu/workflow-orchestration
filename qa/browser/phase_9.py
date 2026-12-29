@@ -12,6 +12,7 @@ from wsgiref.simple_server import make_server
 
 import django
 from django.conf import settings
+from in_place import in_place
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -95,7 +96,7 @@ def exercise(base, password):
         rows = manager.locator("tbody tr")
         expect(rows).to_have_count(25)
         original = rows.first.get_attribute("id")
-        with manager.expect_navigation():
+        with in_place(manager):
             rows.first.locator("select").select_option("in_progress")
         assert manager.url == path
         expect(manager.locator("tbody select").first).to_be_focused()

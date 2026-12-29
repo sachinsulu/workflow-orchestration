@@ -1,0 +1,820 @@
+[
+  {
+    "tasks": 0,
+    "people": 0,
+    "path": "/kanban/",
+    "ms": [
+      377
+    ],
+    "median": 377,
+    "html": 6352,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 0,
+    "people": 0,
+    "path": "/tasks/",
+    "ms": [
+      78
+    ],
+    "median": 78,
+    "html": 6588,
+    "cards": 0,
+    "options": 6
+  },
+  {
+    "tasks": 0,
+    "people": 0,
+    "path": "/tasks/create/",
+    "ms": [
+      102
+    ],
+    "median": 102,
+    "html": 6744,
+    "cards": 0,
+    "options": 1
+  },
+  {
+    "tasks": 0,
+    "people": 0,
+    "path": "/users/",
+    "ms": [
+      49
+    ],
+    "median": 49,
+    "html": 5623,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 0,
+    "people": 0,
+    "path": "/pending-requests/",
+    "ms": [
+      70
+    ],
+    "median": 70,
+    "html": 5075,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 1,
+    "people": 1,
+    "path": "/kanban/",
+    "ms": [
+      72
+    ],
+    "median": 72,
+    "html": 7094,
+    "cards": 1,
+    "options": 0
+  },
+  {
+    "tasks": 1,
+    "people": 1,
+    "path": "/tasks/",
+    "ms": [
+      77
+    ],
+    "median": 77,
+    "html": 8673,
+    "cards": 0,
+    "options": 9
+  },
+  {
+    "tasks": 1,
+    "people": 1,
+    "path": "/tasks/create/",
+    "ms": [
+      57
+    ],
+    "median": 57,
+    "html": 6814,
+    "cards": 0,
+    "options": 2
+  },
+  {
+    "tasks": 1,
+    "people": 1,
+    "path": "/users/",
+    "ms": [
+      64
+    ],
+    "median": 64,
+    "html": 6175,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 1,
+    "people": 1,
+    "path": "/pending-requests/",
+    "ms": [
+      71
+    ],
+    "median": 71,
+    "html": 5644,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 10,
+    "people": 10,
+    "path": "/kanban/",
+    "ms": [
+      69
+    ],
+    "median": 69,
+    "html": 13778,
+    "cards": 10,
+    "options": 0
+  },
+  {
+    "tasks": 10,
+    "people": 10,
+    "path": "/tasks/",
+    "ms": [
+      89
+    ],
+    "median": 89,
+    "html": 27348,
+    "cards": 0,
+    "options": 36
+  },
+  {
+    "tasks": 10,
+    "people": 10,
+    "path": "/tasks/create/",
+    "ms": [
+      60
+    ],
+    "median": 60,
+    "html": 7159,
+    "cards": 0,
+    "options": 11
+  },
+  {
+    "tasks": 10,
+    "people": 10,
+    "path": "/users/",
+    "ms": [
+      89
+    ],
+    "median": 89,
+    "html": 11020,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 10,
+    "people": 10,
+    "path": "/pending-requests/",
+    "ms": [
+      93
+    ],
+    "median": 93,
+    "html": 11759,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100,
+    "people": 100,
+    "path": "/kanban/",
+    "ms": [
+      90
+    ],
+    "median": 90,
+    "html": 28483,
+    "cards": 30,
+    "options": 0
+  },
+  {
+    "tasks": 100,
+    "people": 100,
+    "path": "/tasks/",
+    "ms": [
+      119
+    ],
+    "median": 119,
+    "html": 63441,
+    "cards": 0,
+    "options": 156
+  },
+  {
+    "tasks": 100,
+    "people": 100,
+    "path": "/tasks/create/",
+    "ms": [
+      93
+    ],
+    "median": 93,
+    "html": 10762,
+    "cards": 0,
+    "options": 101
+  },
+  {
+    "tasks": 100,
+    "people": 100,
+    "path": "/users/",
+    "ms": [
+      111
+    ],
+    "median": 111,
+    "html": 19389,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100,
+    "people": 100,
+    "path": "/pending-requests/",
+    "ms": [
+      100
+    ],
+    "median": 100,
+    "html": 22279,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "path": "/kanban/",
+    "size": [
+      1920,
+      1080
+    ],
+    "height": 6055,
+    "excess": 0,
+    "visible": 3,
+    "progress": 217,
+    "done": 217
+  },
+  {
+    "path": "/kanban/",
+    "size": [
+      1366,
+      768
+    ],
+    "height": 6031,
+    "excess": 0,
+    "visible": 2,
+    "progress": 205,
+    "done": 205
+  },
+  {
+    "scroll": 1800,
+    "width": 1366,
+    "remaining": [
+      4183,
+      -1028,
+      -1198
+    ]
+  },
+  {
+    "path": "/kanban/",
+    "size": [
+      1024,
+      768
+    ],
+    "height": 6106,
+    "excess": 0,
+    "visible": 1,
+    "progress": 292,
+    "done": 292
+  },
+  {
+    "path": "/kanban/",
+    "size": [
+      800,
+      900
+    ],
+    "height": 6604,
+    "excess": 0,
+    "visible": 2,
+    "progress": 5599,
+    "done": 6178
+  },
+  {
+    "path": "/kanban/",
+    "size": [
+      768,
+      1024
+    ],
+    "height": 6602,
+    "excess": 0,
+    "visible": 2,
+    "progress": 5598,
+    "done": 6177
+  },
+  {
+    "path": "/kanban/",
+    "size": [
+      390,
+      844
+    ],
+    "height": 7237,
+    "excess": 0,
+    "visible": 1,
+    "progress": 6236,
+    "done": 6815
+  },
+  {
+    "scroll": 1800,
+    "width": 390,
+    "remaining": [
+      4424,
+      5003,
+      5413
+    ]
+  },
+  {
+    "path": "/kanban/",
+    "size": [
+      320,
+      710
+    ],
+    "height": 7442,
+    "excess": 0,
+    "visible": 0,
+    "progress": 6440,
+    "done": 7020
+  },
+  {
+    "path": "/tasks/",
+    "size": [
+      1920,
+      1080
+    ],
+    "height": 1645,
+    "excess": 0,
+    "visible": 15,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/tasks/",
+    "size": [
+      1366,
+      768
+    ],
+    "height": 1620,
+    "excess": 0,
+    "visible": 9,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/tasks/",
+    "size": [
+      1024,
+      768
+    ],
+    "height": 1696,
+    "excess": 0,
+    "visible": 7,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/tasks/",
+    "size": [
+      800,
+      900
+    ],
+    "height": 1964,
+    "excess": 0,
+    "visible": 8,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/tasks/",
+    "size": [
+      768,
+      1024
+    ],
+    "height": 1962,
+    "excess": 0,
+    "visible": 11,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/tasks/",
+    "size": [
+      390,
+      844
+    ],
+    "height": 3151,
+    "excess": 0,
+    "visible": 3,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/tasks/",
+    "size": [
+      320,
+      710
+    ],
+    "height": 3151,
+    "excess": 0,
+    "visible": 2,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/users/",
+    "size": [
+      1920,
+      1080
+    ],
+    "height": 2030,
+    "excess": 0,
+    "visible": 11,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/users/",
+    "size": [
+      1366,
+      768
+    ],
+    "height": 1996,
+    "excess": 0,
+    "visible": 7,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/users/",
+    "size": [
+      1024,
+      768
+    ],
+    "height": 2058,
+    "excess": 0,
+    "visible": 5,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/users/",
+    "size": [
+      800,
+      900
+    ],
+    "height": 2033,
+    "excess": 0,
+    "visible": 8,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/users/",
+    "size": [
+      768,
+      1024
+    ],
+    "height": 2031,
+    "excess": 0,
+    "visible": 10,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/users/",
+    "size": [
+      390,
+      844
+    ],
+    "height": 3839,
+    "excess": 0,
+    "visible": 3,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/users/",
+    "size": [
+      320,
+      710
+    ],
+    "height": 3911,
+    "excess": 0,
+    "visible": 1,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/pending-requests/",
+    "size": [
+      1920,
+      1080
+    ],
+    "height": 1880,
+    "excess": 0,
+    "visible": 14,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/pending-requests/",
+    "size": [
+      1366,
+      768
+    ],
+    "height": 1847,
+    "excess": 0,
+    "visible": 9,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/pending-requests/",
+    "size": [
+      1024,
+      768
+    ],
+    "height": 1908,
+    "excess": 0,
+    "visible": 7,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/pending-requests/",
+    "size": [
+      800,
+      900
+    ],
+    "height": 1883,
+    "excess": 0,
+    "visible": 10,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/pending-requests/",
+    "size": [
+      768,
+      1024
+    ],
+    "height": 1881,
+    "excess": 0,
+    "visible": 12,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/pending-requests/",
+    "size": [
+      390,
+      844
+    ],
+    "height": 3942,
+    "excess": 0,
+    "visible": 4,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "path": "/pending-requests/",
+    "size": [
+      320,
+      710
+    ],
+    "height": 3992,
+    "excess": 0,
+    "visible": 2,
+    "progress": -1,
+    "done": -1
+  },
+  {
+    "tasks": 1000,
+    "people": 1000,
+    "path": "/kanban/",
+    "ms": [
+      86
+    ],
+    "median": 86,
+    "html": 29157,
+    "cards": 30,
+    "options": 0
+  },
+  {
+    "tasks": 1000,
+    "people": 1000,
+    "path": "/tasks/",
+    "ms": [
+      150
+    ],
+    "median": 150,
+    "html": 119680,
+    "cards": 0,
+    "options": 1056
+  },
+  {
+    "tasks": 1000,
+    "people": 1000,
+    "path": "/tasks/create/",
+    "ms": [
+      155
+    ],
+    "median": 155,
+    "html": 48565,
+    "cards": 0,
+    "options": 1001
+  },
+  {
+    "tasks": 1000,
+    "people": 1000,
+    "path": "/users/",
+    "ms": [
+      67
+    ],
+    "median": 67,
+    "html": 19446,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 1000,
+    "people": 1000,
+    "path": "/pending-requests/",
+    "ms": [
+      124
+    ],
+    "median": 124,
+    "html": 22282,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/kanban/",
+    "ms": [
+      205,
+      212,
+      264
+    ],
+    "median": 212,
+    "html": 29169,
+    "cards": 30,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/tasks/",
+    "ms": [
+      267,
+      260,
+      257
+    ],
+    "median": 260,
+    "html": 119698,
+    "cards": 0,
+    "options": 1056
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/tasks/create/",
+    "ms": [
+      223,
+      168,
+      166
+    ],
+    "median": 168,
+    "html": 48565,
+    "cards": 0,
+    "options": 1001
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/users/",
+    "ms": [
+      83,
+      84,
+      75
+    ],
+    "median": 83,
+    "html": 19446,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/pending-requests/",
+    "ms": [
+      58,
+      91,
+      182
+    ],
+    "median": 91,
+    "html": 22282,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/kanban/?todo_page=4000",
+    "ms": [
+      642,
+      549,
+      615
+    ],
+    "median": 615,
+    "html": 28817,
+    "cards": 30,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/tasks/?page=4000",
+    "ms": [
+      472,
+      471,
+      436
+    ],
+    "median": 471,
+    "html": 120466,
+    "cards": 0,
+    "options": 1056
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/tasks/?q=099999",
+    "ms": [
+      231,
+      234,
+      227
+    ],
+    "median": 231,
+    "html": 70382,
+    "cards": 0,
+    "options": 1008
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/",
+    "ms": [
+      210,
+      216,
+      206
+    ],
+    "median": 210,
+    "html": 7356,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/dashboard/",
+    "ms": [
+      113,
+      102,
+      106
+    ],
+    "median": 106,
+    "html": 6089,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 1000,
+    "path": "/manager-dashboard/",
+    "ms": [
+      117,
+      122,
+      119
+    ],
+    "median": 119,
+    "html": 7101,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "choices": [
+      "Assign automatically",
+      "worker0",
+      "worker1",
+      "worker10",
+      "worker100",
+      "worker101"
+    ]
+  }
+]

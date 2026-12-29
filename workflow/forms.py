@@ -55,6 +55,8 @@ class TaskForm(forms.ModelForm):
         field = self.fields["assigned_to"]
         field.queryset = assignment_candidates(demo=self.instance.is_demo).order_by("username")
         field.empty_label = "Unassigned" if self.instance.pk else "Assign automatically"
+        if self.instance._state.adding:
+            field.help_text = "Automatic assignment picks an eligible person with the fewest open tasks."
         if self.instance.assigned_to_id:
             # Retain a previous assignee who has since become ineligible.
             existing = field.queryset.model.objects.filter(pk=self.instance.assigned_to_id, is_demo=self.instance.is_demo)

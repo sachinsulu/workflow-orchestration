@@ -3,9 +3,10 @@
 
 {% block content %}
 <h1 class="mb-4">People ({{ users.paginator.count }})</h1>
-<p>{{ eligible_count }} eligible for assignment</p>
+<p>{{ eligible_count }} eligible for assignment across this workspace</p>
+{% include "components/directory_search.html" %}
 <section class="panel">
-  {% if not users and workspace %}
+  {% if not users and workspace and not request.GET.q %}
     <div class="workspace-empty">
       {% if workspace.scope == "real" %}
         <h2>No employees in Real</h2>
@@ -34,7 +35,11 @@
       <tbody>
         {% for user in users %}
           <tr>
-            <td><strong>{{ user.display_name }}</strong>{% if not user.is_active %} <span class="badge bg-secondary">Inactive</span>{% endif %}<small>@{{ user.username }}</small></td>
+            <td><strong>{{ user.display_name }}</strong>{% if not user.is_active %} <span class="badge bg-secondary">Inactive</span>{% endif %}<small>@{{ user.username }}</small>
+              {% if user.is_active %}
+                {% if user.admin_role %}<small>Admin role excluded from assignment</small>
+                {% elif not user.ready %}<small>Awaiting first login</small>{% endif %}
+              {% endif %}</td>
             <td data-label="Role">
               {% if user.is_superuser %}
                 <span class="badge bg-danger">Superuser</span>
@@ -61,7 +66,7 @@
         {% empty %}
           <tr>
             <td colspan="5" class="text-center text-muted fst-italic">
-              No users found.
+              No matching people.
             </td>
           </tr>
         {% endfor %}

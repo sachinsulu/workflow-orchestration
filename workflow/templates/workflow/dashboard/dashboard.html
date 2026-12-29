@@ -3,7 +3,7 @@
 {% block title %}Overview{% endblock %}
 {% block content %}
  {% block heading %}
-{% include "components/page_title.html" with heading="Overview" subtitle=can_manage_tasks|yesno:"All tasks across your team.,Only tasks assigned to you." %}
+{% include "components/page_title.html" with heading="Overview" subtitle=can_manage_tasks|yesno:"Team task status. Choose a total to open its board column.,Your task status. Choose a total to open its board column." %}
 {% endblock %}
 {% block notices %}{% endblock %}
 <nav class="metrics" aria-label="Tasks by status">

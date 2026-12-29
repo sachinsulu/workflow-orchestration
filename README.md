@@ -91,9 +91,9 @@ Home and Overview show team tasks for managers and superusers. Members see their
 
 The board loads 25 cards per column. Each count covers the entire visible column. Page through one column while keeping your place in the others. Open tasks are ordered by priority, then due date with missing deadlines last. The status sort follows To Do, In Progress and Done. Unavailable owner filters show an empty list until cleared. Completed tasks show the latest completions first. On narrow screens, use the column links to jump between lists. Comments, people and requests also show up to 25 entries per page.
 
-Drag a card or open its title and choose **Update Status**. During a drag save, the board keeps the last confirmed position and disables further drags. A successful save reloads the board to reflect scoring and counts. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/reports/phase-6/test_report.md).
+Drag a card, use a move button or open its title and choose **Update status**. While saving, the board marks the card as pending and keeps the last confirmed position. After a successful move the app reads the current workspace URL and replaces the board content in place. This updates priority order, lane pages and counts without navigating away. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/reports/phase-6/test_report.md).
 
-Successful board moves and inline changes show the saved status once after reload. Success notifications close after four seconds unless you hover over them, focus them or leave the tab. Use the close button to dismiss other messages. An unconfirmed save means the server may have already applied the change. Reload and check the current status before trying again.
+Successful board moves and inline changes show the confirmed status in the current page. Success notifications close after four seconds unless you hover over them, focus them or leave the tab. Use the close button to dismiss other messages. An unconfirmed save means the server may have already applied the change. Reload and check the current status before trying again.
 
 See the [Phase 5 report](qa/reports/phase-5/test_report.md) for the query budgets, performance measurements and browser checks.
 
@@ -109,7 +109,7 @@ Migration `0008_lifecycle_history` preserves the current deadlines and recorded 
 
 ### Concurrent edits and employee departures
 
-Task edits, status changes, assignment retries and deletion send the original hidden `expected_revision`. Custom clients must return this value. After a conflict, review the current record. Django admin requires individual deletion confirmation. Each comment form supplies its own `submission_key`. Reuse it only for retries of the same comment by the same author on the same task. A stale edit preserves the submitted values and asks you to review the current task before reapplying changes. A repeated completion keeps the original timestamp. Inline status saves reload the current search, page and sort, returning focus to the task or a nearby row.
+Task edits, status changes, assignment retries and deletion send the original hidden `expected_revision`. Custom clients must return this value. After a conflict, review the current record. Django admin requires individual deletion confirmation. Each comment form supplies its own `submission_key`. Reuse it only for retries of the same comment by the same author on the same task. A stale edit preserves the submitted values and asks you to review the current task before reapplying changes. A repeated completion keeps the original timestamp. Inline status saves refresh the current results in place and return focus to the task or a nearby row. Queue search, owner, sort and paging are reflected in the URL for sharing and browser history.
 
 Deactivate employees through Django admin. Their open tasks return to unassigned To Do and are rescored. Completed tasks retain the historical owner until reopening or account deletion. On deletion, remaining tasks become unassigned and comments show Former employee. These updates are synchronous. Avoid bulk updates that skip model save hooks.
 
@@ -168,7 +168,7 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.3 test report](qa/reports/phase-10.3/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.3 test report](qa/reports/phase-10.3/test_report.md) for the baseline checks. Run `.\venv\Scripts\python.exe qa/browser/phase_10.py --ui` for [Phase 10.4 interaction checks](qa/reports/phase-10.4/ui-ux-audit.md). Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 

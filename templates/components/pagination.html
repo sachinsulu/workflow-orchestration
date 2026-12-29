@@ -1,11 +1,11 @@
 {% if page_obj.has_other_pages %}
-<nav aria-label="Pagination" class="d-flex gap-2 justify-content-center align-items-center flex-wrap mt-4">
+<nav aria-label="Pagination" class="pagination-links d-flex gap-2 justify-content-center align-items-center flex-wrap mt-4">
   {% if page_obj.has_previous %}
-    <a class="btn btn-outline-secondary btn-sm" href="{% if thread %}{% querystring comments=page_obj.previous_page_number %}{% else %}{% querystring page=page_obj.previous_page_number %}{% endif %}">Previous</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% if thread %}{% querystring comments=page_obj.previous_page_number %}#comments{% else %}{% querystring page=page_obj.previous_page_number %}{% endif %}">Previous</a>
   {% endif %}
   <span>{{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</span>
   {% if page_obj.has_next %}
-    <a class="btn btn-outline-secondary btn-sm" href="{% if thread %}{% querystring comments=page_obj.next_page_number %}{% else %}{% querystring page=page_obj.next_page_number %}{% endif %}">Next</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% if thread %}{% querystring comments=page_obj.next_page_number %}#comments{% else %}{% querystring page=page_obj.next_page_number %}{% endif %}">Next</a>
   {% endif %}
 </nav>
 {% endif %}

@@ -26,3 +26,15 @@
 .task-card .priority { background:none!important; padding:0; font-weight:550 }
 .task-card footer span:not(.avatar) { min-width:0 }
 .task-card a:hover { color:var(--accent) }
+
+.task-card.locked { cursor:default }
+.task-card small { display:block; margin-top:8px; color:var(--muted) }
+.bucket.allowed { outline:2px dashed var(--accent); outline-offset:3px }
+.task-card.pending { border-color:var(--accent); background:var(--selection) }
+.card-moves { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
+.card-moves button {
+  color:var(--accent); background:var(--selection); border:0; border-radius:6px;
+  padding:6px 10px; min-height:34px; font-size:13px; font-weight:600;
+}
+.card-moves button:hover { text-decoration:underline }
+.card-moves button:disabled { opacity:.6 }

@@ -14,6 +14,13 @@ def check_appearances(browser, base, password):
     root = page.locator("html")
     picker = page.locator("#appearance")
 
+    def check_descriptions():
+        missing = page.locator("main [aria-describedby]").evaluate_all(r"""fields =>
+            fields.flatMap(field => field.getAttribute('aria-describedby').split(/\s+/)
+                .filter(id => !document.getElementById(id)?.innerText.trim()
+                    || !document.getElementById(id).getClientRects().length))""")
+        assert not missing, (page.url, missing)
+
     def capture(path, theme, width):
         page.set_viewport_size({"width": width, "height": 850})
         response = page.goto(base + "/" + path)
@@ -23,6 +30,8 @@ def check_appearances(browser, base, password):
         bg = "rgb(23, 26, 32)" if theme == "dark" else "rgb(255, 255, 255)"
         expect(page.locator("body")).to_have_css("background-color", bg)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (path, theme, width)
+        if page.locator(".editor-page").count():
+            check_descriptions()
         if path == "tasks/create/":
             ink = "rgb(242, 245, 252)" if theme == "dark" else "rgb(22, 27, 36)"
             expect(page.locator('link[href*="/css/base/layout.css?v="]')).to_have_count(1)
@@ -62,7 +71,37 @@ def check_appearances(browser, base, password):
                 if path == "dashboard/":
                     page.locator(".metric").nth(1).press("Enter")
                     page.wait_for_url(base + "/kanban/#lane-in_progress")
-        print("PASS", theme, "desktop and phone, contacts and board links")
+        for path in ("tasks/create/", "profile/", "change-password/"):
+            page.goto(base + "/" + path)
+            page.evaluate("document.fonts.ready")
+            for width in (1920, 1366, 1051, 1050, 768, 390, 320):
+                page.set_viewport_size({"width": width, "height": 710})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                card = page.locator(".editor").bounding_box()
+                rail = page.locator(".rail").bounding_box()["width"] if width > 1050 else 0
+                assert abs(2 * card["x"] + card["width"] - width - rail) < 2, (path, width, card)
+                if path == "tasks/create/":
+                    bar = page.locator(".workspace-bar").bounding_box()
+                    assert abs(bar["x"] - card["x"]) < 1 and abs(bar["width"] - card["width"]) < 1
+                    expect(page.locator("#id_title")).to_have_accessible_name("Title Required")
+                    expect(page.locator("#id_assigned_to")).to_have_accessible_description(
+                        "Automatic assignment picks an eligible person with the fewest open tasks.")
+                name = path.strip("/").replace("/", "-")
+                page.screenshot(path=Path("qa/results/phase-10.4") / f"{name}-{theme}-{width}.png",
+                                full_page=True)
+        page.get_by_label("Current password").focus()
+        for selector in ("#id_new_password1", "#id_new_password2", "main button[type=submit]", "main a.btn"):
+            page.keyboard.press("Tab")
+            expect(page.locator(selector)).to_be_focused()
+            expect(page.locator(selector)).to_be_in_viewport()
+        page.get_by_label("Current password").fill("wrong")
+        page.get_by_label("New password", exact=True).fill("Example-password-983")
+        page.get_by_label("Confirm new password").fill("Different-password-238")
+        page.locator("main button[type=submit]").press("Enter")
+        expect(page.locator("#id_old_password_error")).to_be_visible()
+        expect(page.locator("#id_new_password2_error")).to_be_visible()
+        check_descriptions()
+        print("PASS", theme, "editor alignment, field help, password errors, contacts and board links")
     page.locator(".menu-toggle").press("Enter")
     picker.select_option("system")
     page.emulate_media(color_scheme="dark")

@@ -26,9 +26,12 @@ def can_manage_tasks(request):
     return task_access(request)["can_manage_tasks"]
 
 
-def assignment_candidates(*, demo=False):
+def assignment_ready():
     # Seeded, non-login demo identities simulate employees without changing login flags.
-    ready = Q(is_first_login=False) | Q(is_demo=True, password__startswith=UNUSABLE_PASSWORD_PREFIX)
-    return CustomUser.objects.filter(ready, is_active=True, is_superuser=False, is_demo=demo).exclude(
+    return Q(is_first_login=False) | Q(is_demo=True, password__startswith=UNUSABLE_PASSWORD_PREFIX)
+
+
+def assignment_candidates(*, demo=False):
+    return CustomUser.objects.filter(assignment_ready(), is_active=True, is_superuser=False, is_demo=demo).exclude(
         groups__name="Admin",
     )

@@ -3,6 +3,7 @@ from ast import literal_eval
 from datetime import date, timedelta
 from pathlib import Path
 
+from in_place import in_place
 from playwright.sync_api import expect
 
 
@@ -52,9 +53,18 @@ def check_queue(browser, base, password):
     expect(rows.first.get_by_text("Edit", exact=True)).to_be_focused()
     page.keyboard.press("Escape")
     expect(menu).to_be_focused()
-    with page.expect_navigation():
+    with in_place(page):
         page.get_by_label("Assigned to", exact=True).select_option(label="Mina Rai")
     expect(rows).to_have_count(4)
+    filtered = page.url
+    with in_place(page):
+        page.go_back()
+    expect(rows).to_have_count(14)
+    with in_place(page):
+        page.go_forward()
+    expect(rows).to_have_count(4)
+    assert page.url == filtered
+    print("PASS in-place owner filter and Back/Forward navigation")
     stale = page.context.new_page()
     stale.goto(page.url)
     row = "#" + rows.filter(has=page.locator('option[value="in_progress"][selected]')).first.get_attribute("id")
@@ -64,11 +74,11 @@ def check_queue(browser, base, password):
     status.select_option("done")
     expect(status).to_be_disabled()
     expect(page.locator("#row-feedback")).to_contain_text("Saving")
-    with page.expect_navigation():
+    with in_place(page):
         pending.pop().continue_()
     expect(status).to_have_value("done")
     expect(status).to_be_focused()
-    with stale.expect_navigation():
+    with in_place(stale):
         stale.locator(row + " select").select_option("todo")
     expect(stale.locator(".notice")).to_contain_text("Task changed")
     expect(stale.locator(row + " select")).to_have_value("done")
@@ -79,7 +89,7 @@ def check_queue(browser, base, password):
     page.get_by_text("Reload task list").click()
     expect(status).to_have_value("done")
     page.unroute("**/update/")
-    with page.expect_navigation():
+    with in_place(page):
         status.select_option("todo")
     expect(status).to_have_value("todo")
     print("PASS actions, owner filtering, slow save, focus, stale revision, network failure and retry")

@@ -8,6 +8,7 @@
     </button>
   </div>
   <nav id="navbarContent" aria-label="Main">
+    {% if not user.is_first_login %}
     {% if workspace.scope == "all" %}
       <div class="nav-label">Administration</div>
       {% include "components/nav_item.html" with route="workspace_summary" icon="layers" label="All workspaces" %}
@@ -30,6 +31,7 @@
     <div class="nav-label">Account</div>
     {% include "components/nav_item.html" with route="profile" icon="user-round" label="Profile" %}
     {% include "components/nav_item.html" with route="change_password" icon="key-round" label="Password" %}
+    {% endif %}
     {% include 'components/appearance.html' %}
     <div class="identity">
       <span class="avatar">{{ user.display_name|first|upper }}</span>

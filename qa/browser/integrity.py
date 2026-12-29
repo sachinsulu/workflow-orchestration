@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from django.utils import timezone
+from in_place import in_place
 from playwright.sync_api import expect
 
 
@@ -26,6 +27,8 @@ def check_integrity(browser, base, password):
     expect(manager.locator("select[name=status]")).to_have_count(0)
     manager.screenshot(path=output / "create.png")
     manager.goto(base + "/tasks/1/edit/")
+    expect(manager.locator("#id_due_date")).to_have_accessible_description(
+        "Keep the overdue date or choose today or later.")
     manager.fill("#id_due_date", timezone.localdate().isoformat())
     manager.get_by_role("button", name="Save Changes").click()
     manager.wait_for_url(base + "/tasks/")
@@ -33,13 +36,13 @@ def check_integrity(browser, base, password):
     status = member.locator("#task-row-1 select")
     expect(status.locator('option[value="done"]')).to_have_count(0)
     for value in ("in_progress", "done"):
-        with member.expect_navigation():
+        with in_place(member):
             status.select_option(value)
         expect(status).to_have_value(value)
     expect(status).to_be_disabled()
     expect(member.locator("#task-row-1 .queue-title")).to_be_focused()
     member.locator("#task-row-1 .queue-title").press("Enter")
-    expect(member.get_by_text("Update Status", exact=True)).to_have_count(0)
+    expect(member.get_by_text("Update status", exact=True)).to_have_count(0)
     member.locator("details summary").click()
     expect(member.locator("details")).to_contain_text("Owner at completion")
     assert member.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -53,7 +56,7 @@ def check_integrity(browser, base, password):
     manager.screenshot(path=output / "deadlines.png")
     manager.goto(base + "/tasks/1/update/")
     manager.select_option("#status", "todo")
-    manager.get_by_role("button", name="Update Status").click()
+    manager.get_by_role("button", name="Update status").click()
     manager.wait_for_url(base + "/tasks/")
     manager.goto(base + "/tasks/1/")
     expect(manager.locator("details")).to_contain_text("Reopened")

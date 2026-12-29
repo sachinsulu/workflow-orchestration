@@ -50,8 +50,8 @@ def test_controls_follow_role(client, member):
         row = client.get("/tasks/").content
         assert b"Sam Rai" in row and not re.search(rb"<select[^>]* disabled", row)
         assert (b"Delete" in row) == managing
-        assert (b"New Task" in client.get("/kanban/").content) == managing
-        assert b"Update Status" in client.get(f"/tasks/{task.pk}/").content
+        assert (b'href="/tasks/create/"' in client.get("/kanban/").content) == managing
+        assert b"Update status" in client.get(f"/tasks/{task.pk}/").content
 
 
 def test_signup_and_login(client):
@@ -79,7 +79,7 @@ def test_detail_preserves_filtered_list_across_comment_and_status(client, member
     detail = client.get(path + "?" + query + "&comments=2")
     assert f'href="/tasks/?{query}"' in unescape(detail.content.decode())
     result = client.post(path + "?" + query, {"text": "Checked", "submission_key": uuid4()})
-    assert result.url == path + "?" + query
+    assert result.url == path + "?" + query + "#comments"
     result = client.post(path + "update/?" + query, {"status": "in_progress", "expected_revision": task.revision})
     assert result.url == "/tasks/?" + query
 

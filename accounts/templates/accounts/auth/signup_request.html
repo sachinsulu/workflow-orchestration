@@ -2,6 +2,10 @@
 {% block title %}Sign up{% endblock %}
 {% block heading %}Sign up{% endblock %}
 {% block fields %}
+  {% if sent %}
+    <h2>Request pending</h2>
+    <p>An administrator needs to approve your request. Contact them for your username and temporary password before signing in.</p>
+  {% else %}
   <p>Submit your name and employee ID for account approval.</p>
   {{ form.non_field_errors }}
   {% for field in form %}
@@ -10,5 +14,6 @@
     {{ field.errors }}
   {% endfor %}
   <button type="submit">Request account</button>
+  {% endif %}
 {% endblock %}
 {% block footer %}Already have an account? <a href="{% url 'login' %}">Sign in</a>{% endblock %}

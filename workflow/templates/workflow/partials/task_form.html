@@ -1,7 +1,11 @@
 {% load workspaces %}
+{% task_return as back %}
 {% include 'components/save_feedback.html' %}
 <section class="panel editor">
-  <h1>{{ heading }}</h1>
+  <header>
+    <h1>{{ heading }}</h1>
+    {% if not task.pk %}<p>New tasks start in <strong>To Do</strong>.</p>{% endif %}
+  </header>
   {% if task.status == "done" %}<p>Reopen this task by saving To Do before editing its details.</p>{% endif %}
   <form data-task-save method="post" novalidate>
     {% csrf_token %}
@@ -10,17 +14,14 @@
       <a href="{% workspace_link 'edit_task' task.pk %}" target="_blank" rel="noopener">Review current task in a new tab</a>
     {% endif %}
     {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
-    {% for field in form.visible_fields %}
-      <div class="mb-3">
-        {{ field.label_tag }}
-        {{ field }}
-        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+    <div class="task-fields">
+      {% for field in form.visible_fields %}
+        {% include "components/editor_field.html" %}
+      {% endfor %}
+    </div>
     <div class="editor-actions">
       <button type="submit" class="btn btn-primary">{{ action }}</button>
-      <a class="btn btn-outline-secondary" href="{% workspace_link 'task_list' %}{% querystring %}">Cancel</a>
+      <a class="btn btn-outline-secondary" href="{{ back.url }}">Cancel</a>
     </div>
   </form>
 </section>

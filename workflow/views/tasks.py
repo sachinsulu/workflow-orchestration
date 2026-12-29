@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from accounts.decorators import manager_required
 from accounts.models import CustomUser
 from accounts.permissions import can_manage_tasks
-from accounts.workspaces import workspace_is_demo, workspace_url
+from accounts.workspaces import task_navigation, workspace_is_demo, workspace_url
 from config.writes import WriteBusy, recoverable_write
 from workflow.forms import CommentForm, TaskForm
 from workflow.lifecycle import with_eligibility
@@ -151,7 +151,7 @@ def update_task_status(request, task_id):
             messages.info(request, f"Task is already in {task.get_status_display()}.")
         else:
             messages.success(request, f"Task moved to {task.get_status_display()}.")
-        return redirect(workspace_url(request, "task_list", query=_list_params(request)))
+        return redirect(task_navigation(request)[0])
 
     return render(request, 'workflow/tasks/update_task.html', {'task': task})
 
@@ -184,7 +184,7 @@ def task_detail(request, pk):
                     "task": task, "comments": comments, "form": form,
                 }, status=503)
             messages.success(request, "Comment added." if created else "Comment already posted.")
-            return redirect(workspace_url(request, "task_detail", task.pk, query=_list_params(request)))
+            return redirect(workspace_url(request, "task_detail", task.pk, query=task_navigation(request)[2]) + "#comments")
     else:
         form = CommentForm()
 
@@ -236,7 +236,7 @@ def retry_assignment(request, pk):
         messages.success(request, f"Assigned to {task.assigned_to.username}.")
     else:
         messages.warning(request, "Still unassigned. No eligible employee has completed setup in this workspace.")
-    return redirect(workspace_url(request, "task_detail", pk, query=_list_params(request)))
+    return redirect(workspace_url(request, "task_detail", pk, query=task_navigation(request)[2]))
 
 
 @login_required
@@ -257,7 +257,7 @@ def edit_task(request, pk):
                 messages.success(request, "Task updated successfully.")
             else:
                 messages.info(request, "No changes made.")
-            return redirect(workspace_url(request, "task_list", query=_list_params(request)))
+            return redirect(task_navigation(request)[0])
     else:
         form = TaskForm(instance=task)
     conflict = form.is_bound and form.has_error("__all__", "conflict")

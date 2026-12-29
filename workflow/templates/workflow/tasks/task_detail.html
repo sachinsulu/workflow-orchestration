@@ -4,7 +4,8 @@
 {% block title %}{{ task.title }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% asset 'css/pages/task-detail.css' %}">{% endblock %}
 {% block content %}
-<a href="{% workspace_link 'task_list' %}{% querystring comments=None %}">← Back to tasks</a>
+{% task_return as back %}
+<a href="{{ back.url }}">← Back to {{ back.label }}</a>
 {% status_choices task can_manage_tasks as options %}
 <header class="page-title mt-3">
   <div>
@@ -15,7 +16,7 @@
     </div>
   </div>
   {% if options|length > 1 %}
-  <a href="{% workspace_link 'update_task_status' task.id %}{% querystring comments=None %}" class="btn btn-primary">Update Status</a>
+  <a href="{% workspace_link 'update_task_status' task.id %}{% querystring comments=None %}" class="btn btn-primary">Update status</a>
   {% elif task.status != "done" %}<p>Assign an eligible owner to start this task.</p>{% endif %}
 </header>
 <div class="task-columns">
@@ -30,7 +31,7 @@
       <dt>Due date</dt>
       <dd>
         {% if task.status != "done" and task.due_date and task.due_date|date:"Y-m-d" < today %}<strong class="overdue">Overdue</strong> {% endif %}
-        {{ task.due_date|default:"No due date" }}
+        {{ task.due_date|default:"No deadline" }}
       </dd>
       <dt>Original deadline</dt>
       <dd>
@@ -74,10 +75,10 @@
   </section>
   <section class="panel">
     <h2 id="comments" tabindex="-1">Comments ({{ comments.paginator.count }})</h2>
-    <form method="post" action="{% workspace_link 'task_detail' task.pk %}{% querystring comments=None %}">
+    <form data-draft method="post" action="{% workspace_link 'task_detail' task.pk %}{% querystring comments=None %}">
       {% csrf_token %}
       {{ form.as_p }}
-      <button type="submit" class="btn btn-primary">Post Comment</button>
+      <button type="submit" class="btn btn-primary">Post comment</button>
     </form>
     {% for comment in comments %}
       <article>

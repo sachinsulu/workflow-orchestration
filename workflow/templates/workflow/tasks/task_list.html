@@ -9,9 +9,9 @@
 {% block content %}
 <section class="queue">
   <header>
-    <h1>{% if can_manage_tasks %}Team queue{% else %}My tasks{% endif %} <small>{{ tasks.paginator.count }}</small></h1>
+    <h1 tabindex="-1">{% if can_manage_tasks %}Task list{% else %}My tasks{% endif %} <small>{{ tasks.paginator.count }}</small></h1>
     {% if can_manage_tasks %}
-      <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} New Task</a>
+      <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} Create task</a>
     {% endif %}
   </header>
   <form method="get" class="queue-tools" role="search">
@@ -35,7 +35,7 @@
       <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due date</option>
       <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
     </select>
-    {% if query or owner %}<a href="{% workspace_link 'task_list' %}">Clear filters</a>{% endif %}
+    {% if query or owner %}<a href="{% workspace_link 'task_list' %}{% if sort_by != 'queue' %}?sort={{ sort_by }}{% endif %}">Clear filters</a>{% endif %}
   </form>
 
   {% if sort_by == "queue" and tasks %}
@@ -49,5 +49,6 @@
   {% include "components/pagination.html" with page_obj=tasks %}
 </section>
 <script src="{% static 'vendor/htmx.org-1.9.12/htmx.min.js' %}"></script>
+<script src="{% asset 'js/components/task-refresh.js' %}"></script>
 <script src="{% asset 'js/pages/task-list.js' %}"></script>
 {% endblock %}

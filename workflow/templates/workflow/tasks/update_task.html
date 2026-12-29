@@ -1,17 +1,18 @@
-{% extends 'layouts/base.html' %}
+{% extends 'layouts/editor.html' %}
 {% load workspaces lifecycle %}
-{% block title %}Update Task{% endblock %}
+{% block title %}Update status{% endblock %}
 
 {% block content %}
+{% task_return as back %}
 {% include "components/save_feedback.html" %}
 <section class="panel editor">
-  <h1>Update Task Status</h1>
-  <p><strong>{{ task.title }}</strong></p>
+  <header><h1>Update status</h1>
+  <p><strong>{{ task.title }}</strong></p></header>
   <form data-task-save method="post">
     {% csrf_token %}
     <input type="hidden" name="expected_revision" value="{{ task.revision }}">
-    <div class="mb-3">
-      <label for="status" class="form-label fw-semibold">Select Status</label>
+    <div class="editor-field">
+      <label for="status">Status</label>
       {% status_choices task can_manage_tasks as options %}
       <select name="status" id="status" class="form-select" {% if options|length == 1 %}disabled{% endif %}>
         {% for value, label in options %}
@@ -21,10 +22,10 @@
     </div>
 
     <div class="editor-actions">
-      {% if options|length > 1 %}<button type="submit" class="btn btn-primary">Update Status</button>
+      {% if options|length > 1 %}<button type="submit" class="btn btn-primary">Update status</button>
       {% elif task.status == "done" %}Only managers and superusers can reopen this task.
       {% else %}Assign an eligible owner to start work.{% endif %}
-      <a href="{% workspace_link 'task_list' %}{% querystring %}">Back to Task List</a>
+      <a class="btn btn-outline-secondary" href="{{ back.url }}">{% if options|length > 1 %}Cancel{% else %}Back to {{ back.label }}{% endif %}</a>
     </div>
   </form>
 </section>

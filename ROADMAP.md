@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.2 merged. All four Phase 10.3 stages passed local verification and await review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 is ready for review. Phase 10.5 covers product usability and scale. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -229,9 +229,57 @@ Work in stage order. Within each stage, address **High** items first to protect 
 - [x] **Medium** When an owner filter becomes invalid or unavailable, show an explicit empty state with a way to clear it. Never silently broaden the results or reveal another workspace's owners.
 - [x] **Low** Show an unchanged result when an edit saves no changes. Preserve search, owner, sort, workspace and page after deletion or retry. Fall back to the last valid page when necessary.
 
-[Local verification report](qa/reports/phase-10.3/test_report.md) covers the upgrade, deadline reporting, browser scenarios and refresh costs. Hosted CI remains pending.
+[Local verification report](qa/reports/phase-10.3/test_report.md) covers the upgrade, deadline reporting, browser scenarios and refresh costs. Hosted CI was not checked during the UI audit.
 
 **Exit check** — Verify all four stages with regression tests and applicable Chrome checks. Exercise a full task lifecycle across roles in both workspaces, including failed saves, stale submissions, retries and reopening. Update the README and record migration, performance and reporting evidence before starting Phase 11.
+
+## Phase 10.4 — UI consistency and design review
+
+**Local implementation ready for visual review.** The shared editor layout covers task forms, account approval, profile and password screens. The queue, permissions, workspace rules and save behavior are unchanged.
+
+### 1. High priority — Field guidance and validation
+
+- [x] Connect visible help to both new-password fields and the username on Review account request. Chrome found three missing targets for `aria-describedby`. Give each help block the ID Django references and keep error IDs intact. Check the shared task form with an overdue date for the same pattern.
+- [x] Use “Current password”, “New password” and “Confirm new password”. Remove the ambiguous “same password as before” hint. Keep the configured rules visible under the new password, with readable spacing. Test mismatch, wrong current password and mandatory first login without a Cancel action.
+- [x] Make the required fields clear before submission. Create Task requires only Title. Edit profile requires Name. Explain that tasks start in To Do and leaving assignment on automatic lets the system choose an eligible person. Keep status off the creation form.
+
+### 2. Medium priority — Single-form layout
+
+- [x] At 1920px the task form starts at x=282 and ends at x=952. Account cards end at x=902. The workspace selector stretches far beyond the form. Center a bounded column in the space beside the sidebar and align the workspace controls with its edges. Keep list, board and reporting layouts wide.
+- [x] Use a shared heading, spacing and action pattern across task creation, editing, status updates, profile editing, password changes and account approval. Keep the primary action next to a quieter Cancel link. Use sentence case consistently. Show Due date and Assigned to side by side where both values fit, stacking on narrow screens.
+- [x] On Profile, place the role beside the identity, group contact details together and separate last login from editable information. Use “Not provided” for missing contact data. Keep Edit profile prominent and group Change password with account security. Preserve the employee ID visibility rules.
+
+### 3. Verification before rollout
+
+- [x] Compare Create Task, Profile and Change Password at 1920, 1366, 1051, 1050, 768, 390 and 320px in both themes. Include a 710px-high window, long names, empty profiles and validation errors. Confirm actions remain reachable by scrolling and keyboard.
+- [x] Check light, dark and system appearance on native dates, selects, autofill, focus and errors. The earlier dark fields on a light page did not reproduce in the current Chrome theme check. Keep the versioned stylesheet regression test.
+- [x] Repeat role and workspace checks, first login, task save recovery and mobile menu focus return. Add browser assertions that each help and error reference resolves to a visible element.
+
+Run `.\venv\Scripts\python.exe qa/browser/phase_10.py --themes` to regenerate 42 local screenshots in `qa/results/phase-10.4/`. The editor checks cover the seven widths above at 710px height, workspace alignment, field descriptions, password errors and keyboard navigation. A separate Chrome autofill check used synthetic name and email values in Edit profile. Password manager autofill and screen readers remain unverified.
+
+### 4. Interaction and navigation review
+
+The [UI and UX audit](qa/reports/phase-10.4/ui-ux-audit.md) records the original findings and local checks. Changes are on the same Phase 10.4 branch.
+
+- [x] Protect task, profile and comment drafts. Keep recovery usable on anchored board URLs and error messages clear of mobile navigation.
+- [x] Refresh the board and task queue in place after saves. Preserve scoped URLs, ordering, counts, keyboard controls and rollback recovery.
+- [x] Restore local sign-in destinations, parent navigation, board context and thread location. Clarify first login and signup approval.
+- [x] Improve error pages, admin wrapping, directory search, eligibility explanations, confirmation prompts and request paging.
+- [x] Align labels, dates, dashboard scope and empty states. Keep filtering, sorting and paging shareable.
+- [ ] Review the Phase 10.4 changes and screenshots before merging.
+
+**Baseline at `b9e1f7e`** — Local Chrome with disposable data passed both `qa/browser/phase_10.py` and its `--themes` mode. Coverage included member, manager and superuser navigation, sign-in, signup, home, overview, analytics, task list, detail, forms, board, people, requests, account approval, workspace summary and account pages. The role run covered 1440, 390 and 320px. The theme run covered the main signed-in screens at 1366 and 320px. A separate superuser layout check found no page-level horizontal overflow on 16 signed-in routes at 1920, 1051, 1050, 768 and 390px. These checks do not establish contrast compliance, screen-reader behavior or support in other browsers. Failure-only pages and Django admin were outside this visual review.
+
+## Phase 10.5 — Product usability and scale
+
+The [second product audit](qa/reports/phase-10.4/product-audit.md) documents 24 findings, including nine rated high or high at scale. Use its evidence and acceptance checks for the stages below. Start implementation on a separate branch after Phase 10.4 merges.
+
+- [ ] **10.5.1 Board navigation (A1, A2, A3, A4, A6)**. Keep server pagination. Give desktop lanes independent scrolling, visible counts and pagers, and drag edge scrolling. Preserve position and focus across moves and returns. Expose the moved task when it sorts off-page. Compare mobile lane tabs with stacked lanes.
+- [ ] **10.5.2 Finding and updating tasks (A5, B3, B4, B5)**. Share filters across board and list, preserve unfinished searches, link to newly saved tasks and measure the cost of refreshing results.
+- [ ] **10.5.3 Assignment (B1, B2, B6)**. Distinguish namesakes, bound employee search results on the server and explain when no eligible owner exists. Preserve role, workspace and assignment rules.
+- [ ] **10.5.4 Daily work and reporting (C1, C2, C3, C4)**. Surface active work and due-today tasks, add a personal view for managers and connect scoped metrics to the relevant records.
+- [ ] **10.5.5 History and administration (C5, C6, D1, D2, D3, D4, D5, D6)**. Bound history loading, clarify event coverage, expose request age and improve account setup and identity cues. Review support, workspace and account navigation proposals with users before changing them.
+- [ ] **10.5.6 Verification**. Repeat the [scale and directory runs](qa/browser/product_audit.py) and compare with the audit baseline. Check uneven and full lanes, deep pages, duplicate names, keyboard and touch workflows, both themes, role boundaries and save recovery. Record remaining limitations and review each finding before Phase 11.
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 

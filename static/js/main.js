@@ -24,3 +24,24 @@ document.addEventListener('keydown', event => {
         menu.focus();
     }
 });
+
+// Guard drafts only while they differ from the rendered form. Never persist their values.
+const draft = document.querySelector('main form[data-task-save], main form[data-draft]');
+if (draft) {
+    const values = () => new URLSearchParams(new FormData(draft)).toString();
+    const initial = values();
+    const retained = !!draft.querySelector('.errorlist, [aria-invalid=true]');
+    function warn(event) {
+        if (!retained && values() === initial) return;
+        event.preventDefault();
+        event.returnValue = true;
+    }
+    function guard() { window.addEventListener('beforeunload', warn); }
+    draft.addEventListener('input', guard);
+    draft.addEventListener('change', guard);
+    if (retained) guard();
+    draft.addEventListener('submit', event => {
+        if (!event.defaultPrevented) window.removeEventListener('beforeunload', warn);
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) guard(); });
+}
