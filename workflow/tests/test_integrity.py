@@ -42,7 +42,7 @@ def edit_data(task, **extra):
 
 @pytest.mark.parametrize("admin", [False, True])
 def test_two_sessions_keep_completion_and_submitted_title(client, manager, member, admin):
-    task = Task.objects.create(title="Draft", assigned_to=member)
+    task = Task.objects.create(title="Draft", status="in_progress", due_date=timezone.localdate(), assigned_to=member)
     path = f"/tasks/{task.pk}/edit/"
     if admin:
         manager.is_superuser = manager.is_staff = True
@@ -76,7 +76,7 @@ def test_after_validation_race(field, manager, member):
 
 
 def test_duplicate_completion_uses_first_timestamp(member):
-    task = Task.objects.create(title="First", assigned_to=member)
+    task = Task.objects.create(title="First", status="in_progress", assigned_to=member)
     second = Task.objects.get(pk=task.pk)
     task.status = second.status = "done"
     save_and_score(task, fields={"status"})
@@ -93,8 +93,11 @@ def test_deadline_requires_reopening(days, manager, member, client):
     data = edit_data(task, due_date=today + timedelta(days=2))
     assert b"Reopen the task" in client.post(path, data).content
     task.refresh_from_db()
-    assert task.due_date == due and task.was_on_time == (days != -1)
-    assert client.post(path, {**data, "status": "todo"}).status_code == 302
+    assert task.due_date == due and task.was_on_time == (None if days is None else days != -1)
+    assert b"Reopen the task" in client.post(path, {**data, "status": "todo"}).content
+    assert client.post(path, edit_data(task, status="todo")).status_code == 302
+    task.refresh_from_db()
+    assert client.post(path, edit_data(task, due_date=today + timedelta(days=2))).status_code == 302
     task.refresh_from_db()
     assert task.completed_at is task.was_on_time is None and task.due_date == today + timedelta(days=2)
 
@@ -121,7 +124,7 @@ def test_retired_submission_key(client, manager):
     data = {"submission_key": uuid4(), "title": "Repeat", "status": "todo"}
     client.post("/tasks/create/", data)
     task = Task.objects.get()
-    client.post(f"/tasks/{task.pk}/delete/")
+    client.post(f"/tasks/{task.pk}/delete/", {"expected_revision": task.revision})
     assert DeletedSubmission.objects.get().key == data["submission_key"]
     assert client.post("/tasks/create/", data).status_code == 302
     assert not Task.objects.exists()
@@ -166,21 +169,21 @@ def test_inline_errors_and_permissions(client, member):
     assert b"<html" not in response.content and "X-Task-Saved" not in response
     with patch.object(Comment, "save", side_effect=OperationalError("disk I/O error")):
         with pytest.raises(OperationalError, match="disk I/O error"):
-            client.post(f"/tasks/{task.pk}/", {"text": "Hello"})
+            client.post(f"/tasks/{task.pk}/", {"text": "Hello", "submission_key": uuid4()})
 
 
-def test_reopening_after_employee_leaves(member):
+def test_reopening_after_employee_leaves(member, manager, client):
     task = Task.objects.create(title="Past", assigned_to=member, status="done")
     member.is_active = False
     member.save()
     task.refresh_from_db()
-    task.status = "todo"
-    save_and_score(task, fields={"status"})
+    assert client.post(f"/tasks/{task.pk}/update/", {"status": "todo", "expected_revision": 0}).status_code == 302
+    task.refresh_from_db()
     assert task.assigned_to_id is None and task.workload == 0 and task.completed_at is None
 
 
 def test_stale_card_and_row_do_not_reopen(manager, client):
-    task = Task.objects.create(title="New", assigned_to=manager)
+    task = Task.objects.create(title="New", status="in_progress", assigned_to=manager)
     task.status = "done"
     save_and_score(task, fields={"status"})
     old = {"expected_revision": 0, "status": "todo"}

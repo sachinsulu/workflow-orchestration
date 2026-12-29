@@ -73,3 +73,28 @@ def _score(task, *, auto_assign):
             return task.assigned_to_id is not None
 
     raise RuntimeError(f"Task {task.pk} changed repeatedly during scoring")
+
+
+def refresh_owners(demo, owner_ids, *, exclude=None):
+    """Recompute changed open snapshots in the same write transaction."""
+    ids = owner_ids - {None}
+    if not ids:
+        return
+    tasks = Task.objects.filter(is_demo=demo, assigned_to_id__in=ids, status__in=OPEN_STATUSES)
+    counts = dict(tasks.order_by().values_list("assigned_to_id").annotate(n=Count("pk")))
+    today = timezone.localdate()
+    predictions = {}
+    changed = []
+    for peer in tasks.exclude(pk=exclude).only("assigned_to_id", "status", "due_date", "workload", "priority"):
+        workload = counts[peer.assigned_to_id] - 1
+        if peer.workload == workload:
+            continue
+        peer.workload = workload
+        days = max((peer.due_date - today).days, 0) if peer.due_date else None
+        features = (peer.status, days, workload)
+        if features not in predictions:
+            predictions[features] = predict_task_priority(status=peer.status, days_to_due=days, pending_tasks=workload)
+        peer.priority = predictions[features]
+        changed.append(peer)
+    if changed:
+        Task.objects.bulk_update(changed, ["workload", "priority"])

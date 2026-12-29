@@ -32,12 +32,42 @@ def run():
     client = Client()
     client.force_login(root)
     due = timezone.localdate() + timedelta(days=2)
+    if "--peers" in sys.argv:
+        owner = CustomUser.objects.create(username="owner", employee_id="O", is_first_login=False)
+        print("open_peers,create_median_ms,delete_median_ms")
+        previous = 0
+        for n in (10, 50, 100, 500):
+            Task.objects.bulk_create([
+                Task(title="Peer", assigned_to=owner, due_date=due + timedelta(days=i % 7))
+                for i in range(previous, n)
+            ])
+            previous = n
+            creates, deletes = [], []
+            for sample in range(6):
+                start = perf_counter()
+                response = client.post("/tasks/create/", {
+                    "submission_key": uuid4(), "title": "Benchmark", "assigned_to": owner.pk, "due_date": due,
+                })
+                created = perf_counter()
+                assert response.status_code == 302
+                task = Task.objects.get(title="Benchmark")
+                assert task.workload == n and Task.objects.filter(workload=n).count() == n + 1
+                start_delete = perf_counter()
+                response = client.post(f"/tasks/{task.pk}/delete/", {"expected_revision": task.revision})
+                deleted = perf_counter()
+                assert response.status_code == 302 and Task.objects.filter(workload=n - 1).count() == n
+                if sample:
+                    creates.append((created - start) * 1000)
+                    deletes.append((deleted - start_delete) * 1000)
+            print(n, round(median(creates), 2), round(median(deletes), 2), sep=",", flush=True)
+        return
+
     http = "--http" in sys.argv
     print("candidates,create_median_ms,create_max_ms,update_median_ms,update_max_ms,create_sql")
     previous = 0
     for n in (10, 50, 100, 500):
         users = CustomUser.objects.bulk_create([
-            CustomUser(username=f"user{i}", employee_id=str(i)) for i in range(previous, n)
+            CustomUser(is_first_login=False, username=f"user{i}", employee_id=str(i)) for i in range(previous, n)
         ])
         Task.objects.bulk_create([
             Task(title="Existing", assigned_to=user, auto_assign_pending=False)

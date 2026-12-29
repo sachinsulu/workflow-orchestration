@@ -45,10 +45,10 @@ def test_task_list_and_directory_queries_do_not_grow(client, manager):
         assert len(sql) == counts[path] <= 10
         assert b"member23" in response.content
         if path == "/tasks/":
-            assert sum("auth_group" in query for query in sql) == 1
+            assert sum("auth_group" in query for query in sql) == 2
         else:
             assert response.content.count(b">Member</span>") == 24
-            assert sum("auth_group" in query for query in sql) == 2
+            assert sum("auth_group" in query for query in sql) == 3
 
 
 def test_permission_refreshes_between_requests(client, manager):

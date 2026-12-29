@@ -4,16 +4,17 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
+from workflow.lifecycle import with_eligibility
 from workflow.models import Task
 from workflow.permissions import visible_tasks
 from workflow.services import TaskConflict, TaskProcessingError, set_status
 from .feedback import status_fragment
-from .listing import ASSIGNEE_FIELDS, PRIORITY_ORDER
+from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER
 
 
 @login_required
 def kanban_board(request):
-    tasks = visible_tasks(request).only(
+    tasks = with_eligibility(visible_tasks(request)).only(
         "revision", "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
     # One grouped count keeps page totals accurate without three count queries.
@@ -21,7 +22,7 @@ def kanban_board(request):
     columns = []
     for status, title in Task.STATUS_CHOICES:
         key = f"{status}_page"
-        order = ("-completed_at", "-pk") if status == "done" else (PRIORITY_ORDER, "due_date", "pk")
+        order = ("-completed_at", "-pk") if status == "done" else (PRIORITY_ORDER, DUE_ORDER, "pk")
         paginator = Paginator(tasks.filter(status=status).order_by(*order), 25)
         paginator.count = totals.get(status, 0)
         page = paginator.get_page(request.GET.get(key))
@@ -48,7 +49,7 @@ def update_task_status_htmx(request, pk):
         return render(request, "workflow/partials/kanban_task_card_partial.html", {"task": task}, status=400)
     previous_status = task.status
     try:
-        set_status(task, new_status, request.POST.get("expected_revision"))
+        set_status(task, new_status, request.POST.get("expected_revision"), request=request)
     except TaskProcessingError as error:
         task = get_object_or_404(visible_tasks(request), pk=task.pk)
         response = render(request, "workflow/partials/kanban_task_card_partial.html", {"task": task}, status=503)

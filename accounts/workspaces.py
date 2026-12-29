@@ -31,7 +31,7 @@ def switcher(request):
     route = request.resolver_match.url_name
     if route in {"home", "task_list", "kanban_board", "dashboard", "manager_dashboard", "user_list"}:
         target = route
-    elif route in {"task_detail", "edit_task", "update_task_status", "delete_task"}:
+    elif route in {"task_detail", "edit_task", "update_task_status", "delete_task", "retry_assignment"}:
         target = "task_list"
     elif route in {"create_task", "workspace_summary"}:
         target = "home"

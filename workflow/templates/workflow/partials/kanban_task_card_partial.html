@@ -1,5 +1,6 @@
-{% load workspaces %}
-<article class="task-card kanban-card" data-task-id="{{ task.id }}" data-revision="{{ task.revision }}" data-update-url="{% workspace_link 'update_task_status_htmx' task.pk %}">
+{% load workspaces lifecycle %}
+{% status_choices task can_manage_tasks as options %}
+<article class="task-card kanban-card" data-allowed="{% for value, label in options %}{{ value }} {% endfor %}" data-task-id="{{ task.id }}" data-revision="{{ task.revision }}" data-update-url="{% workspace_link 'update_task_status_htmx' task.pk %}">
   <a href="{% workspace_link 'task_detail' task.pk %}">{{ task.title }}</a>
   {% if task.description %}<p>{{ task.description|truncatechars:110 }}</p>{% endif %}
   <span class="priority {{ task.priority }}">{{ task.priority }} priority</span>

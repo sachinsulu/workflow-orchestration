@@ -1,19 +1,19 @@
-{% load static %}
+{% load static assets %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="{% static 'js/appearance.js' %}"></script>
+  <script src="{% asset 'js/appearance.js' %}"></script>
   <title>{% block title %}Workspace{% endblock %} · Workflow</title>
-  <link rel="icon" href="{% static 'images/favicon.svg' %}">
+  <link rel="icon" href="{% asset 'images/favicon.svg' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.8/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/base/layout.css' %}">
-  {% if workspace %}<link rel="stylesheet" href="{% static 'css/components/workspaces.css' %}">{% endif %}
+  <link rel="stylesheet" href="{% asset 'css/base/layout.css' %}">
+  {% if workspace %}<link rel="stylesheet" href="{% asset 'css/components/workspaces.css' %}">{% endif %}
   {% block extra_css %}{% endblock %}
-  <script src="{% static 'js/main.js' %}" defer></script>
-  <link rel="stylesheet" href="{% static 'css/components/notifications.css' %}">
-  <script src="{% static 'js/components/notifications.js' %}" defer></script>
+  <script src="{% asset 'js/main.js' %}" defer></script>
+  <link rel="stylesheet" href="{% asset 'css/components/notifications.css' %}">
+  <script src="{% asset 'js/components/notifications.js' %}" defer></script>
 </head>
 <body>
   <a class="visually-hidden-focusable" href="#content">Skip to content</a>

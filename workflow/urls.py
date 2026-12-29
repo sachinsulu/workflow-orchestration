@@ -10,6 +10,7 @@ urlpatterns = [
     path('dashboard/', dashboard.dashboard, name='dashboard'),
     path('kanban/', kanban.kanban_board, name='kanban_board'),
     path('tasks/<int:pk>/edit/', tasks.edit_task, name='edit_task'),
+    path('tasks/<int:pk>/assign/', tasks.retry_assignment, name='retry_assignment'),
     path('tasks/<int:pk>/delete/', tasks.delete_task, name='delete_task'),
     path('manager-dashboard/', dashboard.manager_dashboard, name='manager_dashboard'),
 ]

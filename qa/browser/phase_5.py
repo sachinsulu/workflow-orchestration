@@ -50,14 +50,18 @@ def exercise(base, password):
         expect(page.locator("#done .task-card")).to_have_count(25)
         print("PASS: older and newer history pages, all open work visible")
         assert page.evaluate("typeof Sortable") == "function"
-        drag(page, "#todo .task-card", "#done")
+        with page.expect_navigation():
+            drag(page, "#todo .task-card", "#in_progress")
+        drag(page, "#in_progress .task-card", "#done")
         expect(page.locator("#done-count")).to_have_text("27")
         expect(page.locator("#done .task-card")).to_have_count(25)
         expect(page.locator("#done .task-card").first).to_contain_text("Pending review")
-        drag(page, "#done .task-card", "#in_progress")
+        drag(page, "#done .task-card", "#todo")
         expect(page.locator("#done-count")).to_have_text("26")
         page.reload()
-        expect(page.locator("#in_progress .task-card")).to_contain_text("Pending review")
+        expect(page.locator("#todo .task-card")).to_contain_text("Pending review")
+        with page.expect_navigation():
+            drag(page, "#todo .task-card", "#in_progress")
         print("PASS: drag to Done and reopen with paginated history")
         page.goto(base + "/tasks/")
         row = page.locator("tr", has_text="Pending review")

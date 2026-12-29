@@ -15,6 +15,16 @@
 {% endblock %}
 {% block priorities %}
   <section class="panel">
+    <h2>Deadline performance</h2>
+    <p>Currently completed tasks with a known deadline at each point.</p>
+    <dl>
+      <dt>Original deadline</dt>
+      <dd>{% if original_dated %}{{ original_met }} of {{ original_dated }} on time ({% widthratio original_met original_dated 100 %}%){% else %}No dated outcomes{% endif %}</dd>
+      <dt>Deadline at completion</dt>
+      <dd>{% if final_dated %}{{ final_met }} of {{ final_dated }} on time ({% widthratio final_met final_dated 100 %}%){% else %}No dated outcomes{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="panel">
     <div class="panel-title"><h2>Priority breakdown</h2><a href="{% workspace_link 'task_list' %}">View tasks →</a></div>
     {% if total_tasks %}
       {% include "components/priority_bar.html" with label="High" count=high_count %}

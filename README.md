@@ -55,8 +55,9 @@ Only the Django server and its configured database are needed for this workflow.
 
 1. Submit a request at [Signup](http://127.0.0.1:8000/signup/) using a unique alphanumeric employee ID.
 2. [Log in](http://127.0.0.1:8000/login/) as the superuser. Follow the first-login password prompt. Open [Pending requests](http://127.0.0.1:8000/pending-requests/) and create a **Member** from the request.
-3. [Create a task](http://127.0.0.1:8000/tasks/create/) as the superuser. Check the [task list](http://127.0.0.1:8000/tasks/) after the redirect. On a fresh database with one eligible member, that member should be assigned.
-4. Sign in as the member in a private window. Change the initial password, open [Kanban](http://127.0.0.1:8000/kanban/), move the card to In Progress and refresh to confirm the change persisted. Open the task to add a comment.
+3. Sign in as the member in a private window and change the temporary password to become eligible for assignment.
+4. [Create a task](http://127.0.0.1:8000/tasks/create/) as the superuser. Check the [task list](http://127.0.0.1:8000/tasks/) after the redirect. On a fresh database with one eligible member, that member should be assigned.
+5. In the member window, open [Kanban](http://127.0.0.1:8000/kanban/), move the card to In Progress and refresh to confirm the change persisted. Open the task to add a comment.
 
 ## Access and assignment
 
@@ -70,7 +71,7 @@ Only the Django server and its configured database are needed for this workflow.
 
 The table applies within the signed-in account's workspace. Normal and demo accounts see separate task lists, dashboards and directories. A real superuser can switch workspaces without signing in as a demo employee. Signed-in users without the required role receive an access denied page.
 
-Only active accounts are eligible. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
+Real employees must be active and complete the first password change before receiving work. Non-login Demo identities with unusable passwords can receive synthetic work without changing their login flags. Manager permissions apply across multiple groups, while Admin membership always excludes assignment. Approval offers Member and Manager. Existing Admin memberships are preserved. Django admin site access uses separate staff permissions.
 
 ## Superuser workspace switcher
 
@@ -88,7 +89,7 @@ The URL selects the workspace for each tab. Switching from People, the board, th
 
 Home and Overview show team tasks for managers and superusers. Members see their own assignments. Analytics includes team status, priority and employee totals. The People page lists non-superusers in the current workspace. Only superusers can review account requests.
 
-The board loads 25 cards per column. Each count covers the entire visible column. Page through one column while keeping your place in the others. Open tasks are ordered by priority, then due date. Completed tasks show the latest completions first. On narrow screens, use the column links to jump between lists. Comments, people and requests also show up to 25 entries per page.
+The board loads 25 cards per column. Each count covers the entire visible column. Page through one column while keeping your place in the others. Open tasks are ordered by priority, then due date with missing deadlines last. The status sort follows To Do, In Progress and Done. Unavailable owner filters show an empty list until cleared. Completed tasks show the latest completions first. On narrow screens, use the column links to jump between lists. Comments, people and requests also show up to 25 entries per page.
 
 Drag a card or open its title and choose **Update Status**. During a drag save, the board keeps the last confirmed position and disables further drags. A successful save reloads the board to reflect scoring and counts. If a move cannot be confirmed, refresh before retrying to check whether the server saved it. See the [Phase 6 browser checks](qa/reports/phase-6/test_report.md).
 
@@ -98,15 +99,19 @@ See the [Phase 5 report](qa/reports/phase-5/test_report.md) for the query budget
 
 ## Task completion and assignment
 
-Managers and superusers can choose an eligible assignee on creation or leave **Assign automatically** selected. In Edit, choose a different person to reassign or **Unassigned** to clear the assignment. Later priority refreshes preserve manual choices. If no candidate is available, the task stays unassigned. Use Edit once a candidate is available.
+New tasks start in **To Do**, including tasks created through Django admin. Managers and superusers can select an eligible owner or leave **Assign automatically** selected. If no candidate is available, open the task later and choose **Retry automatic assignment**. To remove an owner, return the task to To Do and choose **Unassigned** in Edit. Reassignment and automatic retries respect workspace and first-login eligibility.
 
-Moving a task to Done records one completion time. The entire due date counts as on time in Kathmandu. Tasks without a deadline count as on time. Reopen a completed task to change its deadline. You can reopen and change the date in the same edit. Reopening clears both completion fields. Completing the task again records a new result.
+The assignee, a manager or a superuser can move assigned work from **To Do** to **In Progress**, then to **Done**. In Progress work can return to To Do. Save deadline or owner changes separately before completing a task. Only a manager or superuser can reopen a completed task, always to To Do. Save the reopening before changing its title, description, owner or deadline. Comments stay available on completed work.
+
+**Task history** records deadline changes, completion and reopening. The original deadline stays fixed. Analytics counts each currently completed task once and compares its latest completion with the original deadline and the deadline in effect at completion. Each rate excludes unknown or missing dates. The full deadline day counts in Kathmandu. Reopening clears the current outcome and keeps prior completion events.
+
+Migration `0008_lifecycle_history` preserves the current deadlines and recorded completion timestamps of existing tasks. Earlier owners, original deadlines and prior changes cannot be inferred. They remain unknown. New completions retain an owner username snapshot after account deletion. Deleting a task also deletes its history and comments.
 
 ### Concurrent edits and employee departures
 
-Task edits and status changes send the hidden expected_revision from the loaded task. Custom clients must return this value. A stale edit preserves the submitted values and asks you to review the current task before reapplying changes. A repeated completion keeps the original timestamp. Inline status saves reload the current search, page and sort, returning focus to the task or a nearby row.
+Task edits, status changes, assignment retries and deletion send the original hidden `expected_revision`. Custom clients must return this value. After a conflict, review the current record. Django admin requires individual deletion confirmation. Each comment form supplies its own `submission_key`. Reuse it only for retries of the same comment by the same author on the same task. A stale edit preserves the submitted values and asks you to review the current task before reapplying changes. A repeated completion keeps the original timestamp. Inline status saves reload the current search, page and sort, returning focus to the task or a nearby row.
 
-Deactivate employees through Django admin. Their open tasks become unassigned and are rescored. Completed tasks retain the historical owner until reopening or account deletion. On deletion, remaining tasks become unassigned and comments show Former employee. These updates are synchronous. Avoid bulk updates that skip model save hooks.
+Deactivate employees through Django admin. Their open tasks return to unassigned To Do and are rescored. Completed tasks retain the historical owner until reopening or account deletion. On deletion, remaining tasks become unassigned and comments show Former employee. These updates are synchronous. Avoid bulk updates that skip model save hooks.
 
 ## How assignment works
 
@@ -114,7 +119,7 @@ Deactivate employees through Django admin. Their open tasks become unassigned an
 
 The assignment model estimates on-time completion for comparison only. Its inputs cannot distinguish people with equal workloads. The priority model still sets priority for dated tasks. An undated task receives Medium and contributes no forecast or completion evidence. A priority prediction exception rolls back the write. An optional assignment prediction failure leaves workload balancing available.
 
-Open work includes `todo` and `in_progress`. Edits and status changes recalculate the changed task immediately. Workload is a snapshot of the assignee's other open tasks. Unassigned tasks have zero workload.
+Open work includes `todo` and `in_progress`. Edits and status changes recalculate the changed task immediately. Workload counts the assignee's other open tasks. When a save or deletion changes an owner's open count, the same transaction updates affected open tasks and their priorities. The work grows with the owner's queue size. Unassigned tasks have zero workload.
 
 To refresh all open tasks as dates or other workloads change, run this command from the project root. No schedule is installed. For daily refreshes, run it after midnight in Kathmandu.
 
@@ -163,7 +168,7 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 ## Release checks and recovery
 
-[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.2 test report](qa/reports/phase-10.2/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
+[GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.3 test report](qa/reports/phase-10.3/test_report.md) for the current verification commands. Scoring runs synchronously in Django.
 
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 

@@ -3,6 +3,7 @@
 
 {% block content %}
 <h1 class="mb-4">People ({{ users.paginator.count }})</h1>
+<p>{{ eligible_count }} eligible for assignment</p>
 <section class="panel">
   {% if not users and workspace %}
     <div class="workspace-empty">
@@ -33,7 +34,7 @@
       <tbody>
         {% for user in users %}
           <tr>
-            <td><strong>{{ user.display_name }}</strong><small>@{{ user.username }}</small></td>
+            <td><strong>{{ user.display_name }}</strong>{% if not user.is_active %} <span class="badge bg-secondary">Inactive</span>{% endif %}<small>@{{ user.username }}</small></td>
             <td data-label="Role">
               {% if user.is_superuser %}
                 <span class="badge bg-danger">Superuser</span>

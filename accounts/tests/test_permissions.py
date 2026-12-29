@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from django.contrib.auth.models import Group
 from django.urls import reverse
@@ -39,15 +41,15 @@ def test_task_roles(client, groups, superuser, owner, allowed, eligible):
     detail = client.get(url)
     assert detail.status_code == (200 if allowed else 404)
     assert (b"Update Status" in detail.content) == allowed
-    assert client.post(url, {"text": "hello"}).status_code == (302 if allowed else 404)
+    assert client.post(url, {"text": "hello", "submission_key": uuid4()}).status_code == (302 if allowed else 404)
     assert task.comments.count() == int(allowed)
-    response = client.post(reverse("update_task_status_htmx", args=[task.pk]), {"status": "done", "expected_revision": task.revision})
+    response = client.post(reverse("update_task_status_htmx", args=[task.pk]), {"status": "in_progress", "expected_revision": task.revision})
     assert response.status_code == (200 if allowed else 404)
     assert (b"Restricted task" in response.content) == allowed
     if not allowed:
-        assert client.post(reverse("update_task_status", args=[task.pk]), {"status": "done", "expected_revision": task.revision}).status_code == 404
+        assert client.post(reverse("update_task_status", args=[task.pk]), {"status": "in_progress", "expected_revision": task.revision}).status_code == 404
     task.refresh_from_db()
-    assert (task.status == "done") == allowed
+    assert (task.status == "in_progress") == allowed
     assert assignment_candidates().filter(pk=account.pk).exists() == eligible
     account.is_active = False
     account.save()

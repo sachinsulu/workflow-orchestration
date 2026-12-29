@@ -160,8 +160,10 @@ def check_workspaces(browser, base, password):
     page.wait_for_url(base + "/demo/tasks/")
     page.goto(base + "/demo/tasks/?q=Demo+workspace+check")
     expect(page.locator("tbody tr")).to_have_count(1)
-    with page.expect_navigation():
-        page.locator("tbody select").select_option("done")
+    for state in ("in_progress", "done", "todo", "in_progress", "done"):
+        with page.expect_navigation():
+            page.locator("tbody select").select_option(state)
+        expect(page.locator("tbody select")).to_have_value(state)
     expect(page.locator("tbody select")).to_have_value("done")
     other.reload()
     expect(other.locator("tbody")).to_contain_text("No tasks found")
@@ -194,7 +196,16 @@ def run():
         manager.groups.add(Group.objects.create(name="Manager"))
         member = CustomUser.objects.create_user(username="member", password=password, name="L" * 95,
                                                  employee_id="X", is_first_login=False)
-        if "--themes" in sys.argv or "--queue" in sys.argv:
+        if "--integrity" in sys.argv:
+            from datetime import timedelta
+            from django.utils import timezone
+
+            member.name = "Alex"
+            member.save()
+            Task.objects.create(title="Confirm invoices", assigned_to=member,
+                                due_date=timezone.localdate() - timedelta(days=2))
+            Task.objects.create(title="Pending assignment")
+        elif "--themes" in sys.argv or "--queue" in sys.argv:
             from queue_pilot import seed_queue
             seed_queue()
             if "--themes" in sys.argv:
@@ -217,6 +228,9 @@ def run():
                     benchmark(browser, base, client.cookies["sessionid"].value)
                 elif "--workspaces" in sys.argv:
                     check_workspaces(browser, base, password)
+                elif "--integrity" in sys.argv:
+                    from integrity import check_integrity
+                    check_integrity(browser, base, password)
                 elif "--themes" in sys.argv:
                     from appearances import check_appearances
                     check_appearances(browser, base, password)

@@ -1,7 +1,7 @@
 {% extends 'layouts/base.html' %}
-{% load static %}
+{% load static assets %}
 {% block title %}Board{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/kanban.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% asset 'css/pages/kanban.css' %}">{% endblock %}
 {% block content %}
 {% include 'components/page_title.html' with heading="Task board" subtitle="Drag a card or open its title and choose Update Status." %}
 <nav class="lane-links" aria-label="Jump to column">
@@ -25,5 +25,5 @@
   {% endfor %}
 </div>
 <script src="{% static 'vendor/sortablejs-1.15.6/Sortable.min.js' %}"></script>
-<script src="{% static 'js/pages/kanban-board.js' %}"></script>
+<script src="{% asset 'js/pages/kanban-board.js' %}"></script>
 {% endblock %}

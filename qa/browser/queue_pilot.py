@@ -15,7 +15,7 @@ def seed_queue():
     def fixture(name):
         return literal_eval(prototype.split(f"const {name} = ", 1)[1].split("]", 1)[0] + "]")
 
-    people = [CustomUser.objects.create(username=f"owner{i}", name=name, employee_id=f"O{i}")
+    people = [CustomUser.objects.create(username=f"owner{i}", name=name, employee_id=f"O{i}", is_first_login=False)
               for i, name in enumerate(fixture("people"))]
     sample = literal_eval(prototype.split("const sample = ", 1)[1].split("let mode", 1)[0])
     for title, owner, status, day, priority in sample:
@@ -57,7 +57,7 @@ def check_queue(browser, base, password):
     expect(rows).to_have_count(4)
     stale = page.context.new_page()
     stale.goto(page.url)
-    row = "#" + rows.first.get_attribute("id")
+    row = "#" + rows.filter(has=page.locator('option[value="in_progress"][selected]')).first.get_attribute("id")
     status = page.locator(row + " select")
     pending = []
     page.route("**/update/", lambda route: pending.append(route))
@@ -69,7 +69,7 @@ def check_queue(browser, base, password):
     expect(status).to_have_value("done")
     expect(status).to_be_focused()
     with stale.expect_navigation():
-        stale.locator(row + " select").select_option("in_progress")
+        stale.locator(row + " select").select_option("todo")
     expect(stale.locator(".notice")).to_contain_text("Task changed")
     expect(stale.locator(row + " select")).to_have_value("done")
     page.unroute("**/update/")

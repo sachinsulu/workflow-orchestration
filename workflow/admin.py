@@ -1,8 +1,11 @@
 from django.contrib import admin
 from django.db import OperationalError
+from django.http import HttpResponse
 from django.shortcuts import redirect
 
+from accounts.permissions import can_manage_tasks
 from .forms import TaskForm
+from .services.tasks import claim_deletion
 from .models import Comment, Task
 from .services import AlreadySubmitted, TaskConflict, TaskProcessingError, raise_if_locked, save_and_score
 
@@ -16,11 +19,35 @@ class TaskAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).filter(is_demo=request.user.is_demo)
 
+    delete_confirmation_template = "workflow/tasks/admin_delete.html"
+    # Bulk deletion cannot confirm a separate revision per selected task.
+    actions = None
+
+    def delete_model(self, request, obj):
+        claim_deletion(obj, request.POST.get("expected_revision"))
+        super().delete_model(request, obj)
+
+    def delete_view(self, request, object_id, extra_context=None):
+        try:
+            return super().delete_view(request, object_id, extra_context)
+        except TaskProcessingError as error:
+            return HttpResponse(str(error), content_type="text/plain",
+                                status=409 if isinstance(error, TaskConflict) else 503)
+
+    def get_exclude(self, request, obj=None):
+        return ("status",) if obj is None else ()
+
     def save_model(self, request, obj, form, change):
-        save_and_score(obj, fields=form.edit_fields() if change else None)
+        save_and_score(obj, request=request, fields=form.edit_fields() if change else None)
 
     def get_form(self, request, obj=None, **kwargs):
-        form = super().get_form(request, obj, **kwargs)
+        base = super().get_form(request, obj, **kwargs)
+
+        class ScopedForm(base):
+            def __init__(self, *args, **options):
+                super().__init__(*args, manager=can_manage_tasks(request), **options)
+
+        form = ScopedForm
         if obj is None and request.user.is_demo:
             class DemoForm(form):
                 def __init__(self, *args, **options):

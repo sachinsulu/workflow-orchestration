@@ -1,10 +1,11 @@
 {% extends 'layouts/base.html' %}
-{% load workspaces %}
-{% load static %}
+{% load workspaces lifecycle %}
+{% load assets %}
 {% block title %}{{ task.title }}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/task-detail.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% asset 'css/pages/task-detail.css' %}">{% endblock %}
 {% block content %}
 <a href="{% workspace_link 'task_list' %}{% querystring comments=None %}">← Back to tasks</a>
+{% status_choices task can_manage_tasks as options %}
 <header class="page-title mt-3">
   <div>
     <h1>{{ task.title }}</h1>
@@ -13,7 +14,9 @@
       <a href="#comments" class="ms-2 d-inline-block">Comments ({{ comments.paginator.count }})</a>
     </div>
   </div>
+  {% if options|length > 1 %}
   <a href="{% workspace_link 'update_task_status' task.id %}{% querystring comments=None %}" class="btn btn-primary">Update Status</a>
+  {% elif task.status != "done" %}<p>Assign an eligible owner to start this task.</p>{% endif %}
 </header>
 <div class="task-columns">
   <section class="panel">
@@ -29,13 +32,45 @@
         {% if task.status != "done" and task.due_date and task.due_date|date:"Y-m-d" < today %}<strong class="overdue">Overdue</strong> {% endif %}
         {{ task.due_date|default:"No due date" }}
       </dd>
+      <dt>Original deadline</dt>
+      <dd>
+        {% if task.original_deadline_known %}{{ task.original_due_date|default:"No initial deadline" }}{% else %}Unknown{% endif %}
+        {% if task.original_was_on_time != None %} &middot; {{ task.original_was_on_time|yesno:"On time,Late" }}{% endif %}
+      </dd>
       <dt>Created</dt><dd>{{ task.created_at|date:"M j, Y H:i" }}</dd>
       {% if task.completed_at %}
         <dt>Completed at</dt><dd>{{ task.completed_at|date:"M j, Y H:i" }}
         {% if task.due_date and task.was_on_time != None %} · {{ task.was_on_time|yesno:"On time,Late" }}{% endif %}</dd>
       {% endif %}
     </dl>
-    {% if can_manage_tasks %}<a class="btn btn-outline-primary" href="{% workspace_link 'edit_task' task.pk %}{% querystring comments=None %}">Edit task</a>{% endif %}
+    {% if can_manage_tasks and task.status == 'todo' and not task.assigned_to_id %}
+      <form method="post" class="mb-2" action="{% workspace_link 'retry_assignment' task.pk %}{% querystring comments=None %}">
+        {% csrf_token %}
+        <input type="hidden" name="expected_revision" value="{{ task.revision }}">
+        <button class="btn btn-primary" type="submit">Retry automatic assignment</button>
+      </form>
+    {% endif %}
+    {% if can_manage_tasks and task.status != 'done' %}<a class="btn btn-outline-primary" href="{% workspace_link 'edit_task' task.pk %}{% querystring comments=None %}">Edit task</a>{% endif %}
+    {% with events=task.events.all %}
+      {% if events %}
+        <details class="mt-3">
+          <summary>Task history ({{ events|length }})</summary>
+          {% for event in events %}
+            <article>
+              <strong>{{ event.get_kind_display }}</strong> &middot; {{ event.occurred_at|date:"M j, Y H:i" }}
+              {% if event.actor_label %}by {{ event.actor_label }}{% endif %}
+              {% if event.kind == "deadline" %}
+                <p>{{ event.previous_due_date|default:"No date" }} &rarr; {{ event.due_date|default:"No date" }}</p>
+              {% elif event.kind != "reopened" %}
+                <p>Owner at completion &middot; {{ event.owner_label|default:"Unknown" }}</p>
+                {% if event.original_was_on_time != None %}<p>Original deadline &middot; {{ event.original_was_on_time|yesno:"On time,Late" }}</p>{% endif %}
+                <p>At completion &middot; {{ event.due_date|default:"No deadline" }}{% if event.was_on_time != None %} &middot; {{ event.was_on_time|yesno:"On time,Late" }}{% endif %}</p>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </details>
+      {% endif %}
+    {% endwith %}
   </section>
   <section class="panel">
     <h2 id="comments" tabindex="-1">Comments ({{ comments.paginator.count }})</h2>
