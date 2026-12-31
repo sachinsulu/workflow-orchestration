@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils import timezone
 from django.shortcuts import render
 
@@ -35,9 +35,13 @@ def manager_dashboard(request):
         demo_late=Count("pk", filter=demo_done & Q(due_date__isnull=False, was_on_time=False)),
         demo_undated=Count("pk", filter=demo_done & Q(due_date__isnull=True)),
     )
+    # Group by the owner ID before looking up usernames for ranked results.
+    username = CustomUser.objects.filter(pk=OuterRef("assigned_to_id")).values("username")[:1]
     context["workloads"] = (tasks.filter(open_work, assigned_to__isnull=False)
-                            .values("assigned_to_id", "assigned_to__username")
-                            .annotate(total=Count("pk")).order_by("-total", "assigned_to_id")[:5])
+                            .values("assigned_to_id")
+                            .annotate(total=Count("pk"))
+                            .annotate(assigned_to__username=Subquery(username))
+                            .order_by("-total", "assigned_to_id")[:5])
     context["pending_tasks"] = context["todo_count"] + context["in_progress_count"]
     context["completed_tasks"] = context["done_count"]
     context["total_users"] = CustomUser.objects.filter(is_superuser=False, is_demo=workspace_is_demo(request)).count()

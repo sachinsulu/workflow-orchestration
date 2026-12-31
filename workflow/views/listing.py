@@ -2,6 +2,8 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, F, IntegerField, Q, When
 from django.http import JsonResponse
+from django.shortcuts import render
+from django.utils.cache import patch_vary_headers
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
@@ -87,3 +89,12 @@ def filtered_tasks(request):
         "states": Task.STATUS_CHOICES, "priorities": Task.PRIORITY_CHOICES,
         "filtered": bool(query or owner or state or priority or due),
     }
+
+
+def render_results(request, context, page, fragment):
+    partial = request.headers.get("X-Task-Results") == "1"
+    response = render(request, fragment if partial else page, context)
+    patch_vary_headers(response, ["X-Task-Results"])
+    if partial:
+        response["X-Task-User"] = str(request.user.pk)
+    return response

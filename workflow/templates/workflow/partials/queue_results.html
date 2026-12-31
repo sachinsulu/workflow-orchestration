@@ -1,0 +1,20 @@
+{% load workspaces %}
+<section class="queue">
+  <header>
+    <h1 tabindex="-1">{% if can_manage_tasks %}Task list{% else %}My tasks{% endif %} <small>{{ tasks.paginator.count }}</small></h1>
+    {% if can_manage_tasks %}
+      <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} Create task</a>
+    {% endif %}
+  </header>
+  {% include "workflow/partials/filters.html" %}
+
+  {% if sort_by == "queue" and tasks %}
+    {% regroup tasks by status as groups %}
+    {% for group in groups %}
+      {% include "workflow/partials/queue_table.html" with rows=group.list heading=group.list.0.get_status_display %}
+    {% endfor %}
+  {% else %}
+    {% include "workflow/partials/queue_table.html" with rows=tasks %}
+  {% endif %}
+  {% include "components/pagination.html" with page_obj=tasks %}
+</section>

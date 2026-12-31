@@ -1,7 +1,7 @@
 // A status change can reorder every page and change other tasks' priorities.
 // Read the same scoped URL once, without replacing the current document.
 async function refreshTasks(selector, url = location.href, signal = AbortSignal.timeout(30000)) {
-  const response = await fetch(url, {cache: 'no-store', signal});
+  const response = await fetch(url, {cache: 'no-store', signal, headers: {'X-Task-Results': '1'}});
   if (response.redirected || response.status === 403) {
     location.reload();
     return null;
@@ -10,7 +10,7 @@ async function refreshTasks(selector, url = location.href, signal = AbortSignal.
   const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
   signal.throwIfAborted();
   const next = doc.querySelector(selector);
-  if (!next || doc.querySelector('.notifications')?.dataset.user !== document.querySelector('.notifications').dataset.user) {
+  if (!next || response.headers.get('X-Task-User') !== document.querySelector('.notifications').dataset.user) {
     throw new Error('Unexpected view');
   }
   const {scrollX, scrollY} = window;

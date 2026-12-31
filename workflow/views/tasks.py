@@ -14,7 +14,7 @@ from workflow.permissions import visible_tasks
 from workflow.services import AlreadySubmitted, TaskConflict, TaskProcessingError, save_and_score, set_status
 from workflow.services.tasks import claim_deletion
 from .feedback import status_fragment
-from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, STATUS_ORDER, filtered_tasks
+from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, STATUS_ORDER, filtered_tasks, render_results
 
 
 @login_required
@@ -70,7 +70,8 @@ def task_list(request):
     page_obj = paginator.get_page(page_number)
 
     context.update(tasks=page_obj, sort_by=sort_by)
-    return render(request, 'workflow/tasks/task_list.html', context)
+    return render_results(request, context, "workflow/tasks/task_list.html",
+                          "workflow/partials/queue_results.html")
 
 
 @login_required

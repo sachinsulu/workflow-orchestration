@@ -69,6 +69,8 @@ class Task(models.Model):
     class Meta:
         ordering = ['due_date', 'priority']
         indexes = [
+            models.Index(fields=["status", "is_demo", "priority", "due_date"], name="task_lane_sort_idx"),
+            models.Index(fields=["status", "is_demo", "assigned_to"], name="task_owner_scope_idx"),
             models.Index(fields=["status", "-completed_at", "-id"], name="task_status_completed_idx"),
         ]
 
