@@ -1,0 +1,162 @@
+[
+  {
+    "path": "/kanban/",
+    "run": 1,
+    "server": 359.5,
+    "execute": 206.6,
+    "render": 37.7,
+    "browser": 483.6
+  },
+  {
+    "path": "/kanban/?todo_page=4000",
+    "run": 1,
+    "server": 1179.1,
+    "execute": 983.3,
+    "render": 79.8,
+    "browser": 1415.3
+  },
+  {
+    "path": "/manager-dashboard/",
+    "run": 1,
+    "server": 405.3,
+    "execute": 376.8,
+    "render": 8.1,
+    "browser": 579.8
+  },
+  {
+    "path": "/tasks/",
+    "run": 1,
+    "server": 296.3,
+    "execute": 212.4,
+    "render": 51.8,
+    "browser": 507.1
+  },
+  {
+    "path": "/kanban/",
+    "run": 2,
+    "server": 435.7,
+    "execute": 282.8,
+    "render": 52.7,
+    "browser": 602.1
+  },
+  {
+    "path": "/kanban/?todo_page=4000",
+    "run": 2,
+    "server": 1098.6,
+    "execute": 922.5,
+    "render": 58.1,
+    "browser": 1214.7
+  },
+  {
+    "path": "/manager-dashboard/",
+    "run": 2,
+    "server": 414.1,
+    "execute": 373.6,
+    "render": 16.3,
+    "browser": 534.4
+  },
+  {
+    "path": "/tasks/",
+    "run": 2,
+    "server": 354.3,
+    "execute": 266.6,
+    "render": 70.9,
+    "browser": 558.5
+  },
+  {
+    "path": "/kanban/",
+    "run": 3,
+    "server": 606.8,
+    "execute": 376.7,
+    "render": 55.4,
+    "browser": 809.1
+  },
+  {
+    "path": "/kanban/?todo_page=4000",
+    "run": 3,
+    "server": 1209.8,
+    "execute": 974.3,
+    "render": 58.7,
+    "browser": 1366.7
+  },
+  {
+    "path": "/manager-dashboard/",
+    "run": 3,
+    "server": 507.9,
+    "execute": 471.6,
+    "render": 16.0,
+    "browser": 633.7
+  },
+  {
+    "path": "/tasks/",
+    "run": 3,
+    "server": 337.6,
+    "execute": 246.8,
+    "render": 68.9,
+    "browser": 483.7
+  },
+  {
+    "path": "/kanban/",
+    "run": 4,
+    "server": 504.7,
+    "execute": 302.8,
+    "render": 63.6,
+    "browser": 672.0
+  },
+  {
+    "path": "/kanban/?todo_page=4000",
+    "run": 4,
+    "server": 1286.4,
+    "execute": 1115.3,
+    "render": 60.0,
+    "browser": 1434.3
+  },
+  {
+    "path": "/manager-dashboard/",
+    "run": 4,
+    "server": 503.4,
+    "execute": 467.9,
+    "render": 15.1,
+    "browser": 878.9
+  },
+  {
+    "path": "/tasks/",
+    "run": 4,
+    "server": 290.6,
+    "execute": 219.3,
+    "render": 57.1,
+    "browser": 450.5
+  },
+  {
+    "path": "/kanban/",
+    "run": 5,
+    "server": 411.7,
+    "execute": 238.0,
+    "render": 77.1,
+    "browser": 613.5
+  },
+  {
+    "path": "/kanban/?todo_page=4000",
+    "run": 5,
+    "server": 1387.0,
+    "execute": 1193.6,
+    "render": 71.9,
+    "browser": 1557.1
+  },
+  {
+    "path": "/manager-dashboard/",
+    "run": 5,
+    "server": 396.3,
+    "execute": 359.8,
+    "render": 10.2,
+    "browser": 545.7
+  },
+  {
+    "path": "/tasks/",
+    "run": 5,
+    "server": 293.1,
+    "execute": 222.1,
+    "render": 48.8,
+    "browser": 415.5
+  }
+]

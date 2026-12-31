@@ -9,15 +9,12 @@ from workflow.models import Task
 from workflow.permissions import visible_tasks
 from workflow.services import TaskConflict, TaskProcessingError, set_status
 from .feedback import status_fragment
-from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, filtered_tasks
+from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, filtered_tasks, render_results
 
 
 @login_required
 def kanban_board(request):
     tasks, context = filtered_tasks(request)
-    tasks = with_eligibility(tasks).only(
-        "revision", "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
-    )
     # One grouped count keeps page totals accurate without three count queries.
     totals = dict(tasks.values_list("status").annotate(total=Count("pk")))
     columns = []
@@ -27,6 +24,14 @@ def kanban_board(request):
         paginator = Paginator(tasks.filter(status=status).order_by(*order), 25)
         paginator.count = totals.get(status, 0)
         page = paginator.get_page(request.GET.get(key))
+        # Sort narrow, scoped IDs first. Join people and check eligibility only
+        # for the current page, even when the offset is large.
+        ids = page.object_list.values("pk")
+        page.object_list = with_eligibility(
+            Task.objects.filter(pk__in=ids).select_related("assigned_to")
+        ).only(
+            "revision", "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
+        ).order_by(*order)
         links = {}
         for direction, number in (("prev", page.number - 1), ("next", page.number + 1)):
             params = request.GET.copy()
@@ -37,7 +42,8 @@ def kanban_board(request):
     for column in columns:
         key = "done_page" if column["status"] == "done" else column["status"]
         context[key] = column["page"]
-    return render(request, 'workflow/kanban/kanban_board.html', context)
+    return render_results(request, context, "workflow/kanban/kanban_board.html",
+                          "workflow/partials/board_results.html")
 
 
 @login_required

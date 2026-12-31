@@ -141,3 +141,58 @@ def test_paged_comments_people_and_approvals(client, manager):
         assert first.paginator.count == 26
         assert len(first) == 25 and len(second) == 1
         assert second[0] not in first
+
+
+def test_workload_ranking_breaks_ties_by_id(client, manager):
+    people = CustomUser.objects.bulk_create([
+        CustomUser(username=f"user{i}", employee_id=f"person{i}") for i in range(6)
+    ])
+    Task.objects.bulk_create([
+        Task(title="Open", assigned_to=user) for user in people
+    ] + [
+        Task(title="Extra", assigned_to=people[-1], status="in_progress"),
+        Task(title="Closed", assigned_to=people[-2], status="done"),
+        Task(title="Synthetic", assigned_to=people[-2], is_demo=True),
+        Task(title="Vacant"),
+    ])
+    rows = client.get("/manager-dashboard/").context["workloads"]
+    assert [(row["assigned_to__username"], row["total"]) for row in rows] == [
+        ("user5", 2), ("user0", 1), ("user1", 1), ("user2", 1), ("user3", 1),
+    ]
+
+
+def test_board_page_preserves_priority_deadline_and_id_order(client, manager):
+    today = timezone.localdate()
+    tasks = Task.objects.bulk_create([
+        Task(title=f"Task {i}", assigned_to=manager, priority="High", due_date=today)
+        for i in range(26)
+    ])
+    undated = Task.objects.create(title="Later", assigned_to=manager, priority="High")
+    medium = Task.objects.create(title="Medium", assigned_to=manager, priority="Medium", due_date=today)
+    Task.objects.create(title="Hidden", assigned_to=manager, is_demo=True, priority="High")
+    page = client.get("/kanban/?todo_page=2").context["todo"]
+    assert page.paginator.count == 28
+    assert list(page) == [tasks[-1], undated, medium]
+
+
+@pytest.mark.parametrize(("path", "root"), [("/tasks/", b'class="queue"'), ("/kanban/", b'id="board-content"')])
+def test_result_fragments_are_scoped_and_cache_separated(client, manager, path, root):
+    Task.objects.create(title="Visible task", assigned_to=manager)
+    Task.objects.create(title="Private task")
+    Task.objects.create(title="Demo task", assigned_to=manager, is_demo=True)
+    Task.objects.create(title="Different", assigned_to=manager)
+    manager.groups.clear()
+    url = path + "?q=task"
+    full = client.get(url)
+    partial = client.get(url, HTTP_X_TASK_RESULTS="1")
+    assert partial.status_code == full.status_code == 200
+    assert partial["X-Task-User"] == str(manager.pk)
+    assert "X-Task-User" not in full
+    for response in (full, partial):
+        assert "X-Task-Results" in response["Vary"]
+        assert root in response.content and b"Visible task" in response.content
+        assert all(name not in response.content for name in (b"Private task", b"Demo task", b"Different"))
+    assert b"<html" in full.content.lower() and b"<html" not in partial.content.lower()
+    assert len(partial.content) < len(full.content)
+    client.logout()
+    assert client.get(url, HTTP_X_TASK_RESULTS="1").status_code == 302

@@ -8,25 +8,7 @@
 {% endblock %}
 {% block content %}
 {% for message in messages %}{% if message.extra_tags|slice:":8" == "created:" %} <a href="{{ message.extra_tags|slice:'8:' }}">View created task</a>{% endif %}{% endfor %}
-<section class="queue">
-  <header>
-    <h1 tabindex="-1">{% if can_manage_tasks %}Task list{% else %}My tasks{% endif %} <small>{{ tasks.paginator.count }}</small></h1>
-    {% if can_manage_tasks %}
-      <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} Create task</a>
-    {% endif %}
-  </header>
-  {% include "workflow/partials/filters.html" %}
-
-  {% if sort_by == "queue" and tasks %}
-    {% regroup tasks by status as groups %}
-    {% for group in groups %}
-      {% include "workflow/partials/queue_table.html" with rows=group.list heading=group.list.0.get_status_display %}
-    {% endfor %}
-  {% else %}
-    {% include "workflow/partials/queue_table.html" with rows=tasks %}
-  {% endif %}
-  {% include "components/pagination.html" with page_obj=tasks %}
-</section>
+{% include "workflow/partials/queue_results.html" %}
 <script src="{% static 'vendor/htmx.org-1.9.12/htmx.min.js' %}"></script>
 <script src="{% asset 'js/components/task-refresh.js' %}"></script>
 <script src="{% asset 'js/pages/task-list.js' %}"></script>

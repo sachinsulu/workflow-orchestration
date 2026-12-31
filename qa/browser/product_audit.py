@@ -81,10 +81,17 @@ def interactions(page, base):
     page.get_by_text("Back to board", exact=False).click()
     page.wait_for_function("offset => Math.abs(document.querySelector('#todo')?.scrollTop-offset)<2", arg=offset)
     moved = card.get_attribute("data-task-id")
+    reads = []
+    page.on("response", lambda response: reads.append(response)
+            if response.request.method == "GET" and response.request.resource_type == "fetch" else None)
     started = time.perf_counter()
     with in_place(page):
         card.locator("button").press("Enter")
     print("Board move and refresh ms", round((time.perf_counter() - started) * 1000))
+    assert len(reads) == 1
+    assert reads[0].headers.get("x-task-user")
+    assert b"<html" not in reads[0].body().lower()
+    print("Board refresh bytes", len(reads.pop().body()))
     assert f"/tasks/{moved}/" in page.locator("#last-move").get_attribute("href")
     assert abs(bucket.evaluate("el => el.scrollTop") - offset) < 5
     page.goto(base + "/tasks/")
@@ -94,6 +101,10 @@ def interactions(page, base):
     with in_place(page):
         page.locator("tbody select").first.select_option("in_progress")
     print("Queue change and refresh ms", round((time.perf_counter() - started) * 1000))
+    assert len(reads) == 1
+    assert reads[0].headers.get("x-task-user")
+    assert b"<html" not in reads[0].body().lower()
+    print("Queue refresh bytes", len(reads.pop().body()))
     expect(search).to_have_value("Unsubmitted")
     page.goto(base + "/tasks/create/")
     page.locator(".people-search input").fill("E99")
@@ -121,7 +132,17 @@ def interactions(page, base):
     page.wait_for_function("document.querySelector('#in_progress').scrollTop === 0", timeout=3000)
     page.keyboard.press("Escape")
     page.mouse.up()
-    print("PASS edge scroll, independent scroll, focus, returns, drafts, employee lookup, mobile paging")
+    page.route("**/kanban/", lambda route: route.fulfill(
+        status=200, headers={"X-Task-User": "another-user"},
+        body='<div id="board-content">Wrong session</div>',
+    ), times=1)
+    assert page.evaluate("""async () => {
+        const current = document.querySelector('#board-content');
+        try { await refreshTasks('#board-content'); }
+        catch (error) { return error.message === 'Unexpected view' && current.isConnected; }
+        return false;
+    }""")
+    print("PASS session isolation, edge scroll, independent scroll, focus, returns, drafts, employee lookup, mobile paging")
 
 
 def run_audit(browser, base, cookie):

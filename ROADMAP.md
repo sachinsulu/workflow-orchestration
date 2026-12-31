@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 merged in [PR #16](https://github.com/sachinsulu/workflow-orchestration/pull/16). Phase 10.5 is ready for local review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 merged in [PR #16](https://github.com/sachinsulu/workflow-orchestration/pull/16). Phase 10.5 merged in [PR #17](https://github.com/sachinsulu/workflow-orchestration/pull/17). Phase 11.1 and 11.2 are in local review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -280,11 +280,21 @@ The [second product audit](qa/reports/phase-10.4/product-audit.md) documents 24 
 - [x] **10.5.4 Daily work and reporting (C1, C2, C3, C4)**. Surface active work and due-today tasks, add a personal view for managers and connect scoped metrics to the relevant records.
 - [x] **10.5.5 History and administration (C5, C6, D1, D2, D3, D4, D5, D6)**. Bound history loading, clarify event coverage, expose request age and improve account setup and identity cues. Review support, workspace and account navigation proposals with users before changing them.
 - [x] **10.5.6 Verification**. Repeat the [scale and directory runs](qa/browser/product_audit.py) and compare with the audit baseline. Check uneven and full lanes, deep pages, duplicate names, keyboard and touch workflows, both themes, role boundaries and save recovery. Record remaining limitations.
-- [ ] Review the results and remaining device and accessibility checks before Phase 11.
+- [x] Phase 10.5 merged in PR #17.
+- [ ] Follow up on physical touch, larger text and screen reader checks from the [review report](qa/reports/phase-10.5/test_report.md).
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 
-- [ ] Prioritize feature requests after reviewing the redesigned workflows. Define acceptance criteria for each selected feature before implementation.
+The [Phase 11 measurements](qa/reports/phase-11/performance.md) cover the regressions from the [Phase 10.5 report](qa/reports/phase-10.5/test_report.md) and the cost of status refreshes.
+
+- [x] **11.1 Board and Analytics performance.** Repeat the 100,000-task benchmark with 1,000 employees on the merged baseline. Separate SQL, rendering and browser time. Investigate the first board page (212 to 253 ms) and Analytics (119 to 268 ms). Compare at least three paired runs on identical fixtures, including page 4,000. Keep workload rankings, counts, workspace boundaries and page membership identical. Publish the timings and retain only improvements that repeat across runs.
+- [x] **11.2 Smaller updates after status changes.** Request just the board or queue results after a confirmed save. Verify that a successful move causes no document navigation or full-page HTML fetch. Compare response bytes and elapsed time on the same fixtures. Preserve filters, drafts, lane positions, focus and the moved-task link. Check page boundaries, conflicts, confirmed rollback and lost responses without replaying writes.
+- [ ] **11.3 Saved task views (proposed feature).** Let users name, reopen, rename and delete their own filter combinations on the list and board. Reopen on page one with current data. Keep Real and Demo separate, enforce current permissions and handle unavailable owners explicitly. Verify with two users, a role change and a deleted owner. Confirm that repeated filtering warrants this feature before adding storage.
+
+### Evidence and release checks
+
+On 31 December 2026 the local real-workspace `assignment_report` found zero observations and zero eligible completions. Forecast error cannot be estimated. The local Real workspace held zero tasks and zero eligible employees. Recheck observation capture when dated automatic assignments occur. Keep synthetic examples separate.
+
 - [ ] Continue Phase 4 item 17 when enough eligible real tasks have finished. Report sample size, model version, forecast error and limitations separately from synthetic results. Keep the sample pending if evidence is insufficient.
 - [ ] **Audit 11 continued.** Before deployment, verify HTTPS termination, static delivery, alerting and database restore on the intended host. Confirm CI passed for the exact release commit. Repeat load tests if the expected traffic warrants them.
 
