@@ -53,8 +53,11 @@ def check_queue(browser, base, password):
     expect(rows.first.get_by_text("Edit", exact=True)).to_be_focused()
     page.keyboard.press("Escape")
     expect(menu).to_be_focused()
+    page.locator(".task-filters summary").click()
+    owner = page.get_by_label("Assigned to", exact=True)
+    value = owner.locator("option", has_text="Mina Rai").get_attribute("value")
     with in_place(page):
-        page.get_by_label("Assigned to", exact=True).select_option(label="Mina Rai")
+        owner.select_option(value)
     expect(rows).to_have_count(4)
     filtered = page.url
     with in_place(page):

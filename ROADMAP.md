@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 is ready for review. Phase 10.5 covers product usability and scale. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 merged in [PR #16](https://github.com/sachinsulu/workflow-orchestration/pull/16). Phase 10.5 is ready for local review. Phase 11 remains proposed.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -266,20 +266,21 @@ The [UI and UX audit](qa/reports/phase-10.4/ui-ux-audit.md) records the original
 - [x] Restore local sign-in destinations, parent navigation, board context and thread location. Clarify first login and signup approval.
 - [x] Improve error pages, admin wrapping, directory search, eligibility explanations, confirmation prompts and request paging.
 - [x] Align labels, dates, dashboard scope and empty states. Keep filtering, sorting and paging shareable.
-- [ ] Review the Phase 10.4 changes and screenshots before merging.
+- [x] Phase 10.4 merged in PR #16.
 
 **Baseline at `b9e1f7e`** — Local Chrome with disposable data passed both `qa/browser/phase_10.py` and its `--themes` mode. Coverage included member, manager and superuser navigation, sign-in, signup, home, overview, analytics, task list, detail, forms, board, people, requests, account approval, workspace summary and account pages. The role run covered 1440, 390 and 320px. The theme run covered the main signed-in screens at 1366 and 320px. A separate superuser layout check found no page-level horizontal overflow on 16 signed-in routes at 1920, 1051, 1050, 768 and 390px. These checks do not establish contrast compliance, screen-reader behavior or support in other browsers. Failure-only pages and Django admin were outside this visual review.
 
 ## Phase 10.5 — Product usability and scale
 
-The [second product audit](qa/reports/phase-10.4/product-audit.md) documents 24 findings, including nine rated high or high at scale. Use its evidence and acceptance checks for the stages below. Start implementation on a separate branch after Phase 10.4 merges.
+The [second product audit](qa/reports/phase-10.4/product-audit.md) documents 24 findings, including nine rated high or high at scale. The [local review report](qa/reports/phase-10.5/test_report.md) records implementation, measurements and remaining checks on `phase-10.5/product-usability`.
 
-- [ ] **10.5.1 Board navigation (A1, A2, A3, A4, A6)**. Keep server pagination. Give desktop lanes independent scrolling, visible counts and pagers, and drag edge scrolling. Preserve position and focus across moves and returns. Expose the moved task when it sorts off-page. Compare mobile lane tabs with stacked lanes.
-- [ ] **10.5.2 Finding and updating tasks (A5, B3, B4, B5)**. Share filters across board and list, preserve unfinished searches, link to newly saved tasks and measure the cost of refreshing results.
-- [ ] **10.5.3 Assignment (B1, B2, B6)**. Distinguish namesakes, bound employee search results on the server and explain when no eligible owner exists. Preserve role, workspace and assignment rules.
-- [ ] **10.5.4 Daily work and reporting (C1, C2, C3, C4)**. Surface active work and due-today tasks, add a personal view for managers and connect scoped metrics to the relevant records.
-- [ ] **10.5.5 History and administration (C5, C6, D1, D2, D3, D4, D5, D6)**. Bound history loading, clarify event coverage, expose request age and improve account setup and identity cues. Review support, workspace and account navigation proposals with users before changing them.
-- [ ] **10.5.6 Verification**. Repeat the [scale and directory runs](qa/browser/product_audit.py) and compare with the audit baseline. Check uneven and full lanes, deep pages, duplicate names, keyboard and touch workflows, both themes, role boundaries and save recovery. Record remaining limitations and review each finding before Phase 11.
+- [x] **10.5.1 Board navigation (A1, A2, A3, A4, A6)**. Keep server pagination. Give desktop lanes independent scrolling, visible counts and pagers, and drag edge scrolling. Preserve position and focus across moves and returns. Expose the moved task when it sorts off-page. Compare mobile lane tabs with stacked lanes.
+- [x] **10.5.2 Finding and updating tasks (A5, B3, B4, B5)**. Share filters across board and list, preserve unfinished searches, link to newly saved tasks and measure the cost of refreshing results.
+- [x] **10.5.3 Assignment (B1, B2, B6)**. Distinguish namesakes, bound employee search results on the server and explain when no eligible owner exists. Preserve role, workspace and assignment rules.
+- [x] **10.5.4 Daily work and reporting (C1, C2, C3, C4)**. Surface active work and due-today tasks, add a personal view for managers and connect scoped metrics to the relevant records.
+- [x] **10.5.5 History and administration (C5, C6, D1, D2, D3, D4, D5, D6)**. Bound history loading, clarify event coverage, expose request age and improve account setup and identity cues. Review support, workspace and account navigation proposals with users before changing them.
+- [x] **10.5.6 Verification**. Repeat the [scale and directory runs](qa/browser/product_audit.py) and compare with the audit baseline. Check uneven and full lanes, deep pages, duplicate names, keyboard and touch workflows, both themes, role boundaries and save recovery. Record remaining limitations.
+- [ ] Review the results and remaining device and accessibility checks before Phase 11.
 
 ## Phase 11 — Feature enhancements and real-world ML evaluation
 

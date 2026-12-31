@@ -170,6 +170,16 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 [GitHub Actions](.github/workflows/ci.yml) checks dependencies, fresh migrations, production configuration, static assets, regression tests and six Chrome scripts. Local browser checks require installed Google Chrome. See the [Phase 10.3 test report](qa/reports/phase-10.3/test_report.md) for the baseline checks. Run `.\venv\Scripts\python.exe qa/browser/phase_10.py --ui` for [Phase 10.4 interaction checks](qa/reports/phase-10.4/ui-ux-audit.md). Scoring runs synchronously in Django.
 
+The board shows up to 25 tasks per status at a time. Scroll each desktop column separately. At 800px wide or less, choose a status and use the move buttons. The board and list share task filters. Managers can search for an assignee by name, username or employee ID. Search results show up to 25 people and keep the current selection available. Change your password from Profile. Superusers can use Compare for a read-only workspace summary.
+
+Run the [Phase 10.5 checks](qa/reports/phase-10.5/test_report.md) on disposable SQLite data with Chrome installed. The two scale runs create large temporary datasets.
+
+```powershell
+.\venv\Scripts\python.exe qa/browser/product_audit.py --interactions
+.\venv\Scripts\python.exe qa/browser/product_audit.py
+.\venv\Scripts\python.exe qa/browser/product_audit.py --directory
+```
+
 Before deploying, provision a production WSGI server, a persistent database and HTTPS. Set DJANGO_ENV=production, a unique random SECRET_KEY, explicit DJANGO_ALLOWED_HOSTS and the intended DATABASE_URL. Wildcard host lists are rejected. Confirm the WSGI server reports HTTPS correctly behind any proxy or redirects can loop. Production enables secure cookies, HTTPS redirects and a short HSTS lifetime (DJANGO_HSTS_SECONDS defaults to 300). Review the [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before increasing it.
 
 From a trusted release checkout with production variables set, run the following after backing up the database and verifying the restore procedure.

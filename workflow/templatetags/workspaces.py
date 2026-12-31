@@ -25,5 +25,5 @@ def nav_state(context, route):
     if current in {"task_detail", "edit_task", "update_task_status"}:
         parent = {"home": "home", "board": "kanban_board"}.get(request.GET.get("source"), "task_list")
     else:
-        parent = {"profile_edit": "profile", "create_user_from_request": "pending_requests"}.get(current)
+        parent = {"profile_edit": "profile", "change_password": "profile", "create_user_from_request": "pending_requests"}.get(current)
     return "location" if route == parent else ""

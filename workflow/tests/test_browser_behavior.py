@@ -96,10 +96,10 @@ def test_queue_groups_before_pagination_and_marks_only_open_overdue_tasks(client
     late = Task.objects.create(title="Late", due_date=yesterday, assigned_to=member)
     first = client.get("/tasks/")
     assert list(first.context["tasks"]) == [late, *undated]
-    assert first.content.count(b"Overdue") == 1
+    assert first.content.count(b"<strong>Overdue</strong>") == 1
     second = client.get("/tasks/?page=2")
     assert list(second.context["tasks"]) == [active, done]
-    assert b"Overdue" not in second.content
+    assert b"<strong>Overdue</strong>" not in second.content
 
 
 def test_queue_owner_scope_and_combined_filters(client, member):

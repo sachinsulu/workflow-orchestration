@@ -12,6 +12,7 @@
     <div>
       <h1>{{ user.display_name }}</h1>
       <div class="profile-meta">
+        @{{ user.username }}
         {% if user.is_superuser %}
           <span>Superuser</span>
         {% else %}

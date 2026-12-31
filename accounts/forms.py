@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import SetPasswordForm, UsernameField
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.password_validation import password_validators_help_text_html, validate_password
 from .permissions import APPROVAL_ROLES
 from .models import SignupRequest, CustomUser
 
@@ -47,13 +47,21 @@ class UserProfileForm(forms.ModelForm):
 
 
 class ApprovalForm(forms.ModelForm):
-    password = forms.CharField(strip=False, widget=forms.PasswordInput)
+    password = forms.CharField(
+        label="Temporary password", strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text=password_validators_help_text_html(),
+    )
     role = forms.ChoiceField(choices=APPROVAL_ROLES, initial="Member")
 
     class Meta:
         model = CustomUser
         fields = ["username"]
         field_classes = {"username": UsernameField}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].help_text = "Up to 150 characters. Letters, digits and @/./+/-/_ only."
 
     def _post_clean(self):
         super()._post_clean()

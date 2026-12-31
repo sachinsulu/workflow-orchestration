@@ -26,7 +26,7 @@
     <h2>Description</h2>
     {{ task.description|default:"No description provided."|linebreaks }}
     <dl>
-      <dt>Assigned to</dt><dd>{{ task.assigned_to.display_name|default:"Unassigned" }}</dd>
+      <dt>Assigned to</dt><dd>{{ task.assigned_to.display_name|default:"Unassigned" }}{% if task.assigned_to and can_manage_tasks %} (@{{ task.assigned_to.username }}){% endif %}</dd>
       {% now "Y-m-d" as today %}
       <dt>Due date</dt>
       <dd>
@@ -52,10 +52,11 @@
       </form>
     {% endif %}
     {% if can_manage_tasks and task.status != 'done' %}<a class="btn btn-outline-primary" href="{% workspace_link 'edit_task' task.pk %}{% querystring comments=None %}">Edit task</a>{% endif %}
-    {% with events=task.events.all %}
-      {% if events %}
-        <details class="mt-3">
-          <summary>Task history ({{ events|length }})</summary>
+    {% if has_history %}
+      <div id="history" class="mt-3" tabindex="-1">
+        {% if events %}
+          <h2>Deadline and completion history</h2>
+          <a href="{% querystring history=None %}#history">Hide history</a>
           {% for event in events %}
             <article>
               <strong>{{ event.get_kind_display }}</strong> &middot; {{ event.occurred_at|date:"M j, Y H:i" }}
@@ -69,9 +70,16 @@
               {% endif %}
             </article>
           {% endfor %}
-        </details>
-      {% endif %}
-    {% endwith %}
+          <nav class="d-flex gap-3 flex-wrap" aria-label="History pages">
+            {% if events.has_previous %}<a href="{% querystring history=events.previous_page_number %}#history">Newer</a>{% endif %}
+            <span>{{ events.start_index }}&ndash;{{ events.end_index }} of {{ events.paginator.count }}</span>
+            {% if events.has_next %}<a href="{% querystring history=events.next_page_number %}#history">Older</a>{% endif %}
+          </nav>
+        {% else %}
+          <a href="{% querystring history=1 %}#history">View deadline and completion history</a>
+        {% endif %}
+      </div>
+    {% endif %}
   </section>
   <section class="panel">
     <h2 id="comments" tabindex="-1">Comments ({{ comments.paginator.count }})</h2>

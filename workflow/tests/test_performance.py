@@ -71,8 +71,12 @@ def test_dashboard_totals_and_query_budget(client, manager):
                     high_count=1, medium_count=1, low_count=0)
     assert all(response.context[k] == v for k, v in expected.items())
     assert response.context["demo_counts"] == dict(total=0, on_time=0, late=0, undated=0)
-    assert len(sql) <= 6
-    assert sum("workflow_task" in q for q in sql) == 1
+    # One aggregate and one bounded top-five owner query, independent of team size.
+    assert len(sql) <= 7
+    assert sum("workflow_task" in q for q in sql) == 2
+    assert list(response.context["workloads"]) == [
+        {"assigned_to_id": manager.pk, "assigned_to__username": "manager", "total": 1}
+    ]
     manager.groups.clear()
     personal, sql = measure(client, "/dashboard/")
     assert personal.context["total_tasks"] == personal.context["pending_tasks"] == 1

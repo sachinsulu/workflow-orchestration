@@ -1,4 +1,5 @@
 {% extends 'layouts/base.html' %}
+{% load workspaces %}
 {% block title %}User List{% endblock %}
 
 {% block content %}
@@ -35,7 +36,7 @@
       <tbody>
         {% for user in users %}
           <tr>
-            <td><strong>{{ user.display_name }}</strong>{% if not user.is_active %} <span class="badge bg-secondary">Inactive</span>{% endif %}<small>@{{ user.username }}</small>
+            <td><a href="{% workspace_link 'task_list' %}?owner={{ user.pk }}&amp;state=open"><strong>{{ user.display_name }}</strong></a>{% if not user.is_active %} <span class="badge bg-secondary">Inactive</span>{% endif %}<small>@{{ user.username }}</small>
               {% if user.is_active %}
                 {% if user.admin_role %}<small>Admin role excluded from assignment</small>
                 {% elif not user.ready %}<small>Awaiting first login</small>{% endif %}

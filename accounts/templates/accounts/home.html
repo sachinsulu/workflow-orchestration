@@ -6,6 +6,11 @@
   <div><p class="eyebrow">{% now "l, F j" %}</p><h1>Welcome, {{ user.display_name }}</h1></div>
   {% if can_manage_tasks %}<a class="btn btn-primary" href="{% workspace_link 'create_task' %}">{% include 'components/icon.html' with name="plus" %} Create task</a>{% endif %}
 </header>
+<nav class="work-links" aria-label="Open work">
+  <a href="{% workspace_link 'task_list' %}?state=in_progress">In progress <strong>{{ active_count }}</strong></a>
+  <a href="{% workspace_link 'task_list' %}?due=today">Due today <strong>{{ today_count }}</strong></a>
+  {% if can_manage_tasks and not user.is_superuser %}<a href="{% workspace_link 'task_list' %}?owner={{ user.pk }}&amp;state=open">Assigned to me</a>{% endif %}
+</nav>
 <section>
   <div class="work-summary">
     <h2>{{ pending_tasks_count }} open task{{ pending_tasks_count|pluralize }}{% if pending_tasks_count > 5 %} &middot; First 5 by due date{% endif %}</h2>
@@ -15,7 +20,7 @@
   {% for task in upcoming %}
     <a class="upcoming" href="{% workspace_link 'task_detail' task.pk %}?source=home">
       {% include "components/icon.html" with name="circle-dashed" %}
-      <strong>{{ task.title }}{% if can_manage_tasks %}<small>{{ task.assigned_to.display_name|default:"Unassigned" }}</small>{% endif %}</strong><span class="priority {{ task.priority }}">{{ task.priority }}</span>
+      <strong>{{ task.title }}<small>{{ task.get_status_display }}{% if can_manage_tasks %} &middot; {{ task.assigned_to.display_name|default:"Unassigned" }}{% endif %}</small></strong><span class="priority {{ task.priority }}">{{ task.priority }}</span>
       <span>{% if task.due_date and task.due_date|date:"Y-m-d" < today %}<b class="overdue">Overdue </b>{% endif %}{{ task.due_date|date:"M j, Y"|default:"No deadline" }}</span>
     </a>
   {% empty %}<p class="empty">No open tasks. Completed work is available on the board.</p>{% endfor %}

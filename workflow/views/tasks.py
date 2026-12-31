@@ -1,13 +1,10 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import manager_required
-from accounts.models import CustomUser
-from accounts.permissions import can_manage_tasks
 from accounts.workspaces import task_navigation, workspace_is_demo, workspace_url
 from config.writes import WriteBusy, recoverable_write
 from workflow.forms import CommentForm, TaskForm
@@ -17,7 +14,7 @@ from workflow.permissions import visible_tasks
 from workflow.services import AlreadySubmitted, TaskConflict, TaskProcessingError, save_and_score, set_status
 from workflow.services.tasks import claim_deletion
 from .feedback import status_fragment
-from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, STATUS_ORDER
+from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, STATUS_ORDER, filtered_tasks
 
 
 @login_required
@@ -36,10 +33,11 @@ def create_task(request):
             except TaskProcessingError as error:
                 form.add_error(None, str(error))
                 return render(request, "workflow/tasks/create_task.html", {"form": form}, status=503)
+            link = "created:" + workspace_url(request, "task_detail", task.pk)
             if task.assigned_to_id:
-                messages.success(request, f"Task created and assigned to {task.assigned_to.username}.")
+                messages.success(request, f"Task created and assigned to {task.assigned_to.username}.", extra_tags=link)
             else:
-                messages.warning(request, "Task created unassigned. No eligible user was available.")
+                messages.warning(request, "Task created unassigned. No eligible user was available.", extra_tags=link)
             return redirect(workspace_url(request, "task_list"))
     else:
         form = TaskForm(instance=new_task)
@@ -48,50 +46,20 @@ def create_task(request):
 
 
 def _list_params(request):
-    return {key: request.GET[key] for key in ("q", "sort", "owner", "page") if key in request.GET}
-
-
-def filtered_tasks(request):
-    tasks = with_eligibility(visible_tasks(request)).only(
-        "revision", "title", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
-    )
-
-    unavailable_owner = False
-    owners = []
-    owner = ""
-    if can_manage_tasks(request):
-        owners = list(CustomUser.objects.filter(
-            pk__in=tasks.values("assigned_to_id"), is_demo=workspace_is_demo(request),
-        ).only("username", "name", "first_name", "last_name").order_by("username"))
-        owner = request.GET.get("owner", "")
-        if owner == "unassigned":
-            tasks = tasks.filter(assigned_to=None)
-        elif owner in {str(person.pk) for person in owners}:
-            tasks = tasks.filter(assigned_to_id=owner)
-        elif owner:
-            unavailable_owner = True
-            tasks = tasks.none()
-
-    # Apply search filter
-    query = request.GET.get('q', '')
-    if query:
-        tasks = tasks.filter(
-            Q(title__icontains=query) | Q(description__icontains=query)
-        )
-
-    return tasks, owners, owner, unavailable_owner, query
+    return {key: request.GET[key] for key in ("q", "sort", "owner", "page", "state", "due", "priority") if key in request.GET}
 
 
 @login_required
 def task_list(request):
-    tasks, owners, owner, unavailable_owner, query = filtered_tasks(request)
+    tasks, context = filtered_tasks(request)
+    tasks = with_eligibility(tasks).only("revision", "title", "status", "priority", "due_date", *ASSIGNEE_FIELDS)
     sort_by = request.GET.get("sort", "queue")
     if sort_by not in ("queue", "priority", "due_date", "status"):
         sort_by = "queue"
     orders = {
         "priority": (PRIORITY_ORDER, DUE_ORDER),
         "due_date": (DUE_ORDER, PRIORITY_ORDER),
-        "status": (STATUS_ORDER, PRIORITY_ORDER, DUE_ORDER),
+        "status": (STATUS_ORDER, DUE_ORDER, PRIORITY_ORDER),
         "queue": (STATUS_ORDER, PRIORITY_ORDER, DUE_ORDER),
     }
     tasks = tasks.order_by(*orders[sort_by], "pk")
@@ -101,14 +69,7 @@ def task_list(request):
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
-    context = {
-        'tasks': page_obj,  # Pass the paginated object instead of the full queryset
-        'sort_by': sort_by,
-        'owners': owners,
-        'unavailable_owner': unavailable_owner,
-        'owner': owner,
-        'query': query,
-    }
+    context.update(tasks=page_obj, sort_by=sort_by)
     return render(request, 'workflow/tasks/task_list.html', context)
 
 
@@ -191,6 +152,8 @@ def task_detail(request, pk):
     context = {
         'task': task,
         'comments': comments,
+        'events': Paginator(task.events.all(), 10).get_page(request.GET["history"]) if "history" in request.GET else None,
+        'has_history': task.events.exists(),
         'form': form
     }
     return render(request, 'workflow/tasks/task_detail.html', context)

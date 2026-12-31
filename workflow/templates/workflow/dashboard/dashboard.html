@@ -12,6 +12,7 @@
   {% include "components/metric.html" with label="Done" value=completed_tasks lane="done" %}
 </nav>
 <div class="reports">
+  {% block summary %}
   <section class="panel">
     <div class="panel-title"><h2>Task progress</h2><a href="{% workspace_link 'kanban_board' %}">View board →</a></div>
     {% if total_tasks %}
@@ -33,6 +34,7 @@
       <a class="d-inline-block mt-3" href="{% workspace_link 'user_list' %}">Employees ({{ total_users }})</a>
     {% endif %}
   </section>
+  {% endblock %}
   {% block priorities %}{% endblock %}
 </div>
 {% endblock %}

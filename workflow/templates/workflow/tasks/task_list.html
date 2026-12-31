@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="{% asset 'css/pages/task-list.css' %}">
 {% endblock %}
 {% block content %}
+{% for message in messages %}{% if message.extra_tags|slice:":8" == "created:" %} <a href="{{ message.extra_tags|slice:'8:' }}">View created task</a>{% endif %}{% endfor %}
 <section class="queue">
   <header>
     <h1 tabindex="-1">{% if can_manage_tasks %}Task list{% else %}My tasks{% endif %} <small>{{ tasks.paginator.count }}</small></h1>
@@ -14,29 +15,7 @@
       <a href="{% workspace_link 'create_task' %}" class="btn btn-primary">{% include "components/icon.html" with name="plus" %} Create task</a>
     {% endif %}
   </header>
-  <form method="get" class="queue-tools" role="search">
-    <div class="input-group">
-      <input type="search" name="q" aria-label="Search tasks" class="form-control" placeholder="Search tasks" value="{{ query }}">
-      <button class="btn btn-outline-secondary" type="submit" aria-label="Search">{% include 'components/icon.html' with name="search" %}</button>
-    </div>
-    {% if can_manage_tasks %}
-      <select name="owner" aria-label="Assigned to" class="form-select" data-auto-submit>
-        <option value="">All owners</option>
-        {% if unavailable_owner %}<option selected value="{{ owner }}">Owner unavailable</option>{% endif %}
-        <option value="unassigned" {% if owner == "unassigned" %}selected{% endif %}>Unassigned</option>
-        {% for person in owners %}
-          <option value="{{ person.pk }}" {% if owner == person.pk|stringformat:"s" %}selected{% endif %}>{{ person.display_name }}</option>
-        {% endfor %}
-      </select>
-    {% endif %}
-    <select name="sort" id="sort" aria-label="Sort by" class="form-select" data-auto-submit>
-      <option value="queue" {% if sort_by == 'queue' %}selected{% endif %}>Queue</option>
-      <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
-      <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due date</option>
-      <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
-    </select>
-    {% if query or owner %}<a href="{% workspace_link 'task_list' %}{% if sort_by != 'queue' %}?sort={{ sort_by }}{% endif %}">Clear filters</a>{% endif %}
-  </form>
+  {% include "workflow/partials/filters.html" %}
 
   {% if sort_by == "queue" and tasks %}
     {% regroup tasks by status as groups %}

@@ -10,7 +10,7 @@
     {% for task in rows %}
       {% include "workflow/partials/task_row_partial.html" %}
     {% empty %}
-      <tr><td class="empty" colspan="6">{% if query or owner %}No matching tasks.{% else %}No tasks found.{% endif %}</td></tr>
+      <tr><td class="empty" colspan="6">{% if filtered %}No matching tasks.{% else %}No tasks found.{% endif %}</td></tr>
     {% endfor %}
   </tbody>
 </table>

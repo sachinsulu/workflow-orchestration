@@ -1,4 +1,4 @@
-"""Read-only Chrome measurements on disposable SQLite fixtures, never the local database."""
+"""Chrome measurements and interaction checks on disposable SQLite fixtures, never the local database."""
 import json
 import statistics
 import sys
@@ -8,9 +8,12 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
-import phase_10 as harness
+from playwright.sync_api import expect
 
-RESULTS = Path("qa/results/product-audit")
+import phase_10 as harness
+from in_place import in_place
+
+RESULTS = Path("qa/results/phase-10.5")
 DIRECTORY = "--directory" in sys.argv
 
 
@@ -48,8 +51,81 @@ def fixtures(count, employees):
         connections.close_all()
 
 
+def fill_lanes():
+    from django.db import connections
+    from workflow.models import Task
+
+    try:
+        fixtures(100, 100)
+        for state in ("in_progress", "done"):
+            for i in range(27):
+                Task.objects.create(title=f"Additional {i}", status=state, assigned_to_id=2, priority="High")
+    finally:
+        connections.close_all()
+
+
+def interactions(page, base):
+    page.set_default_timeout(10000)
+    page.goto(base + "/kanban/")
+    assert page.locator(".task-card").count() == 75
+    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1")
+    bucket = page.locator("#todo")
+    bucket.evaluate("el => el.scrollTop = 1800")
+    assert page.locator("#done").evaluate("el => el.scrollTop") == 0
+    expect(page.locator("#lane-in_progress h2")).to_be_in_viewport()
+    expect(page.locator("#lane-todo nav")).to_be_in_viewport()
+    card = bucket.locator("article").nth(12)
+    card.scroll_into_view_if_needed()
+    offset = bucket.evaluate("el => el.scrollTop")
+    card.locator("a").click()
+    page.get_by_text("Back to board", exact=False).click()
+    page.wait_for_function("offset => Math.abs(document.querySelector('#todo')?.scrollTop-offset)<2", arg=offset)
+    moved = card.get_attribute("data-task-id")
+    started = time.perf_counter()
+    with in_place(page):
+        card.locator("button").press("Enter")
+    print("Board move and refresh ms", round((time.perf_counter() - started) * 1000))
+    assert f"/tasks/{moved}/" in page.locator("#last-move").get_attribute("href")
+    assert abs(bucket.evaluate("el => el.scrollTop") - offset) < 5
+    page.goto(base + "/tasks/")
+    search = page.locator("[name=q]")
+    search.fill("Unsubmitted")
+    started = time.perf_counter()
+    with in_place(page):
+        page.locator("tbody select").first.select_option("in_progress")
+    print("Queue change and refresh ms", round((time.perf_counter() - started) * 1000))
+    expect(search).to_have_value("Unsubmitted")
+    page.goto(base + "/tasks/create/")
+    page.locator(".people-search input").fill("E99")
+    expect(page.locator("#id_assigned_to option")).to_have_count(2)
+    page.select_option("#id_assigned_to", label="Employee 49 (@worker99)")
+    page.fill("#id_title", "Bounded search")
+    page.locator("main button[type=submit]").click()
+    page.get_by_text("View created task", exact=True).click()
+    expect(page.locator("main")).to_contain_text("Employee 49")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(base + "/kanban/#lane-done")
+    expect(page.locator("#lane-todo")).to_be_hidden()
+    page.locator("#lane-done nav a").last.tap()
+    page.wait_for_url("**/kanban/?done_page=2#lane-done")
+    expect(page.locator("#done article").first).to_be_in_viewport()
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.goto(base + "/kanban/")
+    start = page.locator("#todo article").first.bounding_box()
+    end = page.locator("#in_progress").bounding_box()
+    page.mouse.move(start["x"] + 6, start["y"] + 8)
+    page.mouse.down()
+    page.mouse.move(end["x"] + 30, end["y"] + end["height"] - 10, steps=18)
+    page.wait_for_function("document.querySelector('#in_progress').scrollTop > 0", timeout=3000)
+    page.mouse.move(end["x"] + 30, end["y"] + 10, steps=8)
+    page.wait_for_function("document.querySelector('#in_progress').scrollTop === 0", timeout=3000)
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    print("PASS edge scroll, independent scroll, focus, returns, drafts, employee lookup, mobile paging")
+
+
 def run_audit(browser, base, cookie):
-    page = browser.new_page(viewport={"width": 1366, "height": 768})
+    page = browser.new_page(has_touch="--interactions" in sys.argv, viewport={"width": 1366, "height": 768})
     page.context.add_cookies([dict(name="sessionid", value=cookie, url=base)])
     results = []
 
@@ -71,6 +147,11 @@ def run_audit(browser, base, cookie):
                options=page.locator("main select option").count())
 
     with ThreadPoolExecutor(1) as pool:
+        if "--interactions" in sys.argv:
+            pool.submit(fill_lanes).result()
+            interactions(page, base)
+            page.close()
+            return
         if DIRECTORY:
             count = employees = 100000
             pool.submit(fixtures, count, employees).result()
@@ -97,18 +178,23 @@ def run_audit(browser, base, cookie):
                             return {height:document.documentElement.scrollHeight,
                                 excess:document.documentElement.scrollWidth-innerWidth,
                                 visible:[...document.querySelectorAll(sel)].filter(e=>{
-                                  const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight
+                                  const r=e.getBoundingClientRect();
+                                  const lane=e.closest('.bucket')?.getBoundingClientRect();
+                                  return r.height>0 && r.top>=Math.max(0,lane?.top || 0)
+                                    && r.bottom<=Math.min(innerHeight,lane?.bottom || innerHeight)
                                 }).length,progress:pos('#lane-in_progress'),done:pos('#lane-done')};
                         }""", selector)
                         record(path=path, size=[width, height], **metrics)
                         if width in (1366, 390):
                             page.screenshot(path=RESULTS / f"{path.strip('/')}-{width}.png")
                             if path == "/kanban/":
-                                page.evaluate("window.scrollTo(0, 1800)")
+                                page.evaluate("innerWidth > 800 ? document.querySelector('#todo').scrollTop = 1800 : window.scrollTo(0,1800)")
                                 page.screenshot(path=RESULTS / f"scrolled-{width}.png")
                                 record(scroll=page.evaluate("scrollY"), width=width,
+                                       lane_scroll=page.locator("#todo").evaluate("el => el.scrollTop"),
                                        remaining=page.evaluate("""()=>[...document.querySelectorAll('.lane')].map(l=>
                                        l.getBoundingClientRect().bottom).map(Math.round)"""))
+                                page.locator("#todo").evaluate("el => el.scrollTop = 0")
                 page.set_viewport_size(dict(width=1366, height=768))
             if count == 100000:
                 for path in ("/kanban/?todo_page=4000", "/tasks/?page=4000", "/tasks/?q=099999",

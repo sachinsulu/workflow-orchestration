@@ -117,15 +117,22 @@ document.body.addEventListener('htmx:beforeSwap', event => {
 
 async function reconcile(id, index, failure, status, unchanged) {
   const queue = document.querySelector('.queue');
+  const search = queue.querySelector('[name=q]');
+  const draft = search.value;
+  const editing = document.activeElement === search;
+  const range = [search.selectionStart, search.selectionEnd];
   queue.inert = true;
   try {
     const next = await refreshTasks('.queue');
     if (!next) return;
     htmx.process(next);
+    const input = next.querySelector('[name=q]');
+    input.value = draft;
+    input.setSelectionRange(...range);
     const rows = next.querySelectorAll('.queue-table tr[id]');
     const row = document.getElementById(id) || rows[Math.min(index, rows.length - 1)];
     const control = row?.querySelector('select:enabled') || row?.querySelector('.queue-title');
-    (control || next.querySelector('[name=q]')).focus({preventScroll:true});
+    (editing ? input : control || input).focus({preventScroll:true});
     if (failure) notifications.show('error', failure, {id:'row-feedback'});
     else announceStatus('row-feedback', status, unchanged);
     updating = false;

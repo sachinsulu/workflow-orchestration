@@ -13,6 +13,22 @@
     </div>
   {% endif %}
 {% endblock %}
+{% block summary %}
+  <section class="panel">
+    <h2>Open workload</h2>
+    <div class="work-links">
+      <a href="{% workspace_link 'task_list' %}?due=overdue">Overdue <strong>{{ overdue_count }}</strong></a>
+      <a href="{% workspace_link 'task_list' %}?state=open&amp;owner=unassigned">Unassigned <strong>{{ unassigned_count }}</strong></a>
+    </div>
+    <h3 class="h6">Most open tasks</h3>
+    {% for owner in workloads %}
+      <a class="work-summary mb-2" href="{% workspace_link 'task_list' %}?state=open&amp;owner={{ owner.assigned_to_id }}">
+        @{{ owner.assigned_to__username }} <strong>{{ owner.total }}</strong>
+      </a>
+    {% empty %}<p>No assigned open tasks.</p>{% endfor %}
+    <a href="{% workspace_link 'user_list' %}">Employees ({{ total_users }})</a>
+  </section>
+{% endblock %}
 {% block priorities %}
   <section class="panel">
     <h2>Deadline performance</h2>

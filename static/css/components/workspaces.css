@@ -7,6 +7,7 @@
   margin-bottom:16px;
 }
 .workspace-picker {
+  width:min(100%,18rem);
   display:flex;
   flex-wrap:wrap;
   gap:3px;
@@ -20,13 +21,14 @@
   flex:1 1 4.5rem;
   min-width:72px;
   min-height:44px;
-  padding:6px 12px;
+  padding:6px 8px;
   font-size:.9375rem;
   font-weight:600;
   color:var(--ink);
   border-radius:6px;
   text-decoration:none;
 }
+.workspace-picker > :last-child { min-width:6rem }
 .workspace-picker a:hover { background:var(--selection) }
 .workspace-picker [aria-current] {
   background:var(--paper);

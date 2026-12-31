@@ -17,12 +17,6 @@
 .task-card .avatar { width:25px; height:25px; font-size:11px }
 .sortable-ghost { opacity:.4 }
 .lane-links { display:none }
-@media(max-width:800px) {
-  .lane-links { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; gap:6px; padding:13px 0; background:var(--paper); font-size:12px; font-weight:620 }
-  .lane { scroll-margin-top:55px }
-  .kanban-container { grid-template-columns:minmax(0,1fr) }
-  .bucket { min-height:100px }
-}
 .task-card .priority { background:none!important; padding:0; font-weight:550 }
 .task-card footer span:not(.avatar) { min-width:0 }
 .task-card a:hover { color:var(--accent) }
@@ -38,3 +32,59 @@
 }
 .card-moves button:hover { text-decoration:underline }
 .card-moves button:disabled { opacity:.6 }
+
+.board-page { padding-block:clamp(12px,2.5vh,30px); display:flex; flex-direction:column; gap:12px }
+.board-page .workspace-bar,.board-page .page-title { margin:0 }
+.board-page .page-title p { font-size:13px }
+.board-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px }
+.board-tools:empty { display:none }
+#last-move { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100% }
+#board-content { flex:1; min-height:0; display:flex; flex-direction:column }
+.kanban-container { flex:1; min-height:0; align-items:stretch }
+.lane { display:flex; flex-direction:column; min-height:0; padding:10px }
+.lane h2 { margin:4px 3px 10px }
+.lane nav { padding:10px 2px 0; flex-wrap:wrap; gap:4px; align-items:center }
+.lane nav a { padding:5px 2px; font-weight:600 }
+.bucket {
+  flex:1; min-height:150px; overflow-y:auto; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-gutter:stable; padding:4px; gap:8px;
+}
+.bucket:focus-visible { outline:2px solid var(--accent) }
+.task-card {
+  display:grid; grid-template-columns:auto minmax(0,1fr);
+  padding:9px 11px; align-items:center; column-gap:6px;
+}
+.task-card :is(a,p,footer,small) { grid-column:1/-1; min-width:0 }
+.task-card .priority,.card-moves { grid-row:4; align-self:center }
+.task-card .priority { grid-column:1 }
+.task-card .card-moves { grid-column:2; justify-content:end }
+.task-card small { grid-row:5 }
+
+.task-card p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0 0 4px }
+.task-card footer { margin-top:0; grid-row:3 }
+.card-moves { margin-top:6px }
+@media(min-width:1051px) {
+  .board-page { height:100dvh }
+}
+@media(min-width:801px) and (max-width:1050px) {
+  .board-page { height:calc(100dvh - 83px) }
+}
+@media(max-width:800px) {
+  .board-page .page-title p { display:none }
+  .board-page .workspace-note { font-size:12px }
+  .board-page .page-title { gap:6px }
+  .board-page h1 { font-size:21px }
+  .lane-links {
+    position:sticky; top:0; z-index:2; display:flex; gap:4px;
+    padding:6px 0; background:var(--paper); font-size:13px; font-weight:620;
+  }
+  .lane-links a { display:grid; place-items:center; flex:1; min-height:44px; text-align:center; border-radius:7px }
+  .lane-links a[aria-current] { background:var(--selection); color:var(--accent) }
+  .lane { scroll-margin-top:56px }
+  .kanban-container { grid-template-columns:minmax(0,1fr) }
+  .single-lane .lane:not(.selected) { display:none }
+  .single-lane h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .bucket { padding-bottom:10px; overflow:visible; scrollbar-gutter:auto; min-height:95px }
+  .lane nav { position:sticky; bottom:0; background:var(--panel); padding:6px }
+  .card-moves button { min-height:40px }
+}

@@ -9,8 +9,8 @@
 .queue small { color:var(--muted); font-size:.8125rem; font-weight:500; letter-spacing:normal; margin-left:5px }
 .queue-tools { margin:16px 0 20px }
 .queue-tools .input-group { flex:1 1 15rem; min-width:0 }
-.queue-tools select { flex:0 1 12rem }
-.queue-tools #sort { flex-basis:9rem }
+.queue-tools>select { flex:0 1 12rem }
+.queue-tools #sort { flex-basis:12rem }
 .queue-tools a { color:var(--accent); font-size:.875rem }
 .queue-table { width:100%; margin-bottom:18px; font-size:.8125rem; color:var(--muted) }
 .queue-table,.queue-table tbody,.queue-table caption { display:block }
@@ -86,7 +86,7 @@
   .queue-table td:first-child { line-height:1.3 }
   .queue-actions summary { min-height:32px }
   .queue-tools .input-group { flex-basis:100% }
-  .queue-tools select,.queue-tools #sort { flex:1 1 40% }
+  .queue-tools>select,.queue-tools #sort { flex:1 1 40% }
   .queue-tools { margin:12px 0 }
 }
 @container (max-width:17rem) {
@@ -97,5 +97,5 @@
   [data-label="Status"] { width:100%; max-width:none }
   [data-label="Priority"] { text-align:left }
   .queue-table [data-label="Due date"] { padding-right:0 }
-  .queue-tools select,.queue-tools #sort { flex-basis:100% }
+  .queue-tools>select,.queue-tools #sort { flex-basis:100% }
 }
