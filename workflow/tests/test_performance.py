@@ -95,7 +95,8 @@ def test_board_pages_completed_history(client, manager):
     Task.objects.create(title="Private history", status="done")
     manager.groups.clear()
     first, sql = measure(client, "/kanban/")
-    assert len(sql) <= 7
+    assert sum("workflow_savedtaskview" in query for query in sql) == 1
+    assert len(sql) <= 8
     assert b"Finished 025" in first.content and b"Finished 000" not in first.content
     assert b"done_page=2" in first.content
     assert first.content.count(b'data-task-id="') == 27

@@ -14,6 +14,7 @@ from workflow.permissions import visible_tasks
 from workflow.services import AlreadySubmitted, TaskConflict, TaskProcessingError, save_and_score, set_status
 from workflow.services.tasks import claim_deletion
 from .feedback import status_fragment
+from .saved_views import view_options
 from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, STATUS_ORDER, filtered_tasks, render_results
 
 
@@ -46,12 +47,16 @@ def create_task(request):
 
 
 def _list_params(request):
-    return {key: request.GET[key] for key in ("q", "sort", "owner", "page", "state", "due", "priority") if key in request.GET}
+    return {key: request.GET[key] for key in ("q", "sort", "owner", "page", "state", "due", "priority", "all") if key in request.GET}
 
 
 @login_required
 def task_list(request):
+    response, options = view_options(request, "task_list")
+    if response:
+        return response
     tasks, context = filtered_tasks(request)
+    context.update(options)
     tasks = with_eligibility(tasks).only("revision", "title", "status", "priority", "due_date", *ASSIGNEE_FIELDS)
     sort_by = request.GET.get("sort", "queue")
     if sort_by not in ("queue", "priority", "due_date", "status"):

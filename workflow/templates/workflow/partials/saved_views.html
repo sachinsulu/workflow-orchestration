@@ -1,0 +1,49 @@
+{% load workspaces %}
+<section popover id="saved-views" aria-labelledby="saved-heading">
+  <div class="view-heading">
+    <h2 id="saved-heading">Saved views</h2>
+    <button type="button" class="btn btn-outline-secondary" popovertarget="saved-views" popovertargetaction="hide">Close</button>
+  </div>
+  <p>Private to you in this workspace. Your default opens on both the board and task list.</p>
+  {% if filtered or sort_by and sort_by != "queue" %}
+    {% if not unavailable_owner %}
+      <form method="post" action="{% workspace_link 'save_task_view' %}{% querystring %}" class="save-view">
+        {% csrf_token %}
+        <input type="hidden" name="surface" value="{% if board_view %}board{% else %}list{% endif %}">
+        <label for="view-name">Save applied filters{% if not board_view %} and list order{% endif %}</label>
+        <input id="view-name" class="form-control" name="name" placeholder="View name" maxlength="60" required>
+        <button class="btn btn-primary">Save view</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>Apply a filter or change the list order to save a view.</p>
+  {% endif %}
+  <a class="view-link" href="{{ request.path }}?all=1">All tasks</a>
+  {% for view in saved_views %}
+    <div class="view-row">
+      {% if view.url %}<a class="view-link" href="{{ view.url }}">{{ view.name }}</a>
+      {% else %}<span>{{ view.name }} (requires manager access)</span>{% endif %}
+      {% if view.is_default %}<strong>Default</strong>{% endif %}
+      <details>
+        <summary aria-label="Manage {{ view.name }}">Manage</summary>
+        {% workspace_link 'manage_task_view' view.pk as action_url %}
+        <form method="post" action="{{ action_url }}{% querystring %}">
+          {% csrf_token %}
+          <input type="hidden" name="surface" value="{% if board_view %}board{% else %}list{% endif %}">
+          <input class="form-control" name="name" aria-label="Rename {{ view.name }}" maxlength="60" value="{{ view.name }}" required>
+          <button class="btn btn-outline-secondary" name="action" value="rename">Rename</button>
+          {% if view.is_default %}
+            <button class="btn btn-outline-secondary" name="action" value="unset" formnovalidate>Remove default</button>
+          {% elif view.url %}
+            <button class="btn btn-outline-secondary" name="action" value="default" formnovalidate>Set default</button>
+          {% endif %}
+        </form>
+        <form method="post" action="{{ action_url }}{% querystring %}" data-confirm="Delete this saved view? Tasks will stay unchanged.">
+          {% csrf_token %}
+          <input type="hidden" name="surface" value="{% if board_view %}board{% else %}list{% endif %}">
+          <button class="btn btn-outline-danger" name="action" value="delete">Delete view</button>
+        </form>
+      </details>
+    </div>
+  {% endfor %}
+</section>

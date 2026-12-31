@@ -1,5 +1,5 @@
 {% load workspaces %}
-<a class="metric" href="{% workspace_link 'kanban_board' %}#lane-{{ lane }}">
+<a class="metric" href="{% workspace_link 'kanban_board' %}?all=1#lane-{{ lane }}">
   <span>{{ label }}</span>
   <strong>{{ value }}</strong>
 </a>

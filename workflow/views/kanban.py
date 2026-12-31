@@ -9,12 +9,17 @@ from workflow.models import Task
 from workflow.permissions import visible_tasks
 from workflow.services import TaskConflict, TaskProcessingError, set_status
 from .feedback import status_fragment
+from .saved_views import view_options
 from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, filtered_tasks, render_results
 
 
 @login_required
 def kanban_board(request):
+    response, options = view_options(request, "kanban_board")
+    if response:
+        return response
     tasks, context = filtered_tasks(request)
+    context.update(options)
     # One grouped count keeps page totals accurate without three count queries.
     totals = dict(tasks.values_list("status").annotate(total=Count("pk")))
     columns = []

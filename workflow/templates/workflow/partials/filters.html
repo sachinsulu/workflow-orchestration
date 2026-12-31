@@ -45,5 +45,7 @@
       </select></label>
     </div>
   </details>
-  {% if filtered %}<a href="{{ request.path }}{% if sort_by and sort_by != 'queue' %}?sort={{ sort_by }}{% endif %}">Clear filters</a>{% endif %}
+  <button class="btn btn-outline-secondary" type="button" popovertarget="saved-views">Saved views</button>
+  {% if filtered %}<a href="{{ request.path }}{% if sort_by and sort_by != 'queue' %}?sort={{ sort_by }}{% elif default_view %}?all=1{% endif %}">Clear filters</a>{% endif %}
 </form>
+{% include "workflow/partials/saved_views.html" %}

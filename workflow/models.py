@@ -129,3 +129,22 @@ class AssignmentObservation(models.Model):
     workload = models.PositiveIntegerField()
     initial_priority = models.CharField(max_length=10, choices=Task.PRIORITY_CHOICES)
     probability = models.FloatField()
+
+
+class SavedTaskView(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    is_demo = models.BooleanField()
+    name = models.CharField(max_length=60)
+    filters = models.JSONField(default=dict)
+    is_default = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower("name"), "user", "is_demo", name="unique_task_view_name",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "is_demo"], condition=models.Q(is_default=True), name="one_default_task_view",
+            ),
+        ]

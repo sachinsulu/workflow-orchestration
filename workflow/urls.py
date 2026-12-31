@@ -1,7 +1,9 @@
 from django.urls import path
-from .views import dashboard, kanban, listing, tasks
+from .views import dashboard, kanban, listing, saved_views, tasks
 
 urlpatterns = [
+    path("tasks/views/", saved_views.manage_view, name="save_task_view"),
+    path("tasks/views/<int:pk>/", saved_views.manage_view, name="manage_task_view"),
     path("tasks/people/", listing.people_search, name="people_search"),
     path('tasks/', tasks.task_list, name='task_list'),
     path('tasks/create/', tasks.create_task, name='create_task'),

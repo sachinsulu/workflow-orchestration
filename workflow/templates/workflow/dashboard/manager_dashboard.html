@@ -41,7 +41,7 @@
     </dl>
   </section>
   <section class="panel">
-    <div class="panel-title"><h2>Priority breakdown</h2><a href="{% workspace_link 'task_list' %}">View tasks →</a></div>
+    <div class="panel-title"><h2>Priority breakdown</h2><a href="{% workspace_link 'task_list' %}?all=1">View tasks →</a></div>
     {% if total_tasks %}
       {% include "components/priority_bar.html" with label="High" count=high_count %}
       {% include "components/priority_bar.html" with label="Medium" count=medium_count %}
