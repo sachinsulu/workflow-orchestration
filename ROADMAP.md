@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 merged in [PR #16](https://github.com/sachinsulu/workflow-orchestration/pull/16). Phase 10.5 merged in [PR #17](https://github.com/sachinsulu/workflow-orchestration/pull/17). Phase 11.1 and 11.2 are in local review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 merged in [PR #16](https://github.com/sachinsulu/workflow-orchestration/pull/16). Phase 10.5 merged in [PR #17](https://github.com/sachinsulu/workflow-orchestration/pull/17). Phases 11.1 and 11.2 merged in [PR #18](https://github.com/sachinsulu/workflow-orchestration/pull/18). Phase 11.3 is in local review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -51,7 +51,7 @@ All 43 tests passed. Headless Chrome verified failure, retry and completion agai
 - [x] (15) Consolidate training around the runtime feature set. Prevent training on import, version model and encoder files together and validate predictions before replacement.
 - [x] (16) Compare the model against least-open-work assignment with rotating ties. Repeat the two-user, ten-task scenario and record the distribution.
 - [x] (17) Record assignment-time forecasts, exclude undated tasks and evaluate the workload penalty on independent synthetic data.
-- [ ] (17) Evaluate real completion outcomes when enough dated work has finished. Report sample size and limitations separately from synthetic results.
+- [ ] (17) Evaluate real completion outcomes after deployment when enough dated work has finished. Report sample size and limitations separately from synthetic results.
 - [x] (18) Test model loading, prediction failures and fallback behavior separately. Expose degraded operation and avoid logging individual candidate scores.
 
 **Exit check** — Document the chosen assignment policy, measured trade-offs and fallback. Keep synthetic results separate from real-world performance claims.
@@ -283,22 +283,32 @@ The [second product audit](qa/reports/phase-10.4/product-audit.md) documents 24 
 - [x] Phase 10.5 merged in PR #17.
 - [ ] Follow up on physical touch, larger text and screen reader checks from the [review report](qa/reports/phase-10.5/test_report.md).
 
-## Phase 11 — Feature enhancements and real-world ML evaluation
+## Phase 11 — Feature enhancements
 
 The [Phase 11 measurements](qa/reports/phase-11/performance.md) cover the regressions from the [Phase 10.5 report](qa/reports/phase-10.5/test_report.md) and the cost of status refreshes.
 
 - [x] **11.1 Board and Analytics performance.** Repeat the 100,000-task benchmark with 1,000 employees on the merged baseline. Separate SQL, rendering and browser time. Investigate the first board page (212 to 253 ms) and Analytics (119 to 268 ms). Compare at least three paired runs on identical fixtures, including page 4,000. Keep workload rankings, counts, workspace boundaries and page membership identical. Publish the timings and retain only improvements that repeat across runs.
 - [x] **11.2 Smaller updates after status changes.** Request just the board or queue results after a confirmed save. Verify that a successful move causes no document navigation or full-page HTML fetch. Compare response bytes and elapsed time on the same fixtures. Preserve filters, drafts, lane positions, focus and the moved-task link. Check page boundaries, conflicts, confirmed rollback and lost responses without replaying writes.
-- [ ] **11.3 Saved task views (proposed feature).** Let users name, reopen, rename and delete their own filter combinations on the list and board. Reopen on page one with current data. Keep Real and Demo separate, enforce current permissions and handle unavailable owners explicitly. Verify with two users, a role change and a deleted owner. Confirm that repeated filtering warrants this feature before adding storage.
+### 11.3 Private saved task views
 
-### Evidence and release checks
+- [x] **11.3.1 Storage and permissions.** Scope each view to the signed-in user and the current workspace. Validate saved filters and check permissions on every read and change.
+- [x] **11.3.2 Management.** Save applied filters, reopen, rename and delete views from the existing toolbar. Keep names unique within each user's workspace.
+- [x] **11.3.3 Board and list.** Open on page one with live task data. Retain list ordering on the task list and lane ordering on the board. Keep missing owners visible and prevent role changes from granting access.
+- [x] **11.3.4 Defaults.** Support one optional default per user and workspace. Explicit filters and All tasks bypass it. Share preferences across browser sessions.
+- [x] **11.3.5 Verification.** Test with disposable users, duplicate names, changed roles, deleted owners, separate browser contexts, phone and desktop layouts, and 100,000 To Do tasks. See [local results](qa/reports/phase-11/saved-views.md).
+- [ ] Review saved views before publishing the branch.
 
-On 31 December 2026 the local real-workspace `assignment_report` found zero observations and zero eligible completions. Forecast error cannot be estimated. The local Real workspace held zero tasks and zero eligible employees. Recheck observation capture when dated automatic assignments occur. Keep synthetic examples separate.
+**Phase exit check** — Demonstrate the selected features with disposable scenarios and record performance and permission results. Validate usefulness with real users once available.
 
-- [ ] Continue Phase 4 item 17 when enough eligible real tasks have finished. Report sample size, model version, forecast error and limitations separately from synthetic results. Keep the sample pending if evidence is insufficient.
+## Deployment readiness
+
 - [ ] **Audit 11 continued.** Before deployment, verify HTTPS termination, static delivery, alerting and database restore on the intended host. Confirm CI passed for the exact release commit. Repeat load tests if the expected traffic warrants them.
 
-**Exit check** — Demonstrate the selected features, record deployment checks and state what the real completion data supports. Keep unverified items open.
+## Post-deployment milestone — Real-world ML evaluation
+
+- [ ] Continue Phase 4 item 17 after real usage begins. Confirm that eligible automatic assignments with deadlines capture observations. Evaluate completed outcomes by model version and report sample size, forecast error and limitations separately from synthetic checks. Leave conclusions pending when evidence is insufficient.
+
+The development workspace had zero real tasks, observations and eligible completions on 31 December 2026. Synthetic fixtures support feature and performance testing. They cannot establish real-world model accuracy. This milestone does not block Phase 11.
 
 ## Verification for every phase
 

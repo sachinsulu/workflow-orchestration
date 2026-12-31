@@ -168,6 +168,15 @@ def run_audit(browser, base, cookie):
                options=page.locator("main select option").count())
 
     with ThreadPoolExecutor(1) as pool:
+        if "--views" in sys.argv:
+            import saved_views
+            pool.submit(fixtures, 100, 100).result()
+            saved_views.exercise(page, base, cookie, browser)
+            if "--scale" in sys.argv:
+                pool.submit(fixtures, 100000, 1000).result()
+                saved_views.measure(page, base)
+            page.close()
+            return
         if "--interactions" in sys.argv:
             pool.submit(fill_lanes).result()
             interactions(page, base)

@@ -172,6 +172,16 @@ The trainer uses `days_to_due`, `workload`, `priority` and binary `was_on_time`.
 
 The board shows up to 25 tasks per status at a time. Scroll each desktop column separately. At 800px wide or less, choose a status and use the move buttons. The board and list share task filters. Managers can search for an assignee by name, username or employee ID. Search results show up to 25 people and keep the current selection available. Change your password from Profile. Superusers can use Compare for a read-only workspace summary.
 
+### Saved views
+
+Apply filters on Task list or Board, open **Saved views**, enter a name and select **Save view**. Submit typed searches before saving. A view stores the applied filters and list order. It opens on page one with current results. Relative deadlines such as Due today update each day. The board keeps its own lane ordering.
+
+Choose **Manage** beside a view to rename, delete or set it as the default for both pages. **All tasks** bypasses that default once. Use **Remove default** to stop applying it. Views are private to your account and workspace and follow you across devices. If a manager loses access, owner-specific views are disabled. A deleted owner produces an empty result with an unavailable owner label.
+
+Migration 0010 adds the saved views table. Run `.\venv\Scripts\python.exe qa/browser/product_audit.py --views` to exercise the interface on disposable data. Add `--scale` to repeat the [100,000-task check](qa/reports/phase-11/saved-views.md).
+
+### Browser audit checks
+
 Run the [Phase 10.5 checks](qa/reports/phase-10.5/test_report.md) on disposable SQLite data with Chrome installed. The two scale runs create large temporary datasets.
 
 ```powershell

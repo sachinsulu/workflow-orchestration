@@ -70,7 +70,7 @@ def check_appearances(browser, base, password):
                     expect(page.get_by_text("dara@example.org")).to_be_visible()
                 if path == "dashboard/":
                     page.locator(".metric").nth(1).press("Enter")
-                    page.wait_for_url(base + "/kanban/#lane-in_progress")
+                    page.wait_for_url(base + "/kanban/?all=1#lane-in_progress")
         for path in ("tasks/create/", "profile/", "change-password/"):
             page.goto(base + "/" + path)
             page.evaluate("document.fonts.ready")

@@ -53,7 +53,7 @@ def task_navigation(request):
     if source == "board":
         keys = ("todo_page", "in_progress_page", "done_page")
         pages = {key: request.GET[key] for key in keys if request.GET.get(key, "").isdigit()}
-        pages.update({key: request.GET[key] for key in ("q", "owner", "state", "priority", "due") if key in request.GET})
+        pages.update({key: request.GET[key] for key in ("q", "owner", "state", "priority", "due", "all") if key in request.GET})
         url = workspace_url(request, "kanban_board", query=pages)
         lane = request.GET.get("lane")
         context = {"source": "board", **pages}
@@ -61,5 +61,5 @@ def task_navigation(request):
             url += "#lane-" + lane
             context["lane"] = lane
         return url, "board", context
-    filters = {key: request.GET[key] for key in ("q", "sort", "owner", "page", "state", "priority", "due") if key in request.GET}
+    filters = {key: request.GET[key] for key in ("q", "sort", "owner", "page", "state", "priority", "due", "all") if key in request.GET}
     return workspace_url(request, "task_list", query=filters), "tasks", filters

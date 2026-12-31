@@ -24,6 +24,6 @@
       <span>{% if task.due_date and task.due_date|date:"Y-m-d" < today %}<b class="overdue">Overdue </b>{% endif %}{{ task.due_date|date:"M j, Y"|default:"No deadline" }}</span>
     </a>
   {% empty %}<p class="empty">No open tasks. Completed work is available on the board.</p>{% endfor %}
-  <a class="d-inline-block mt-3" href="{% workspace_link 'task_list' %}">View all tasks {% include 'components/icon.html' with name="arrow-right" %}</a>
+  <a class="d-inline-block mt-3" href="{% workspace_link 'task_list' %}?all=1">View all tasks {% include 'components/icon.html' with name="arrow-right" %}</a>
 </section>
 {% endblock %}
