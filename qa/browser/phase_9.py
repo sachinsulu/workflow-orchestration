@@ -81,10 +81,26 @@ def exercise(base, password):
         member.locator("form:has(textarea) button").click()
         expect(member.get_by_text("Review complete", exact=True)).to_have_count(1)
 
+        manager.goto(base + "/tasks/1/delete/?q=Original")
+        expect(manager.locator("main")).to_contain_text("Comments: 1")
+        member.fill("#id_text", "Correction after review")
+        member.locator("form:has(textarea) button").click()
+        expect(member.get_by_text("Correction after review", exact=True)).to_be_visible()
+        with manager.expect_response(lambda r: r.request.method == "POST") as stale:
+            manager.get_by_text("Delete permanently", exact=True).click()
+        assert stale.value.status == 409
+        manager.get_by_text("Review latest changes").click()
+        expect(manager.locator("main")).to_contain_text("Comments: 2")
+        manager.get_by_text("Cancel", exact=True).click()
+        manager.wait_for_url(base + "/tasks/?q=Original")
+        expect(manager.locator("tbody")).to_contain_text("Original")
+        print("PASS new comment stops deletion and cancel restores filtered list")
+
         manager.goto(base + "/tasks/?q=Remove")
         manager.locator("tbody summary").press("Enter")
-        manager.once("dialog", lambda dialog: dialog.accept())
-        locked_save(manager, "tbody button", None, None)
+        manager.locator("tbody .delete-task").click()
+        expect(manager.get_by_role("heading", name="Review task deletion")).to_be_visible()
+        locked_save(manager, "main button[name=post]", None, None)
         assert lock.execute("SELECT COUNT(*) FROM workflow_task WHERE title='Remove'").fetchone() == (1,)
         manager.get_by_text("Retry deletion").click()
         manager.wait_for_url(base + "/tasks/?q=Remove")
@@ -163,7 +179,7 @@ def run():
             server.shutdown()
             thread.join()
     task = Task.objects.get(title="Original")
-    assert task.status == "done" and task.completed_at and task.comments.count() == 1
+    assert task.status == "done" and task.completed_at and task.comments.count() == 2
     concurrent_completion(Task.objects.create(title="Race", status="in_progress", assigned_to=member))
 
 

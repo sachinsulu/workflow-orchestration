@@ -1,11 +1,10 @@
 from django.contrib import admin
 from django.db import OperationalError
-from django.http import HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 
 from accounts.permissions import can_manage_tasks
 from .forms import TaskForm
-from .services.tasks import claim_deletion
+from .services.tasks import claim_deletion, deletion_review
 from .models import Comment, Task
 from .services import AlreadySubmitted, TaskConflict, TaskProcessingError, raise_if_locked, save_and_score
 
@@ -23,16 +22,26 @@ class TaskAdmin(admin.ModelAdmin):
     # Bulk deletion cannot confirm a separate revision per selected task.
     actions = None
 
+    def render_delete_form(self, request, context):
+        context.update(deletion_review(context["object"], request))
+        return super().render_delete_form(request, context)
+
     def delete_model(self, request, obj):
-        claim_deletion(obj, request.POST.get("expected_revision"))
+        claim_deletion(obj, request)
         super().delete_model(request, obj)
 
     def delete_view(self, request, object_id, extra_context=None):
         try:
-            return super().delete_view(request, object_id, extra_context)
+            try:
+                return super().delete_view(request, object_id, extra_context)
+            except OperationalError as error:
+                raise_if_locked(error, "admin deletion")
+                raise
         except TaskProcessingError as error:
-            return HttpResponse(str(error), content_type="text/plain",
-                                status=409 if isinstance(error, TaskConflict) else 503)
+            return render(request, "workflow/tasks/admin_delete_error.html", {
+                **self.admin_site.each_context(request),
+                "title": "Task deletion failed", "reason": str(error),
+            }, status=409 if isinstance(error, TaskConflict) else 503)
 
     def get_exclude(self, request, obj=None):
         return ("status",) if obj is None else ()

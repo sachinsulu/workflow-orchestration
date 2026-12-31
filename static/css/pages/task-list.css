@@ -50,7 +50,7 @@
   display:block; color:var(--ink); background:none; border:0; width:100%; padding:10px;
   text-align:left; font-weight:550; border-radius:5px;
 }
-.queue-actions button { color:var(--signal) }
+.queue-actions .delete-task { color:var(--signal) }
 .queue-actions a:hover,.queue-actions button:hover { background:var(--panel) }
 
 @container (min-width:38rem) and (max-width:48rem) {

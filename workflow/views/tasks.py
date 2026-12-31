@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.decorators import manager_required
 from accounts.workspaces import task_navigation, workspace_is_demo, workspace_url
@@ -12,7 +12,7 @@ from workflow.lifecycle import with_eligibility
 from workflow.models import Comment, Task
 from workflow.permissions import visible_tasks
 from workflow.services import AlreadySubmitted, TaskConflict, TaskProcessingError, save_and_score, set_status
-from workflow.services.tasks import claim_deletion
+from workflow.services.tasks import claim_deletion, deletion_review
 from .feedback import status_fragment
 from .saved_views import view_options
 from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, STATUS_ORDER, filtered_tasks, render_results
@@ -167,19 +167,26 @@ def task_detail(request, pk):
 
 @login_required
 @manager_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def delete_task(request, pk):
     task = get_object_or_404(visible_tasks(request), pk=pk)
+    context = {"task": task, "cancel_url": workspace_url(request, "task_list", query=_list_params(request))}
+    template = "workflow/tasks/delete_review.html"
+    if request.method == "GET":
+        return render(request, template, {**context, **deletion_review(task, request)})
     try:
         with recoverable_write("task deletion"):
-            claim_deletion(task, request.POST.get("expected_revision"))
+            claim_deletion(task, request)
             task.delete()
     except TaskConflict as error:
-        messages.error(request, str(error))
-        return render(request, "workflow/tasks/delete_retry.html", {"task": task, "conflict": True}, status=409)
+        return render(request, template, {**context, "conflict": str(error)}, status=409)
     except (WriteBusy, TaskProcessingError) as error:
-        messages.error(request, str(error))
-        return render(request, "workflow/tasks/delete_retry.html", {"task": task, "reason": str(error)}, status=503)
+        # Preserve the original confirmation on retry. Never approve a newer snapshot.
+        task = get_object_or_404(visible_tasks(request), pk=pk)
+        return render(request, template, {
+            **context, **deletion_review(task, request), "task": task, "reason": str(error),
+            "review_token": request.POST.get("review_token", ""),
+        }, status=503)
     messages.success(request, "Task deleted successfully.")
     params = _list_params(request)
     if "page" in params:

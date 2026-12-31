@@ -36,12 +36,7 @@
         <summary aria-label="Actions for {{ task.title }}">...</summary>
         <div>
           {% if task.status != "done" %}<a href="{% workspace_link 'edit_task' task.id %}{% querystring %}">Edit</a>{% endif %}
-          <form method="post" action="{% workspace_link 'delete_task' task.id %}{% querystring %}"
-                data-confirm="Delete task &quot;{{ task.title }}&quot;?">
-            {% csrf_token %}
-            <input type="hidden" name="expected_revision" value="{{ task.revision }}">
-            <button type="submit">Delete</button>
-          </form>
+          <a class="delete-task" href="{% workspace_link 'delete_task' task.id %}{% querystring %}">Delete</a>
         </div>
       </details>
     </td>

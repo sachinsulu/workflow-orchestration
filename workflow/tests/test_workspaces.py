@@ -105,7 +105,10 @@ def test_comments_status_and_direct_urls(client, admin, demo):
     demo.refresh_from_db()
     real.refresh_from_db()
     assert demo.status == "done" and real.status == "todo"
-    assert client.post(path + "delete/", {"expected_revision": demo.revision}).url == "/demo/tasks/"
+    token = client.get(path + "delete/").context["review_token"]
+    assert client.post(path + "delete/", {
+        "expected_revision": demo.revision, "post": "yes", "review_token": token,
+    }).url == "/demo/tasks/"
     assert Task.objects.get() == real
 
 

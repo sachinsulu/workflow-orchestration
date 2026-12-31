@@ -1,0 +1,5 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+  <p role="alert">{{ reason }}</p>
+  <a href="{{ request.get_full_path }}">Review latest changes</a>
+{% endblock %}

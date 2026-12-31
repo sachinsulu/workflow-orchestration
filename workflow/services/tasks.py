@@ -1,5 +1,6 @@
 import logging
 
+from django.core import signing
 from django.db import DatabaseError, IntegrityError, OperationalError, transaction
 from django.db.models import F
 
@@ -33,12 +34,12 @@ def raise_if_locked(error, operation):
         raise TaskProcessingError("Database busy. Task changes were not saved. Please retry.") from error
 
 
-def save_and_score(task: Task, *, fields=None, request=None, retry_assignment=False, release=False):
+def save_and_score(task: Task, *, fields=None, request=None, retry_assignment=False, release_reason=None):
     creating = task._state.adding
     operation = "create" if creating else "status update" if fields == {"status"} else "edit"
     # Handle failures outside atomic so rollback (including failed commits) runs first.
     try:
-        _save_and_score(task, fields=fields, request=request, retry_assignment=retry_assignment, release=release)
+        _save_and_score(task, fields=fields, request=request, retry_assignment=retry_assignment, release_reason=release_reason)
     except OperationalError as error:
         raise_if_locked(error, operation)
         raise
@@ -49,7 +50,7 @@ def save_and_score(task: Task, *, fields=None, request=None, retry_assignment=Fa
 
 
 @transaction.atomic
-def _save_and_score(task: Task, *, fields=None, request=None, retry_assignment=False, release=False):
+def _save_and_score(task: Task, *, fields=None, request=None, retry_assignment=False, release_reason=None):
     """Persist a new task or a limited edit, including its final score."""
     creating = task._state.adding
     previous = None
@@ -72,7 +73,7 @@ def _save_and_score(task: Task, *, fields=None, request=None, retry_assignment=F
                 raise TaskConflict("Only an unassigned To Do task can be routed again.")
             task.auto_assign_pending = True
             fields = {"auto_assign_pending"}
-        elif not release:
+        elif not release_reason:
             validate_edit(previous, task, fields, request)
     if task.assigned_to_id and (creating or "assigned_to" in fields) and not eligible(task):
         raise TaskConflict("Choose an eligible owner in this workspace.")
@@ -80,22 +81,22 @@ def _save_and_score(task: Task, *, fields=None, request=None, retry_assignment=F
         task.assigned_to = None
         fields = fields | {"assigned_to"}
     task.save(update_fields=fields)
-    if previous:
-        record_event(previous, task, request)
     if creating and task.submission_id and DeletedSubmission.objects.filter(pk=task.submission_id).exists():
         raise AlreadySubmitted("This task was deleted. Open a fresh form to create a new task.")
     # A deadline or ownership change breaks attribution to the original decision.
     if fields and {"assigned_to", "due_date"}.intersection(fields):
         AssignmentObservation.objects.filter(task=task).delete()
     try:
-        if (creating or retry_assignment) and task.auto_assign_pending:
+        automatic = (creating or retry_assignment) and task.auto_assign_pending
+        if automatic:
             assign_task_and_set_priority(task)
         else:
             recalculate_task_priority(task)
         before = previous.assigned_to_id if previous and previous.status in OPEN_STATUSES else None
         after = task.assigned_to_id if task.status in OPEN_STATUSES else None
-        if before != after and not release:
+        if before != after and not release_reason:
             refresh_owners(task.is_demo, {before, after}, exclude=task.pk)
+        record_event(previous, task, request, automatic, retry_assignment, release_reason)
     except DatabaseError:
         raise
     except Exception as exc:
@@ -118,12 +119,32 @@ def validate_edit(previous, task, fields, request):
         raise TaskConflict("Return the task to To Do before removing its owner.")
 
 
-def record_event(previous, task, request):
+def record_event(previous, task, request, automatic, retry_assignment, release_reason):
     actor = request.user if request else None
-    label = actor.username if actor else ""
+    label = actor.username if actor else "System"
     if actor and task.is_demo and not actor.is_demo:
         label = "Workspace administrator"
     details = dict(task=task, actor_label=label, due_date=task.due_date)
+    before = previous.assigned_to_id if previous else None
+    if before != task.assigned_to_id:
+        if release_reason:
+            reason = release_reason
+        elif retry_assignment:
+            reason = "Automatic assignment retried"
+        elif automatic:
+            reason = "Automatic assignment"
+        elif previous and previous.status == "done":
+            reason = "Owner unavailable at reopening"
+        else:
+            reason = "Manual assignment" if task.assigned_to_id else "Manually unassigned"
+        kind = "released" if not task.assigned_to_id else "reassigned" if before else "assigned"
+        TaskEvent.objects.create(
+            **details, kind=kind, reason=reason,
+            previous_owner_label=previous.assigned_to.username if before else "",
+            owner_label=task.assigned_to.username if task.assigned_to_id else "",
+        )
+    if not previous:
+        return
     if previous.due_date != task.due_date:
         TaskEvent.objects.create(**details, kind="deadline", previous_due_date=previous.due_date)
     if previous.status == task.status:
@@ -135,6 +156,10 @@ def record_event(previous, task, request):
     elif previous.status == "done":
         TaskEvent.objects.create(**details, kind="reopened",
                                  owner_label=previous.assigned_to.username if previous.assigned_to_id else "")
+    elif task.status == "in_progress":
+        TaskEvent.objects.create(**details, kind="started", owner_label=task.assigned_to.username)
+    elif task.status == "todo":
+        TaskEvent.objects.create(**details, kind="returned", owner_label=task.assigned_to.username if task.assigned_to_id else "")
 
 
 def set_status(task, status, revision, *, request):
@@ -145,9 +170,30 @@ def set_status(task, status, revision, *, request):
         save_and_score(task, fields={"status"}, request=request)
 
 
-def claim_deletion(task, revision):
-    """Acquire the write lock inside the caller's deletion transaction."""
-    if revision != str(task.revision) or not Task.objects.filter(pk=task.pk, revision=task.revision).update(
-        revision=F("revision") + 1
-    ):
-        raise TaskConflict(CONFLICT)
+def _review_snapshot(task, request):
+    return [request.user.pk, request.path, task.pk, task.revision, task.discussion_revision]
+
+
+def deletion_review(task, request):
+    """Bind the review to the actor, task and versions shown on this surface."""
+    return {
+        "review_token": signing.dumps(_review_snapshot(task, request), salt="workflow.delete"),
+        "comment_count": task.comments.count(),
+        "event_count": task.events.count(),
+    }
+
+
+def claim_deletion(task, request):
+    """Compare and lock both versions inside the caller's deletion transaction."""
+    conflict = "The task or its discussion changed. Review it again before deleting."
+    try:
+        reviewed = signing.loads(request.POST.get("review_token", ""), salt="workflow.delete")
+    except signing.BadSignature:
+        raise TaskConflict(conflict) from None
+    current = _review_snapshot(task, request)
+    if (reviewed != current or request.POST.get("expected_revision") != str(task.revision)
+            or request.POST.get("post") != "yes"):
+        raise TaskConflict(conflict)
+    if not Task.objects.filter(pk=task.pk, revision=task.revision,
+                               discussion_revision=task.discussion_revision).update(revision=F("revision") + 1):
+        raise TaskConflict(conflict)

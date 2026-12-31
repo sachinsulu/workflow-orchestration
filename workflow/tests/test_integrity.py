@@ -124,7 +124,9 @@ def test_retired_submission_key(client, manager):
     data = {"submission_key": uuid4(), "title": "Repeat", "status": "todo"}
     client.post("/tasks/create/", data)
     task = Task.objects.get()
-    client.post(f"/tasks/{task.pk}/delete/", {"expected_revision": task.revision})
+    path = f"/tasks/{task.pk}/delete/"
+    token = client.get(path).context["review_token"]
+    assert client.post(path, {"expected_revision": task.revision, "post": "yes", "review_token": token}).status_code == 302
     assert DeletedSubmission.objects.get().key == data["submission_key"]
     assert client.post("/tasks/create/", data).status_code == 302
     assert not Task.objects.exists()
