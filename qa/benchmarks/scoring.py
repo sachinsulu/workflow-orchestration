@@ -1,4 +1,5 @@
 """Run from the project root. All writes go to a temporary SQLite file."""
+from html.parser import HTMLParser
 import os
 import sys
 import tempfile
@@ -13,6 +14,13 @@ from django.conf import settings
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
+
+
+class Confirmation(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        fields = dict(attrs)
+        if tag == "input" and fields.get("name") == "review_token":
+            self.token = fields["value"]
 
 
 def run():
@@ -52,8 +60,13 @@ def run():
                 assert response.status_code == 302
                 task = Task.objects.get(title="Benchmark")
                 assert task.workload == n and Task.objects.filter(workload=n).count() == n + 1
+                path = f"/tasks/{task.pk}/delete/"
+                review = client.get(path)
+                confirmation = Confirmation()
+                confirmation.feed(review.content.decode())
                 start_delete = perf_counter()
-                response = client.post(f"/tasks/{task.pk}/delete/", {"expected_revision": task.revision})
+                response = client.post(path, {"expected_revision": task.revision, "post": "yes",
+                                              "review_token": confirmation.token})
                 deleted = perf_counter()
                 assert response.status_code == 302 and Task.objects.filter(workload=n - 1).count() == n
                 if sample:

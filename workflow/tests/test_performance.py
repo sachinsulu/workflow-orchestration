@@ -7,7 +7,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from accounts.models import CustomUser, SignupRequest
-from workflow.models import Comment, Task
+from workflow.models import Comment, Task, TaskEvent
 
 pytestmark = pytest.mark.django_db
 
@@ -197,3 +197,16 @@ def test_result_fragments_are_scoped_and_cache_separated(client, manager, path, 
     assert len(partial.content) < len(full.content)
     client.logout()
     assert client.get(url, HTTP_X_TASK_RESULTS="1").status_code == 302
+
+
+def test_large_history_is_paginated_with_constant_queries(client, manager):
+    task = Task.objects.create(title="History", assigned_to=manager)
+    url = f"/tasks/{task.pk}/?history="
+    TaskEvent.objects.bulk_create([TaskEvent(task=task, kind="started") for _ in range(10)])
+    first, queries = measure(client, url + "1")
+    TaskEvent.objects.bulk_create([TaskEvent(task=task, kind="started") for _ in range(990)])
+    last, deep_queries = measure(client, url + "100")
+    assert len(deep_queries) == len(queries)
+    assert last.context["events"].paginator.count == 1000
+    assert list(first.context["events"]) == list(last.context["events"])
+    assert last.content.count(b"<strong>Started</strong>") == 10

@@ -1,6 +1,6 @@
 ﻿# Workflow Orchestration roadmap
 
-**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 merged in [PR #16](https://github.com/sachinsulu/workflow-orchestration/pull/16). Phase 10.5 merged in [PR #17](https://github.com/sachinsulu/workflow-orchestration/pull/17). Phases 11.1 and 11.2 merged in [PR #18](https://github.com/sachinsulu/workflow-orchestration/pull/18). Phase 11.3 is in local review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
+**Phase 10.3 merged in [PR #15](https://github.com/sachinsulu/workflow-orchestration/pull/15). Phase 10.4 merged in [PR #16](https://github.com/sachinsulu/workflow-orchestration/pull/16). Phase 10.5 merged in [PR #17](https://github.com/sachinsulu/workflow-orchestration/pull/17). Phases 11.1 and 11.2 merged in [PR #18](https://github.com/sachinsulu/workflow-orchestration/pull/18). Phase 11.3 merged in [PR #19](https://github.com/sachinsulu/workflow-orchestration/pull/19). Phases 12.1 and 12.2 are ready for local review.** Check GitHub Actions for the release result on the exact commit. Real completion evidence for item 17 is still pending. Keep the developer database intact.
 
 Numbers in parentheses identify findings from the local project review. Check an item only after its regression tests pass and its acceptance criteria are verified. Record the change, checks and remaining limitations in the matching pull request or commit.
 
@@ -296,9 +296,21 @@ The [Phase 11 measurements](qa/reports/phase-11/performance.md) cover the regres
 - [x] **11.3.3 Board and list.** Open on page one with live task data. Retain list ordering on the task list and lane ordering on the board. Keep missing owners visible and prevent role changes from granting access.
 - [x] **11.3.4 Defaults.** Support one optional default per user and workspace. Explicit filters and All tasks bypass it. Share preferences across browser sessions.
 - [x] **11.3.5 Verification.** Test with disposable users, duplicate names, changed roles, deleted owners, separate browser contexts, phone and desktop layouts, and 100,000 To Do tasks. See [local results](qa/reports/phase-11/saved-views.md).
-- [ ] Review saved views before publishing the branch.
+- [x] Saved views reviewed and merged in PR #19.
 
 **Phase exit check** — Demonstrate the selected features with disposable scenarios and record performance and permission results. Validate usefulness with real users once available.
+
+## Phase 12 — Product gaps and team workflows
+
+The [workflow audit and acceptance checks](qa/reports/phase-12/product-gaps.md) trace a six-task handoff and a two-session deletion on disposable data. The [implementation report](qa/reports/phase-12/deletion-and-history.md) compares the original scenario with the new behavior. Stages 12.3 and 12.4 remain proposed.
+
+- [x] Trace assignment, active work, comments, reassignment, deactivation, recovery, completion and deletion.
+- [x] **12.1 Deletion safeguards.** Show what will be lost and reject confirmation if a newer comment or task change arrived. Cover the task list and admin.
+- [x] **12.2 Handoff history.** Record ownership and progress changes, including automatic assignment, retries and account deactivation. Preserve current access rules.
+- [ ] **12.3 Blocked work.** Add a waiting flag and reason to open tasks. Include it in filters, saved views and workload reporting without changing scoring.
+- [ ] **12.4 Personal updates.** Surface new assignments, deadline changes and comments in a scoped in-app list. Recheck access and avoid duplicate notices.
+
+**Exit check** — Repeat the audit scenario and verify concurrent edits, rollback, role changes, workspace separation, keyboard access and large queues. Review each stage independently.
 
 ## Deployment readiness
 

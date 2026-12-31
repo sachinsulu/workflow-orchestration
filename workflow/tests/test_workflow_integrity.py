@@ -56,7 +56,9 @@ def test_creation_ignores_supplied_status(client, root, owner, admin):
         assert client.post(path, data).status_code == 302
         task = Task.objects.get(submission_id=data["submission_key"])
         assert (task.status, task.assigned_to, task.priority) == ("todo", owner, "Medium")
-        assert task.completed_at is None and not task.events.exists()
+        assert task.completed_at is None
+        event = task.events.get()
+        assert (event.kind, event.owner_label, event.reason) == ("assigned", "worker", "Automatic assignment")
 
 
 @pytest.mark.parametrize("route", ["update", "row", "kanban", "edit", "admin"])
@@ -83,7 +85,8 @@ def test_member_cannot_reopen_but_can_comment(client, root, owner, demo):
     client.force_login(owner)
     for status in ("in_progress", "done", "done"):
         assert move(client, task, status).status_code == 302
-    assert task.events.count() == 1 and task.was_on_time is None
+    assert list(task.events.values_list("kind", flat=True)) == ["completed", "started"]
+    assert task.was_on_time is None
     assert move(client, task, "todo").status_code == 409
     assert client.post(f"/tasks/{task.pk}/status/htmx/", {
         "status": "todo", "expected_revision": task.revision,
@@ -92,7 +95,7 @@ def test_member_cannot_reopen_but_can_comment(client, root, owner, demo):
     assert task.comments.count() == 1
     client.force_login(root)
     assert move(client, task, "todo", "/demo" if demo else "").status_code == 302
-    assert task.completed_at is None and task.events.count() == 2
+    assert task.completed_at is None and task.events.count() == 3
     assert task.events.last().owner_label == owner.username
     if demo:
         assert task.events.first().actor_label == "Workspace administrator"
@@ -183,7 +186,9 @@ def test_peer_workload_matches_full_refresh(client, root, owner):
     check([0, 0])
     move(client, task, "todo")
     check([0, 1])
-    client.post(f"/tasks/{task.pk}/delete/", {"expected_revision": task.revision})
+    path = f"/tasks/{task.pk}/delete/"
+    token = client.get(path).context["review_token"]
+    assert client.post(path, {"expected_revision": task.revision, "post": "yes", "review_token": token}).status_code == 302
     check([0, 0])
 
 
@@ -198,7 +203,8 @@ def test_stale_delete_keeps_history_and_comments(client, root, owner, admin):
     for data in ({}, {"expected_revision": 0}):
         assert client.post(path, {"post": "yes", **data}).status_code == 409
     assert task.comments.count() == task.events.count() == 1
-    assert client.post(path, {"post": "yes", "expected_revision": 1}).status_code == 302
+    token = client.get(path).context["review_token"]
+    assert client.post(path, {"post": "yes", "expected_revision": 1, "review_token": token}).status_code == 302
     assert not Task.objects.exists()
 
 
@@ -224,7 +230,10 @@ def test_filters_and_delete_last_row(client, root, owner):
     assert edit(client, task).status_code == 302
     assert b"No changes made" in client.get("/tasks/").content and task.revision == 0
     query = f"q=Sample&sort=status&owner={owner.pk}&page=2"
-    result = client.post(f"/tasks/{task.pk}/delete/?{query}", {"expected_revision": 0})
+    path = f"/tasks/{task.pk}/delete/?{query}"
+    review = client.get(path)
+    assert review.context["cancel_url"] == "/tasks/?" + query
+    result = client.post(path, {"expected_revision": 0, "post": "yes", "review_token": review.context["review_token"]})
     assert result.url == "/tasks/?" + query[:-1] + "1"
     invalid = client.get("/tasks/?owner=unknown")
     assert not invalid.context["tasks"] and b"Owner unavailable" in invalid.content
@@ -237,13 +246,14 @@ def test_delete_rolls_back_peer_scoring_failure(client, root, owner):
     task = Task.objects.create(title="Delete", assigned_to=owner)
     peer = Task.objects.create(title="Keep", assigned_to=owner, workload=1)
     path = f"/tasks/{task.pk}/delete/"
+    data = {"expected_revision": 0, "post": "yes", "review_token": client.get(path).context["review_token"]}
     with patch("workflow.services.scoring.predict_task_priority", side_effect=RuntimeError):
-        response = client.post(path, {"expected_revision": 0})
+        response = client.post(path, data)
     assert response.status_code == 503 and b"Deletion rolled back" in response.content
     task.refresh_from_db()
     assert task.revision == 0
     edit(client, task, title="Changed")
-    assert client.post(path, {"expected_revision": 0}).status_code == 409
+    assert client.post(path, data).status_code == 409
     assert Task.objects.filter(pk=peer.pk, workload=1).exists()
 
 
@@ -302,3 +312,100 @@ def test_assignment_retry_is_scoped_and_rolls_back(client, root, owner):
     assert client.post("/demo" + path, {"expected_revision": 0}).status_code == 302
     task.refresh_from_db()
     assert task.assigned_to == demo and task.priority == "Medium" and task.revision == 1
+
+
+def review_deletion(client, path, task):
+    response = client.get(path)
+    assert response.status_code == 200
+    assert task.title.encode() in response.content
+    assert b"permanently removes" in response.content
+    return {"review_token": response.context["review_token"], "expected_revision": task.revision, "post": "yes"}
+
+
+@pytest.mark.parametrize("admin", [False, True])
+def test_discussion_changes_require_new_confirmation(client, root, owner, admin):
+    task = Task.objects.create(title="Invoice", assigned_to=owner, status="in_progress")
+    move(client, task, "done")
+    path = reverse("admin:workflow_task_delete", args=[task.pk]) if admin else f"/tasks/{task.pk}/delete/"
+    member = type(client)()
+    member.force_login(owner)
+    assert member.get(f"/tasks/{task.pk}/delete/").status_code == 403
+    data = review_deletion(client, path, task)
+    assert client.post(path, {**data, "review_token": "wrong"}).status_code == 409
+    original = task.revision
+    comment = {"text": "Please check", "submission_key": uuid4()}
+    assert member.post(f"/tasks/{task.pk}/", comment).status_code == 302
+    task.refresh_from_db()
+    assert task.revision == original and task.discussion_revision == 1
+    assert client.post(path, data).status_code == 409
+    assert task.comments.count() == task.events.count() == 1
+    data = review_deletion(client, path, task)
+    item = task.comments.get()
+    item.text = "Corrected"
+    item.save()
+    assert client.post(path, data).status_code == 409
+    data = review_deletion(client, path, task)
+    other = Task.objects.create(title="Other")
+    other_path = reverse("admin:workflow_task_delete", args=[other.pk]) if admin else f"/tasks/{other.pk}/delete/"
+    other_data = review_deletion(client, other_path, other)
+    item.task = other
+    item.save()
+    assert client.post(path, data).status_code == 409
+    assert client.post(other_path, other_data).status_code == 409
+    data = review_deletion(client, other_path, other)
+    item.delete()
+    assert client.post(other_path, data).status_code == 409
+    assert client.post(path, review_deletion(client, path, task)).status_code == 302
+    assert Task.objects.get() == other
+
+
+def test_confirmation_bound_to_actor_task_and_revision(client, root, owner):
+    task = Task.objects.create(title="Original", assigned_to=owner)
+    path = f"/tasks/{task.pk}/delete/"
+    data = review_deletion(client, path, task)
+    other = Task.objects.create(title="Same revision")
+    assert client.post(f"/tasks/{other.pk}/delete/", data).status_code == 409
+    owner.groups.add(Group.objects.create(name="Manager"))
+    client.force_login(owner)
+    assert client.post(path, data).status_code == 409
+    client.force_login(root)
+    assert edit(client, task, title="Updated").status_code == 302
+    assert client.post(path, {**data, "expected_revision": task.revision}).status_code == 409
+    assert Task.objects.count() == 2
+
+
+def test_handoff_sequence_and_access(client, root, owner):
+    second = CustomUser.objects.create(username="next", employee_id="N", is_first_login=False)
+    data = {"title": "Handoff", "assigned_to": owner.pk, "submission_key": uuid4()}
+    for _ in range(2):
+        assert client.post("/tasks/create/", data).status_code == 302
+    task = Task.objects.get()
+    url = f"/tasks/{task.pk}/"
+    client.force_login(owner)
+    for _ in range(2):
+        assert move(client, task, "in_progress").status_code == 302
+    client.force_login(root)
+    with patch("workflow.services.scoring.predict_task_priority", side_effect=RuntimeError):
+        assert edit(client, task, assigned_to=second.pk).status_code == 503
+    assert task.assigned_to == owner and task.events.count() == 2
+    assert edit(client, task, assigned_to=second.pk).status_code == 302
+    client.force_login(owner)
+    assert client.get(url + "?history=1").status_code == 404
+    client.force_login(second)
+    assert b"Reassigned" in client.get(url + "?history=1").content
+    second.is_active = False
+    second.save(update_fields=["is_active"])
+    task.refresh_from_db()
+    assert task.assigned_to_id is None and task.status == "todo"
+    assert list(task.events.order_by("pk").values_list("kind", "actor_label", flat=False)) == [
+        ("assigned", "root"), ("started", "worker"), ("reassigned", "root"),
+        ("released", "System"), ("returned", "System"),
+    ]
+    change = task.events.get(kind="reassigned")
+    assert (change.previous_owner_label, change.owner_label) == ("worker", "next")
+    release = task.events.get(kind="released")
+    assert (release.previous_owner_label, release.reason) == ("next", "Account deactivated")
+    client.force_login(root)
+    assert client.post(url + "assign/", {"expected_revision": task.revision}).status_code == 302
+    assert task.events.first().reason == "Automatic assignment retried"
+    assert task.events.first().owner_label == "worker"

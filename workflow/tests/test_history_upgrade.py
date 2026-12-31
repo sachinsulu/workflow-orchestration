@@ -36,8 +36,10 @@ def test_history_upgrade():
     assert not Task.objects.filter(original_deadline_known=True).exists()
     assert TaskEvent.objects.count() == 2
     task = Task.objects.get(title="Legacy")
+    assert task.discussion_revision == 0
     assert (task.revision, task.completed_at, task.was_on_time) == (4, stamp, False)
     event = task.events.get()
+    assert event.previous_owner_label == event.reason == ""
     assert (event.owner_label, event.actor_label, event.occurred_at) == ("", "", stamp)
     assert Task.objects.get(title="Undated").was_on_time is None
     assert Task.objects.get(title="Open").assigned_to_id == demo.pk

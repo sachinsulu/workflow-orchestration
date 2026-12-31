@@ -1,0 +1,23 @@
+{% extends "layouts/base.html" %}
+{% load workspaces %}
+{% block title %}Review task deletion{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Review task deletion</h1>
+  {% if conflict %}
+    <p role="alert">{{ conflict }}</p>
+    <a class="btn btn-primary" href="{{ request.get_full_path }}">Review latest changes</a>
+  {% else %}
+    {% if reason %}<p role="alert">{{ reason }}</p>{% endif %}
+    {% include "workflow/partials/deletion_summary.html" %}
+    <p><a href="{% workspace_link 'task_detail' task.pk %}{% querystring %}">View task and discussion</a></p>
+    <form method="post" class="d-inline">
+      {% csrf_token %}
+      <input type="hidden" name="expected_revision" value="{{ task.revision }}">
+      <input type="hidden" name="review_token" value="{{ review_token }}">
+      <button name="post" value="yes" class="btn btn-danger" type="submit">{% if reason %}Retry deletion{% else %}Delete permanently{% endif %}</button>
+    </form>
+  {% endif %}
+  <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+</section>
+{% endblock %}

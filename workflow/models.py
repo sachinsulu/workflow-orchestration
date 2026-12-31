@@ -16,6 +16,7 @@ class Task(models.Model):
     ]
 
     revision = models.PositiveBigIntegerField(default=0, editable=False)
+    discussion_revision = models.PositiveBigIntegerField(default=0, editable=False)
     submission_id = models.UUIDField(null=True, unique=True, editable=False)
     is_demo = models.BooleanField(default=False, editable=False)
     title = models.CharField(max_length=255)
@@ -79,11 +80,15 @@ class TaskEvent(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="events")
     kind = models.CharField(max_length=16, choices=[
         ("deadline", "Deadline changed"), ("completed", "Completed"), ("reopened", "Reopened"),
+        ("assigned", "Assigned"), ("reassigned", "Reassigned"), ("released", "Unassigned"),
+        ("started", "Started"), ("returned", "Returned to To Do"),
         ("legacy", "Recorded completion before history tracking"),
     ])
     occurred_at = models.DateTimeField(default=timezone.now)
     actor_label = models.CharField(max_length=160, blank=True)
     owner_label = models.CharField(max_length=160, blank=True)
+    previous_owner_label = models.CharField(max_length=160, blank=True)
+    reason = models.CharField(max_length=80, blank=True)
     previous_due_date = models.DateField(null=True)
     due_date = models.DateField(null=True)
     was_on_time = models.BooleanField(null=True)
