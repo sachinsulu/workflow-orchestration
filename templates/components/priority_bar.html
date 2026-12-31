@@ -1,3 +1,4 @@
-<label class="priority-bar {{ label }}">{{ label }} <strong>{{ count }}</strong>
-  <progress value="{{ count }}" max="{{ total_tasks }}">{{ count }} of {{ total_tasks }}</progress>
-</label>
+{% load workspaces %}
+<a href="{% workspace_link 'task_list' %}?priority={{ label }}" class="priority-bar {{ label }}">{{ label }} <strong>{{ count }}</strong>
+  <progress aria-label="{{ label }} priority" value="{{ count }}" max="{{ total_tasks }}">{{ count }} of {{ total_tasks }}</progress>
+</a>

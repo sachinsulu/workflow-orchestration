@@ -5,6 +5,7 @@
   <header>
     <h1>Review account request</h1>
     <p>{{ signup_req.name }} &middot; Employee ID {{ signup_req.employee_id }}</p>
+    <p>Give the employee their username and temporary password privately. They must set a new password at first sign-in.</p>
   </header>
   <form method="post">
     {% csrf_token %}

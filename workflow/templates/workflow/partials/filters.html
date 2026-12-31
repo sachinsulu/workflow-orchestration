@@ -1,0 +1,49 @@
+{% load workspaces %}
+<form method="get" action="{{ request.path }}" class="queue-tools" role="search">
+  <div class="input-group">
+    <input type="search" name="q" aria-label="Search tasks" class="form-control" placeholder="Search tasks" value="{{ query }}">
+    <button class="btn btn-outline-secondary" type="submit" aria-label="Search">{% include 'components/icon.html' with name="search" %}</button>
+  </div>
+  {% if not board_view %}
+    <select name="sort" id="sort" aria-label="Sort by" class="form-select" data-auto-submit>
+      <option value="queue" {% if sort_by == 'queue' %}selected{% endif %}>Grouped by status</option>
+      <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
+      <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due date</option>
+      <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status then date</option>
+    </select>
+  {% endif %}
+  <details class="task-filters" {% if owner or state or priority or due %}open{% endif %}>
+    <summary>Filters{% if filtered %} applied{% endif %}</summary>
+    <div class="filter-fields">
+      {% if can_manage_tasks %}
+        <div class="owner-field">
+          <label for="filter-owner">Assigned to</label>
+          {% if owners|length >= 25 %}{% include "components/people_search.html" with scope="owners" target="filter-owner" %}{% endif %}
+          <select name="owner" id="filter-owner" class="form-select" data-auto-submit>
+            <option value="">All owners</option>
+            {% if unavailable_owner %}<option selected value="{{ owner }}">Owner unavailable</option>{% endif %}
+            <option value="unassigned" {% if owner == "unassigned" %}selected{% endif %}>Unassigned</option>
+            {% for person in owners %}
+              <option value="{{ person.pk }}" {% if owner == person.pk|stringformat:"s" %}selected{% endif %}>{{ person.display_name }} (@{{ person.username }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      <label>Status<select name="state" class="form-select" data-auto-submit>
+        <option value="">All statuses</option>
+        <option value="open" {% if state == "open" %}selected{% endif %}>Open</option>
+        {% for value, label in states %}<option value="{{ value }}" {% if state == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+      <label>Priority<select name="priority" class="form-select" data-auto-submit>
+        <option value="">All priorities</option>
+        {% for value, label in priorities %}<option value="{{ value }}" {% if priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+      <label>Deadline<select name="due" class="form-select" data-auto-submit>
+        <option value="">Any deadline</option>
+        <option value="overdue" {% if due == 'overdue' %}selected{% endif %}>Overdue</option>
+        <option value="today" {% if due == 'today' %}selected{% endif %}>Due today (open)</option>
+      </select></label>
+    </div>
+  </details>
+  {% if filtered %}<a href="{{ request.path }}{% if sort_by and sort_by != 'queue' %}?sort={{ sort_by }}{% endif %}">Clear filters</a>{% endif %}
+</form>

@@ -49,12 +49,14 @@ def check_ui(browser, base, password):
 
     with in_place(page):
         move.press("Enter")
-    expect(page.locator("#in_progress .task-card a")).to_be_focused()
+    expect(page.locator("#last-move")).to_be_focused()
+    page.locator('.lane-links a[href="#lane-in_progress"]').click()
     page.route("**/kanban/", lambda route: route.abort(), times=1)
     page.locator("#in_progress [data-move=todo]").click()
     expect(page.locator("#move-message")).to_contain_text("Status confirmed")
     with page.expect_navigation():
         page.locator("#move-message a").click()
+    page.locator('.lane-links a[href="#lane-todo"]').click()
     expect(move).to_be_enabled()
     print("PASS admin width, anchored recovery, keyboard move and failed refresh after confirmed write")
 

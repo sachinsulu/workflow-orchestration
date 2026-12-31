@@ -1,0 +1,62 @@
+[
+  {
+    "tasks": 100000,
+    "people": 100000,
+    "path": "/users/?page=4000",
+    "ms": [
+      357
+    ],
+    "median": 357,
+    "html": 20712,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 100000,
+    "path": "/pending-requests/?page=4000",
+    "ms": [
+      163
+    ],
+    "median": 163,
+    "html": 25914,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 100000,
+    "path": "/users/?q=E99999",
+    "ms": [
+      186
+    ],
+    "median": 186,
+    "html": 6115,
+    "cards": 0,
+    "options": 0
+  },
+  {
+    "tasks": 100000,
+    "people": 100000,
+    "path": "/tasks/create/",
+    "ms": [
+      124
+    ],
+    "median": 124,
+    "html": 8537,
+    "cards": 0,
+    "options": 26
+  },
+  {
+    "tasks": 100000,
+    "people": 100000,
+    "path": "/tasks/",
+    "ms": [
+      315
+    ],
+    "median": 315,
+    "html": 62518,
+    "cards": 0,
+    "options": 93
+  }
+]

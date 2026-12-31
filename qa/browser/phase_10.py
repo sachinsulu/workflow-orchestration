@@ -134,7 +134,7 @@ def check_workspaces(browser, base, password):
         expect(page.get_by_text("No employees in Real")).to_be_visible()
         for scope in ("real", "demo", "all"):
             if scope != "real":
-                picker.get_by_role("link", name=scope.title(), exact=True).press("Enter")
+                picker.get_by_role("link", name=("Compare" if scope == "all" else scope.title()), exact=True).press("Enter")
             if scope == "demo":
                 page.wait_for_url(base + "/demo/users/")
                 expect(page.get_by_role("heading", name="People (8)")).to_be_visible()
@@ -142,7 +142,7 @@ def check_workspaces(browser, base, password):
                 page.wait_for_url(base + "/workspaces/")
                 expect(page.locator("tr").filter(has_text="Tasks").locator("td")).to_have_text(["0", "420", "420"])
                 expect(page.locator("main form")).to_have_count(0)
-            expect(picker.locator("[aria-current]")).to_have_text(scope.title())
+            expect(picker.locator("[aria-current]")).to_have_text(("Compare" if scope == "all" else scope.title()))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert picker.evaluate("el => [...el.children].every(c => c.offsetHeight >= 44 && c.offsetWidth >= 44)")
             if "--screenshots" in sys.argv:

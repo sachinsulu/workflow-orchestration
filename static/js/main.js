@@ -45,3 +45,40 @@ if (draft) {
     });
     window.addEventListener('pageshow', event => { if (event.persisted) guard(); });
 }
+
+
+// Search only changes available choices. Selecting an employee remains explicit.
+document.addEventListener('input', event => {
+    const input = event.target.closest('.people-search input');
+    if (!input) return;
+    clearTimeout(input.timer);
+    input.request?.abort();
+    const request = input.request = new AbortController();
+    const select = document.getElementById(input.dataset.target);
+    const feedback = input.nextElementSibling;
+    feedback.textContent = 'Searching...';
+    input.timer = setTimeout(async () => {
+        try {
+            const url = new URL(input.dataset.url, location.origin);
+            url.searchParams.set('q', input.value);
+            const response = await fetch(url, {signal:request.signal});
+            if (!response.ok) throw new Error();
+            const {people} = await response.json();
+            if (request.signal.aborted) return;
+            const keep = [...select.options].filter(o => !o.value || o.value === 'unassigned' || o.selected);
+            const ids = new Set(keep.map(o => o.value));
+            select.replaceChildren(...keep, ...people.filter(p => !ids.has(String(p.id)))
+                .map(p => new Option(p.label, p.id)));
+            feedback.textContent = people.length ?
+                'Showing up to 25 matches. Choose below.' : 'No matches. Current selection retained.';
+        } catch {
+            if (!request.signal.aborted) feedback.textContent = 'Search unavailable. Try again.';
+        }
+    }, 250);
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target.matches('.people-search input')) {
+        event.preventDefault();
+        document.getElementById(event.target.dataset.target).focus();
+    }
+});

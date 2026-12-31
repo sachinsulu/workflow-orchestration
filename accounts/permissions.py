@@ -35,3 +35,23 @@ def assignment_candidates(*, demo=False):
     return CustomUser.objects.filter(assignment_ready(), is_active=True, is_superuser=False, is_demo=demo).exclude(
         groups__name="Admin",
     )
+
+
+PEOPLE_LIMIT = 25
+
+
+def person_label(person):
+    return f"{person.display_name} (@{person.username})"
+
+
+def person_options(people, selected=None, *, selection_scope=None):
+    """Bound rendering while retaining an existing selection outside the first page."""
+    people = people.order_by("username", "pk")
+    rows = list(people[:PEOPLE_LIMIT])
+    if selected and str(selected).isascii() and str(selected).isdigit() and len(str(selected)) < 19:
+        if not any(str(row.pk) == str(selected) for row in rows):
+            scope = people if selection_scope is None else selection_scope
+            current = scope.filter(pk=selected).first()
+            if current:
+                rows.append(current)
+    return rows

@@ -4,8 +4,8 @@
     {% else %}<a href="{{ workspace.real_url }}">Real</a>{% endif %}
     {% if workspace.scope == "demo" %}<span aria-current="true">Demo</span>
     {% else %}<a href="{{ workspace.demo_url }}">Demo</a>{% endif %}
-    {% if workspace.scope == "all" %}<span aria-current="true">All</span>
-    {% else %}<a href="{% url 'workspace_summary' %}">All</a>{% endif %}
+    {% if workspace.scope == "all" %}<span aria-current="true">Compare</span>
+    {% else %}<a href="{% url 'workspace_summary' %}" title="Read-only workspace comparison">Compare</a>{% endif %}
   </nav>
   <span class="workspace-note">
     {% if workspace.scope == "demo" %}
@@ -15,5 +15,6 @@
     {% else %}
       {% include "components/icon.html" with name="layers" %} Real workspace
     {% endif %}
+    {% if workspace.switch_to_home %} &middot; Switching workspaces opens Home{% endif %}
   </span>
 </div>

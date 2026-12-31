@@ -1,6 +1,7 @@
 from functools import wraps
 
-from django.db.models import F, Q
+from django.db.models import Count, F, Q
+from django.utils import timezone
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.paginator import Paginator
@@ -26,7 +27,11 @@ from workflow.permissions import visible_tasks
 def home(request):
     pending_tasks = visible_tasks(request).filter(status__in=['todo', 'in_progress'])
     return render(request, 'accounts/home.html', {
-        "pending_tasks_count": pending_tasks.count(),
+        **pending_tasks.aggregate(
+            pending_tasks_count=Count("pk"),
+            active_count=Count("pk", filter=Q(status="in_progress")),
+            today_count=Count("pk", filter=Q(due_date=timezone.localdate())),
+        ),
         "upcoming": pending_tasks.order_by(F("due_date").asc(nulls_last=True), "pk")[:5],
     })
 

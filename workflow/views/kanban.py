@@ -9,12 +9,13 @@ from workflow.models import Task
 from workflow.permissions import visible_tasks
 from workflow.services import TaskConflict, TaskProcessingError, set_status
 from .feedback import status_fragment
-from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER
+from .listing import ASSIGNEE_FIELDS, DUE_ORDER, PRIORITY_ORDER, filtered_tasks
 
 
 @login_required
 def kanban_board(request):
-    tasks = with_eligibility(visible_tasks(request)).only(
+    tasks, context = filtered_tasks(request)
+    tasks = with_eligibility(tasks).only(
         "revision", "title", "description", "status", "priority", "due_date", *ASSIGNEE_FIELDS,
     )
     # One grouped count keeps page totals accurate without three count queries.
@@ -32,7 +33,7 @@ def kanban_board(request):
             params[key] = number
             links[direction] = "?" + params.urlencode()
         columns.append({"status": status, "title": title, "page": page, **links})
-    context = {"columns": columns}
+    context.update(columns=columns, board_view=True)
     for column in columns:
         key = "done_page" if column["status"] == "done" else column["status"]
         context[key] = column["page"]

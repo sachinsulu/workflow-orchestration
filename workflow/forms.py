@@ -5,8 +5,18 @@ from django import forms
 from .models import Task, Comment
 from .lifecycle import choices
 from django.utils import timezone
-from accounts.permissions import assignment_candidates
+from accounts.permissions import assignment_candidates, person_label, person_options
 from .services import CONFLICT
+
+
+class AssigneeSelect(forms.Select):
+    def optgroups(self, name, value, attrs=None):
+        # The field's full scoped queryset still validates submitted IDs.
+        field = self.choices.field
+        people = person_options(field.queryset, value[0] if value else None)
+        widget = copy(self)
+        widget.choices = [("", field.empty_label), *((p.pk, person_label(p)) for p in people)]
+        return forms.Select.optgroups(widget, name, value, attrs)
 
 
 class TaskForm(forms.ModelForm):
@@ -29,7 +39,7 @@ class TaskForm(forms.ModelForm):
             'title': forms.TextInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'due_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'assigned_to': forms.Select(attrs={'class': 'form-select'}),
+            'assigned_to': AssigneeSelect(attrs={'class': 'form-select'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
         }
 

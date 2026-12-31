@@ -1,6 +1,13 @@
 {% load form_filters %}
 <div class="editor-field field-{{ field.name }}">
   <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required and not field.field.disabled and not all_required %} <span class="required-note">Required</span>{% endif %}</label>
+  {% if field.name == "assigned_to" and not field.field.disabled %}
+    {% if field.field.queryset.count >= 25 %}
+      {% include "components/people_search.html" with scope="assignment" target=field.id_for_label %}
+    {% elif not field.field.queryset.exists %}
+      <p>No eligible employees. This task will stay unassigned.</p>
+    {% endif %}
+  {% endif %}
   {% if field.field.widget.attrs.class %}
     {{ field }}
   {% elif field.field.widget.input_type == "select" %}

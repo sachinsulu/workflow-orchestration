@@ -1,0 +1,7 @@
+{% load workspaces %}
+<div class="people-search">
+  <input type="search" class="form-control" autocomplete="off" aria-label="Find employee by name, username or employee ID"
+         placeholder="Name, username or employee ID" data-target="{{ target }}"
+         data-url="{% workspace_link 'people_search' %}?scope={{ scope }}">
+  <small role="status">Search to narrow the first 25 choices.</small>
+</div>
